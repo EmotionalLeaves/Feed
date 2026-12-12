@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.30 — 2026-12-11
+
+Search shows what you searched for
+
+- **Search results now match what you typed.** Videos that actually contain your words — in the title, a tag, or a credited performer — always rank above ones that don't. Before, your general taste and a video's quality were added to every result and could outweigh the match, so unrelated-but-on-taste videos floated to the top. Once there are enough real matches, the unrelated ones are dropped entirely.
+- **One-word searches match properly too.** They used to get no partial credit at all, which left taste deciding the order.
+- **The same scene shows once.** A copy of the same video from another site, or another cut of it, is now collapsed even when its title is worded a little differently (an added "HD" or studio name). Numbered parts and episodes still count as separate videos.
+
 ## 6.29.1 — 2026-11-21
 
 Less of the same (fixed)

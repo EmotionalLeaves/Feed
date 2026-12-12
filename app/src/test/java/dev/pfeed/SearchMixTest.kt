@@ -21,3 +21,55 @@ class SearchMixTest {
         assertEquals(listOf("a1", "a2", "a3", "a4", "a5", "a6"), out.filter { it.sourceId == "redgifs" }.map { it.id })
     }
 }
+
+class SearchMatchTest {
+    private fun q(query: String) = Triple(
+        query.lowercase(),
+        dev.pfeed.domain.reco.Features.normalizeTag(query.lowercase()),
+        query.lowercase().split(Regex("\\s+")).filter { it.length >= 2 },
+    )
+
+    private fun score(item: dev.pfeed.domain.model.MediaItem, query: String): Double {
+        val (ql, qt, w) = q(query)
+        return SearchRepository.queryMatchScore(item, ql, qt, w)
+    }
+
+    @Test
+    fun `an item unrelated to the query scores zero`() {
+        // On-taste, high quality, but the word appears nowhere in it.
+        val unrelated = item("x", source = "tube", title = "Hot afternoon by the pool", tags = listOf("blonde", "outdoor"))
+        assertEquals(0.0, score(unrelated, "redhead"), 0.0001)
+        // Whereas a real match scores above zero.
+        assertTrue(score(item("y", title = "Cute redhead next door"), "redhead") > 0)
+        assertTrue(score(item("z", tags = listOf("redhead", "milf")), "redhead") > 0)
+    }
+
+    @Test
+    fun `a credited performer counts as a match even when the title doesn't name her`() {
+        val m = item("p", source = "tube", title = "Breakthrough session").let {
+            it.copy(extras = mapOf(dev.pfeed.domain.reco.Mentions.PERFORMERS to "Lena Paul,Someone Else"))
+        }
+        assertTrue(score(m, "lena paul") > 0)
+        assertEquals(0.0, score(m, "riley reid"), 0.0001)
+    }
+
+    @Test
+    fun `one-word queries get credit too, not only multi-word ones`() {
+        // The old scorer gave single words no partial credit; a bare tag match must still count.
+        assertTrue(score(item("a", tags = listOf("cosplay")), "cosplay") > 0)
+    }
+
+    @Test
+    fun `the same scene from two sites shows once`() {
+        val a = item("s1/1", source = "tube", title = "Stepsister helps in the laundry room", duration = 600)
+        val b = item("s2/2", source = "tube", title = "Stepsister helps in the laundry room HD", duration = 603)
+        val diff = item("s3/3", source = "tube", title = "Completely different gym workout scene", duration = 600)
+        val out = SearchRepository.collapseScenes(listOf(a, b, diff))
+        assertEquals(2, out.size)
+        assertTrue(out.any { it.id == "s1/1" } && out.any { it.id == "s3/3" })
+        // A numbered part is a different video, not a duplicate.
+        val p1 = item("p/1", source = "tube", title = "Backroom casting couch episode 11", duration = 600)
+        val p2 = item("p/2", source = "tube", title = "Backroom casting couch episode 12", duration = 600)
+        assertEquals(2, SearchRepository.collapseScenes(listOf(p1, p2)).size)
+    }
+}

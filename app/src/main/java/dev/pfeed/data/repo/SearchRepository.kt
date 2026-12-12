@@ -64,29 +64,19 @@ class SearchRepository @Inject constructor(
         val qTag = Features.normalizeTag(q)
         val words = q.split(Regex("\\s+")).filter { it.length >= 2 }
 
-        fun relevance(item: MediaItem): Double {
-            val title = item.title?.lowercase().orEmpty()
-            val tags = item.tags.map(Features::normalizeTag)
-            val exact = when {
-                title == q -> 2.0
-                qTag in tags -> 1.6
-                title.contains(q) -> 1.2
-                // A performer the site credits on it, though the title doesn't name her.
-                item.extras[dev.pfeed.domain.reco.Mentions.PERFORMERS]?.split(',')?.any { it.trim().lowercase() == q } == true -> 1.4
-                else -> 0.0
-            }
-            // Partial credit for multi-word queries: share of words found in title or tags.
-            val partial = if (words.size > 1) {
-                words.count { w -> title.contains(w) || tags.any { it.contains(w) } } / words.size.toDouble()
-            } else 0.0
-            return exact + partial + ranker.baseScore(item, aff.tags, aff.creators, now)
-        }
+        // Final ordering. An item that actually matches the query always ranks above one that
+        // doesn't, however well the non-match suits your taste; taste and quality only order items
+        // within the same tier. This keeps unrelated-but-on-taste videos from floating to the top.
+        fun relevance(item: MediaItem, match: Double): Double =
+            if (match > 0) MATCH_TIER + match * 10.0 + ranker.baseScore(item, aff.tags, aff.creators, now)
+            else ranker.baseScore(item, aff.tags, aff.creators, now)
 
         val lock = Mutex()
         // Each result is scored once. Sorting with relevance() as the comparator key re-scored items
         // on every comparison, on every update: enough work to starve the whole background pool
         // (measured: empty sources taking 9 s to answer, deadlines firing 40 s late).
         val scores = HashMap<String, Double>()
+        val matched = HashSet<String>()
         val collected = ArrayList<MediaItem>()
         val errors = ArrayList<String>()
         var pending = adapters.size
@@ -107,12 +97,24 @@ class SearchRepository @Inject constructor(
                         val allowed = list.filter(blocklist::allows)
                         if (allowed.isNotEmpty()) withResults++
                         collected += allowed
-                        allowed.forEach { item -> if (item.key !in scores) scores[item.key] = relevance(item) }
+                        allowed.forEach { item ->
+                            if (item.key !in scores) {
+                                val m = queryMatchScore(item, q, qTag, words)
+                                if (m > 0) matched += item.key
+                                scores[item.key] = relevance(item, m)
+                            }
+                        }
                     }.onFailure { e -> errors += "${a.displayName}: ${e.message ?: "failed"}" }
+                    // Show only real matches once there are enough of them; keep everything only
+                    // while matches are scarce, so a rare query still shows something.
+                    val show = if (matched.size >= MIN_MATCHES) collected.filter { it.key in matched } else collected
                     // Search is latency-bound: dedup on titles/durations plus any hashes already memoised.
-                    val unique = Deduplicator().filter(collected, hasher.cached(collected))
+                    val unique = Deduplicator().filter(show, hasher.cached(show))
+                    // One scene, one row: the same upload from another site (or another cut of it)
+                    // often has a slightly different title, so the hash/title dedup above misses it.
+                    val once = collapseScenes(unique.sortedByDescending { scores[it.key] ?: 0.0 })
                     SearchResult(
-                        items = mixSources(unique.sortedByDescending { scores[it.key] ?: 0.0 }),
+                        items = mixSources(once),
                         errors = errors.toList(),
                         elapsedMs = System.currentTimeMillis() - started,
                         pending = pending,
@@ -169,6 +171,62 @@ class SearchRepository @Inject constructor(
     internal fun mixSources(sorted: List<MediaItem>): List<MediaItem> = mixForTest(sorted)
 
     companion object {
+        /**
+         * Drops a video when a stronger-scored one with the same scene is already kept: same title
+         * words (filler ignored) and a close duration, so another site's copy or re-cut of a scene
+         * doesn't show twice. [sorted] must be best-first; weak-titled videos and non-videos are kept.
+         */
+        internal fun collapseScenes(sorted: List<MediaItem>): List<MediaItem> {
+            val seen = HashMap<String, MutableList<Pair<Set<String>, Int?>>>()
+            return sorted.filter { item ->
+                if (item.type != dev.pfeed.domain.model.MediaType.VIDEO) return@filter true
+                val w = dev.pfeed.domain.reco.SameVideo.words(item.title)
+                if (w.size < SCENE_MIN_WORDS) return@filter true
+                val bucket = (item.durationSec ?: -1) / SCENE_DUR_BUCKET
+                // Group by the longest title word: stable when a site adds short noise like "hd" or
+                // "4k", so copies still land in the same group to be compared.
+                val key = w.filter { !it.all(Char::isDigit) }.maxByOrNull { it.length } ?: return@filter true
+                val group = seen.getOrPut(key) { mutableListOf() }
+                val nums = w.filter { it.all(Char::isDigit) }.toSet()
+                val dup = group.any { (ws, dur) ->
+                    // Different numbers (part 1 vs 2, episode 11 vs 12) mean different videos.
+                    val wnums = ws.filter { it.all(Char::isDigit) }.toSet()
+                    if (nums.isNotEmpty() && wnums.isNotEmpty() && nums != wnums) return@any false
+                    val a = w - nums; val b = ws - wnums
+                    val shared = a.count { it in b }
+                    val sameDur = item.durationSec == null || dur == null || kotlin.math.abs(bucket - (dur / SCENE_DUR_BUCKET)) <= 1
+                    shared >= SCENE_MIN_WORDS && shared.toDouble() / (a.size + b.size - shared) >= SCENE_JACCARD && sameDur
+                }
+                if (dup) false else { group += w to item.durationSec; true }
+            }
+        }
+
+        private const val SCENE_MIN_WORDS = 4
+        private const val SCENE_JACCARD = 0.6
+        private const val SCENE_DUR_BUCKET = 60
+
+        /**
+         * How well [item] answers the query (0 = the query appears nowhere in it). A word counts
+         * when it is in the title, a tag or a credited performer; works for one word or several.
+         */
+        internal fun queryMatchScore(item: MediaItem, q: String, qTag: String, words: List<String>): Double {
+            val title = item.title?.lowercase().orEmpty()
+            val normTags = item.tags.map(Features::normalizeTag)
+            val rawTags = item.tags.map { it.lowercase().replace('_', ' ') }
+            val credited = item.extras[dev.pfeed.domain.reco.Mentions.PERFORMERS]?.split(',')?.map { it.trim().lowercase() }.orEmpty()
+            val exact = when {
+                title == q -> 2.0
+                qTag in normTags -> 1.6
+                credited.any { it == q } -> 1.4
+                title.contains(q) -> 1.2
+                else -> 0.0
+            }
+            val cover = if (words.isEmpty()) 0.0 else words.count { w ->
+                title.contains(w) || rawTags.any { it.contains(w) } || credited.any { it.contains(w) }
+            } / words.size.toDouble()
+            return maxOf(exact, cover * 1.5)
+        }
+
         /** See [mixSources]. */
         internal fun mixForTest(sorted: List<MediaItem>): List<MediaItem> {
             val queue = ArrayList(sorted)
@@ -180,6 +238,11 @@ class SearchRepository @Inject constructor(
             }
             return out
         }
+
+        /** Score floor for an item that matches the query, above any taste-only score. */
+        private const val MATCH_TIER = 1000.0
+        /** Once this many results genuinely match, stop showing the taste-only also-rans. */
+        private const val MIN_MATCHES = 10
 
         private const val PER_SOURCE_TIMEOUT_MS = 14_000L
         private const val MAX_PER_SOURCE = 150
