@@ -70,7 +70,8 @@ jobs:
           fi
 
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        # --refresh-dependencies: ignore any cached "not found" so a plugin like KSP is re-fetched.
+        run: ./gradlew --no-daemon --refresh-dependencies testDebugUnitTest
 
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
@@ -140,7 +141,7 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Build test APKs
-        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+        run: ./gradlew --no-daemon --refresh-dependencies assembleDebug assembleDebugAndroidTest
 
       - name: Run smoke test on emulator
         uses: reactivecircus/android-emulator-runner@v2
