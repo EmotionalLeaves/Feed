@@ -1,3 +1,9 @@
+## 7.1 — 2026-12-16
+Search doesn't wait on Reddit
+
+- **Search finishes sooner when Reddit is limiting requests.** Reddit sometimes refuses requests for a few minutes. Search used to wait its full 14 seconds on Reddit anyway; now it answers from Reddit posts already loaded and leaves Reddit alone until it's ready again.
+- Under the hood: every build now checks every site live and lists the results, and the Diagnostics screen is tested on an emulator.
+
 ## 7.0 — 2026-12-16
 A rebuilt app shell: same feeds, steadier underneath
 

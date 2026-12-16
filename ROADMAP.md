@@ -13,20 +13,22 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 - Diagnostics: the log and dialog compile and unit tests pass, but nothing on a device checks the path end to end.
 - No crash reports or feedback from the phone since 7.0.
 
-## Now (cycle 1 → 7.1)
+## Now (cycle 2 → 7.2)
 
-1. **xHamster lists nothing.** Stop asking for the mobile layout; the full page carries the list as JSON the parser already reads. *Done when:* the emulator's live check says "xHamster: N videos, plays directly".
-2. **Analdin returns 404.** Send it the browser headers the other blocked tubes get. *Done when:* the emulator's live check says "Analdin: N videos, plays directly".
-3. **Search waits 14 s on a rate-limited Reddit.** A source already known to be resting answers from what it has at once. *Done when:* a unit test shows a resting Reddit search returns without a network call, and emulator search timings show Reddit under 1 s while it's resting.
-4. **Diagnostics checked end to end on a device.** *Done when:* the emulator test writes a problem, finds it in the report, and opens Settings → Help → Diagnostics.
-5. **Scraper health visible at a glance every cycle.** The emulator job writes a table of every source and tube site (works / fails and why) to the run's summary page. *Done when:* the summary page of a CI run shows the table.
+To be set by cycle 2's audit (see Next for the ranked candidates).
+
+## Cycle 1 outcome (7.1)
+
+- **Shipped:** Reddit search skip while rate-limited (emulator: Reddit search 5–218 ms instead of 12–15 s), diagnostics checked end to end on the emulator, live source table on every CI run's summary page.
+- **Not fixed, reverted:** xHamster and Analdin. With the app's own requests, GitHub's network gets a bot-check page from both (xHamster: a 34 KB script-only page; Analdin: 404, then 503 with browser headers), while a plain fetch from the same runner gets the full page. That points to bot protection that judges the client, not changed markup, and nothing about it can be proven from CI. The header changes were reverted so the phone keeps exactly what worked before.
 
 ## Next
 
-- HQPorner: confirm on the phone (Settings → Sources → Check sources). If it's blocked there too, try its other mirror, and if that fails, turn it off by default with a note instead of letting it fail silently.
-- Reddit from the phone: confirm via Check sources. If it's rate-limited there too, lower Reddit's request rate for the main feed.
-- Process-death restore checked on a device: an emulator test that kills the app process in the background, reopens it, and lands on the same post.
-- Feed start time: For You took 32 s on the emulator to gather 60 posts. Profile which sources hold up the first batch and stop waiting on the slow ones.
+1. **xHamster, Analdin, HQPorner on the phone.** CI's network is blocked by all three; the phone's may not be. Check them with Settings → Sources → Check sources or the Diagnostics log. *Done when:* a phone result is known for each; any still failing on the phone gets a real fix or is switched off by default with a note in Sources.
+2. **Photo sets (BabeSource) timed out** in cycle 1's emulator run after answering in 163 ms the run before. *Done when:* two emulator runs in a row answer, or its timeout and retry are tuned so a slow answer doesn't fail search.
+3. **Process-death restore checked on a device.** The CI script installs the optimized APK, swipes a few posts, kills the process in the background, reopens, and checks the app logs that it restored the same post. *Done when:* the CI summary shows "restored: same post".
+4. **Reddit from the phone.** Confirm via Check sources. If it's rate-limited there too, lower Reddit's request rate for the main feed.
+5. **Time to the first batch of fresh posts** measured per run (the emulator gathered 60 For You posts in 32 s). *Done when:* the CI summary reports it, so later changes can be judged against it.
 
 ## Later
 
@@ -38,4 +40,7 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 
 | Date | Version | Item |
 |---|---|---|
+| 2026-12-16 | 7.1 | Search no longer waits on a rate-limited Reddit (answers from fetched posts at once; rests Reddit after a 429). |
+| 2026-12-16 | 7.1 | Diagnostics path tested on the emulator: a logged problem reaches the report (links cut to their site) and shows in Settings → Help → Diagnostics. |
+| 2026-12-16 | 7.1 | Every CI run's summary page lists each source and tube site as the emulator found them live. |
 | 2026-12-16 | 7.0 | Rebuilt shell: feed and viewer lists survive process death, diagnostics log, database v2 with tested migration, quiet Offline mark, folded hold menu and playback settings, one-at-a-time tips, tabs that fit, faster CI. |
