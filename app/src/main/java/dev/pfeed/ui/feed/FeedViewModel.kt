@@ -287,6 +287,7 @@ class FeedViewModel @Inject constructor(
         raw.value = w.items
         lastSettled = w.index
         _restoredIndex.value = w.index
+        if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "restored feed at post ${w.items[w.index].key.hashCode()}")
         return true
     }
 
@@ -299,7 +300,10 @@ class FeedViewModel @Inject constructor(
         if (!force && now - positionSavedAt < POSITION_EVERY_MS) return
         positionSavedAt = now
         val mode = _mode.value
-        viewModelScope.launch { position.save(mode, list, index) }
+        viewModelScope.launch {
+            position.save(mode, list, index)
+            if (force && dev.pfeed.data.repo.ON_EMULATOR) list.getOrNull(index)?.let { android.util.Log.i("PFHEALTH", "kept feed position at post ${it.key.hashCode()}") }
+        }
     }
 
     init {

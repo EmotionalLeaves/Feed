@@ -84,4 +84,5 @@ class MediaHealth @Inject constructor() {
 }
 
 /** The CI emulator ("ranchu"/"goldfish" hardware). Real phones never match. */
-private val ON_EMULATOR: Boolean = android.os.Build.HARDWARE.let { it == "ranchu" || it == "goldfish" }
+/** The CI emulator only (never a phone): lets the build check behaviour from the log. */
+internal val ON_EMULATOR: Boolean = android.os.Build.HARDWARE.let { it == "ranchu" || it == "goldfish" }

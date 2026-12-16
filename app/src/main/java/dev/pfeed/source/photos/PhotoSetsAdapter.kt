@@ -55,8 +55,12 @@ class PhotoSetsAdapter @Inject constructor(
     override suspend fun search(query: String, cursor: String?): Page<MediaItem> = cachedSearch(query, cursor) {
         val q = query.trim()
         if (q.isEmpty()) return@cachedSearch emptyList()
-        val listed = attempt { BabeSource.parseList(http.getRaw(id, BabeSource.searchUrl(q, 1))) }.getOrDefault(emptyList())
-        (readAll(listed.take(SEARCH_LIMIT)) + poolMatches(query)).distinctBy { it.key }
+        // Search has 14 s for everything. When the site is slow, give up on its listing early and
+        // keep whichever galleries have opened by the deadline, instead of returning nothing at all.
+        val listed = kotlinx.coroutines.withTimeoutOrNull(SEARCH_LIST_MS) {
+            attempt { BabeSource.parseList(http.getRaw(id, BabeSource.searchUrl(q, 1))) }.getOrDefault(emptyList())
+        }.orEmpty()
+        (readAll(listed.take(SEARCH_LIMIT), budgetMs = SEARCH_GALLERIES_MS) + poolMatches(query)).distinctBy { it.key }
     }
 
     /** The newest sets (first [n] of the first page), for Discover. */
@@ -65,10 +69,14 @@ class PhotoSetsAdapter @Inject constructor(
 
     private val gate = Semaphore(PAGE_CONCURRENCY)
 
-    private suspend fun readAll(listed: List<BabeSource.Listed>): List<MediaItem> = coroutineScope {
-        listed.map { l ->
+    /** Opens each listed set; with [budgetMs], returns the ones open by then and drops the rest. */
+    private suspend fun readAll(listed: List<BabeSource.Listed>, budgetMs: Long? = null): List<MediaItem> = coroutineScope {
+        val jobs = listed.map { l ->
             async { gate.withPermit { attempt { BabeSource.gallery(l, http.getRaw(id, l.url)) }.getOrNull() } }
-        }.awaitAll().filterNotNull().filter(MinorsFilter::allows)
+        }
+        val all = if (budgetMs == null) jobs.awaitAll() else kotlinx.coroutines.withTimeoutOrNull(budgetMs) { jobs.awaitAll() }
+        val done = all ?: jobs.filter { it.isCompleted && !it.isCancelled }.map { it.await() }.also { jobs.forEach { j -> j.cancel() } }
+        done.filterNotNull().filter(MinorsFilter::allows)
     }
 
     companion object {
@@ -77,6 +85,8 @@ class PhotoSetsAdapter @Inject constructor(
         private const val MAX_PAGES = 30
         private const val PAGE_CONCURRENCY = 4
         private const val SEARCH_LIMIT = 16
+        private const val SEARCH_LIST_MS = 6_000L
+        private const val SEARCH_GALLERIES_MS = 6_000L
     }
 }
 
