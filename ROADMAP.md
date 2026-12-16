@@ -13,9 +13,25 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 - Diagnostics: the log and dialog compile and unit tests pass, but nothing on a device checks the path end to end.
 - No crash reports or feedback from the phone since 7.0.
 
-## Now
+## Now (cycle 8)
 
-Waiting on a direction from the owner (see "Cycle 6 outcome").
+Set by cycle 8's audit.
+
+## Cycle 7 outcome (7.6): design pass
+
+Owner's pick: design pass. Audit of 7.5: CI on `main` failed once while downloading the emulator image (GitHub-side, not the app); 7.5 stayed the latest release.
+
+1. **See the app at 200% text size.** CI now takes every design screenshot a second time at system font scale 2.0 (`large_*`). ✅ The first set showed: bottom tab labels pushed below the bar, feed tabs clipped top and bottom, Library tabs running together, "5 posts" and "Followi/ng" broken across lines by buttons beside them, the Wall title squeezed by its hint, and the tip pill's counter crushed.
+2. **Fix what it showed.** ✅
+   - Bottom tab labels and their line height grow only to 1.3× (fixed-height bar; TalkBack still reads each tab).
+   - The feed's top bar grows with its text instead of clipping.
+   - Library tabs and the Settings counts use labels capped at 1.3×, on one line.
+   - The rows with a count and buttons (Library lists, search results) wrap: buttons move to a line of their own.
+   - The Wall title keeps its room; the hint shortens with "…".
+   - The tip pill's text takes what's left, so "1/5" stays readable.
+   Checked on run 0b72677's `large_*` screenshots; all emulator tests pass at normal size.
+3. **Search in Settings.** A search button in the header swaps the section chips for a field; matches (title and description, every word, best first) show on a card over the page, with their section; tapping one scrolls to the row and makes it glow. Folded options open while searching, so "Smart volume" is found. ✅ Ranking unit-tested; emulator test types "smart vol", taps the result, lands on the row. Found and fixed on the way: rows re-registered on every layout pass, which kept the results redrawing forever (the emulator caught it as "Compose busy").
+4. **Consistency check.** One icon set throughout (filled; outlined only for unselected tabs, by design). Corner radii use 14 different values; tidying them into tokens is cosmetic churn without a visible problem, so it's in Later.
 
 ## Cycle 6 outcome: player (no release; tooling only)
 
@@ -88,12 +104,15 @@ Audit of 7.1: CI green on `main`; v7.1 has `PrivateFeed-7.1.apk`, versionCode 88
 
 - Rotate to a private signing key (needs one reinstall with backup/restore; your call).
 - A settings search box.
+- Corner radius tokens (14 distinct values today: 1–28 dp).
 - Coomer/Kemono default (your call: it mirrors paid posts without the creators' consent).
 
 ## Done
 
 | Date | Version | Item |
 |---|---|---|
+| 2026-12-17 | 7.6 | Search in Settings: jumps to the row, opens folded options. |
+| 2026-12-17 | 7.6 | Large text (200%): tab labels fit, feed bar grows, Library and search rows wrap, Wall title keeps its room. CI screenshots every screen at 200% too. |
 | 2026-12-16 | 7.5 | For You keeps looking for a third taste once two are found (three-taste users: 73% → 79% of their tastes served; repeats of one theme down 9%). |
 | 2026-12-16 | 7.5 | For You looks around at the full rate once every taste you had has gone sour (follows a change of taste sooner). |
 | 2026-12-16 | 7.5 | Recommendation benchmark with repetition metrics (`-Preco.bench=true`). |

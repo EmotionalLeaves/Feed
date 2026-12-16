@@ -1,5 +1,12 @@
 # Changelog
 
+## 7.6 — 2026-12-17
+
+Easier to find things, easier to read
+
+- **Search in Settings.** Tap the magnifier at the top of Settings and type: matching options show up with their section, and tapping one takes you straight to it (it glows for a moment). Options folded under "More playback options" are found too.
+- **Large text works.** With your phone's text size turned up, the bottom tabs, the feed's tabs, Library's tabs, the counts in Settings and the rows of buttons in Library and Search no longer get cut off or broken into pieces.
+
 ## 7.5 — 2026-12-16
 
 For You finds more of what you like
