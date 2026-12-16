@@ -177,16 +177,20 @@ object ArchiveHeaders {
     private val SITES = listOf(
         "coomer.st", "kemono.cr", "coomer.su", "coomer.party", "kemono.su", "kemono.party",
         "nhentai.net", "xvideos.com", "xnxx.com", "pornhub.com", "youporn.com", "tube8.com", "xhamster.com", "xhamster2.com", "xhamster.desi", "xhamster19.com", "redtube.com", "eporner.com", "tnaflix.com", "porntrex.com", "youjizz.com", "imhentai.xxx", "hentaifox.com", "hentaiera.com", "hentairox.com", "erome.com", "rule34video.com", "8muses.com", "thisvid.com", "pornone.com", "pornhat.com", "empflix.com", "alotporn.com", "drtuber.com", "nuvid.com", "iceporn.com", "inporn.com", "babesource.com",
+        // Answers 404 to a non-browser User-Agent (checked live, Dec 2026).
+        "analdin.com",
     )
     private val COOKIES = mapOf(
         "pornhub.com" to "age_verified=1; accessAgeDisclaimerPH=1; accessAgeDisclaimerUK=1; accessPH=1; platform=pc; hasVisited=1; cookiesBannerSeen=1",
         "redtube.com" to "age_verified=1; accessAgeDisclaimerRT=1; platform=pc",
         "youporn.com" to "age_verified=1; platform=pc",
         "tube8.com" to "age_verified=1; platform=pc",
-        "xhamster.com" to "xh_mobile_ver=1; lang=en",
-        "xhamster2.com" to "xh_mobile_ver=1; lang=en",
-        "xhamster.desi" to "xh_mobile_ver=1; lang=en",
-        "xhamster19.com" to "xh_mobile_ver=1; lang=en",
+        // Not the mobile layout (xh_mobile_ver=1): since December 2026 it builds its list in the
+        // browser, so the page arrives empty. The full page still carries the list as JSON.
+        "xhamster.com" to "lang=en",
+        "xhamster2.com" to "lang=en",
+        "xhamster.desi" to "lang=en",
+        "xhamster19.com" to "lang=en",
     )
 
     fun cookiesFor(site: String): String? = COOKIES[site]

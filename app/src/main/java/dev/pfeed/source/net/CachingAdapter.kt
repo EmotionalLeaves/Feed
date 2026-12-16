@@ -314,6 +314,15 @@ abstract class CachingAdapter : SourceAdapter {
     /** Sites (groups) currently being left alone after repeated failures. */
     fun restingGroups(): List<String> = groupRestUntil.keys.filter { resting(it) }.sorted()
 
+    /** Whether [group] is being left alone right now (rate-limited or down). */
+    protected fun isResting(group: String): Boolean = resting(group)
+
+    /** A search (outside the feed's rounds) got an explicit 429: rest the site as the feed would. */
+    protected fun restAfterRateLimit(group: String) {
+        groupRestUntil[group] = clock() + RATE_LIMIT_REST_MS
+        groupFailures.remove(group)
+    }
+
     private fun nextBatch(): List<String> {
         val notDone = order.filter { it !in done }
         // Leave resting sites alone, unless that would leave nothing to ask at all.

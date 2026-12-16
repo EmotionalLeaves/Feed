@@ -633,6 +633,26 @@ class SmokeTest {
         }
     }
 
+    /** A problem logged anywhere reaches the report, and Settings → Help → Diagnostics shows it. */
+    @Test
+    fun diagnosticsShowLoggedProblems() {
+        rule.waitForIdle()
+        val ctx = rule.activity.applicationContext
+        dev.pfeed.CrashLog.note("test", "smoke probe https://example.com/some/path 42")
+        val report = dev.pfeed.CrashLog.report(ctx)
+        assertTrue("report misses the logged problem: $report", report.contains("test smoke probe example.com 42"))
+        assertTrue("report leaks a link path", !report.contains("/some/path"))
+        tab("Settings")
+        waitFor(what = "settings screen") { exists("Sources") && exists("App lock") }
+        waitFor(timeoutMs = 30_000, what = "scroll to Diagnostics and open it") {
+            rule.onAllNodes(hasText("Diagnostics"), useUnmergedTree = true)[0].performScrollTo().performClick()
+            true
+        }
+        waitFor(what = "diagnostics dialog with the logged problem") { exists("Copy") && exists("smoke probe", substring = true) }
+        android.util.Log.i("PFHEALTH", "diagnostics: logged problem shown in Settings → Help → Diagnostics")
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+    }
+
     /** A link shared into the app opens in the viewer. */
     @Test
     fun sharedLinkOpensInViewer() {

@@ -45,7 +45,7 @@ class RedditAdapter @Inject constructor(
     // Requests wait their turn (one every 6 s); allow for that on top of the request itself.
     override val entryTimeoutMs = 20_000L
     // All subreddits are one site: when Reddit starts answering 429, rest it as a whole.
-    override fun groupOf(entry: String) = "reddit.com"
+    override fun groupOf(entry: String) = GROUP
 
     override suspend fun authenticate(ctx: AuthContext) = AuthResult.NotRequired
 
@@ -135,10 +135,19 @@ class RedditAdapter @Inject constructor(
     override suspend fun search(query: String, cursor: String?): Page<MediaItem> = cachedSearch(query, cursor) {
         val q = query.trim()
         if (q.isEmpty()) return@cachedSearch emptyList()
+        // Reddit is already rate-limiting this connection: each request would wait its turn and come
+        // back with another 429, holding the whole search for its full time budget. Answer at once
+        // from posts already fetched instead.
+        if (isResting(GROUP)) return@cachedSearch poolMatches(query)
         val enc = URLEncoder.encode(q, "UTF-8")
-        val items = attempt {
+        val first = attempt {
             RedditRss.parse(paced("https://$HOST/search/.rss?q=$enc&sort=relevance&t=all&include_over_18=on&limit=100", priority = true), "search")
-        }.getOrDefault(emptyList())
+        }
+        if ((first.exceptionOrNull() as? SourceException)?.httpCode == 429) {
+            restAfterRateLimit(GROUP)
+            return@cachedSearch poolMatches(query)
+        }
+        val items = first.getOrDefault(emptyList())
         // Also search inside the configured subs, a few dozen per multireddit request.
         val subs = entries().map { it.trim().removePrefix("/").removePrefix("r/").trim('/') }.filter { it.isNotEmpty() }.distinct()
             .shuffled().take(MAX_SEARCH_SUBS)
@@ -184,6 +193,7 @@ class RedditAdapter @Inject constructor(
          * Reddit" page (checked live), and every other alias redirects to www.
          */
         private const val HOST = "www.reddit.com"
+        private const val GROUP = "reddit.com"
         private const val MIN_GAP_MS = 6_000L
         private val LISTINGS = listOf("hot", "hot", "top", "new")
         private val TOP_WINDOWS = listOf("week", "month", "year", "all")
