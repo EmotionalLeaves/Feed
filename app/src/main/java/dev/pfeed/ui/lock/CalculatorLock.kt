@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -70,9 +72,14 @@ fun CalculatorLock(lock: AppLockManager, onBiometric: () -> Unit) {
         calc = calc.press(key)
     }
 
-    Column(
+    // The keys are round, so their size is set by whichever runs out first: width or height. On a
+    // tablet or a phone held sideways a full-width keypad ran off the bottom of the screen.
+    androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier.fillMaxSize().background(Color(0xFF101114)).statusBarsPadding().navigationBarsPadding().padding(16.dp),
+        contentAlignment = Alignment.TopCenter,
     ) {
+    val keypadMax = minOf(420.dp, ((maxHeight - 218.dp) * 0.8f + 36.dp).coerceAtLeast(200.dp))
+    Column(Modifier.fillMaxHeight().widthIn(max = keypadMax).fillMaxWidth()) {
         Spacer(Modifier.weight(1f))
         Text(
             calc.expression,
@@ -128,6 +135,7 @@ fun CalculatorLock(lock: AppLockManager, onBiometric: () -> Unit) {
             }
         }
         Spacer(Modifier.padding(4.dp))
+    }
     }
 }
 

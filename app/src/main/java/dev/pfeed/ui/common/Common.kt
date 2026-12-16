@@ -144,7 +144,8 @@ fun MediaGrid(
     }
     peeking?.let { PeekOverlay(it, livePreview) }
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        // Three across on any phone (down to 320 dp); more on a tablet instead of three giant tiles.
+        columns = GridCells.Adaptive(minSize = 104.dp),
         state = gridState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = contentTopPadding, bottom = 16.dp),

@@ -256,11 +256,11 @@ private fun MainNav(locked: Boolean) {
             }
             composable(Routes.SEARCH) { SearchScreen(nav) }
             composable(Routes.LIBRARY) { LibraryScreen(nav) }
-            composable(Routes.SETTINGS) { SettingsScreen(nav) }
-            composable(Routes.SOURCES) { SourcesScreen(nav) }
-            composable(Routes.BLOCKLIST) { BlocklistScreen(nav) }
-            composable(Routes.TASTE) { TasteScreen(nav) }
-            composable(Routes.NETWORK) { dev.pfeed.ui.settings.NetworkScreen(nav) }
+            composable(Routes.SETTINGS) { dev.pfeed.ui.common.Readable { SettingsScreen(nav) } }
+            composable(Routes.SOURCES) { dev.pfeed.ui.common.Readable { SourcesScreen(nav) } }
+            composable(Routes.BLOCKLIST) { dev.pfeed.ui.common.Readable { BlocklistScreen(nav) } }
+            composable(Routes.TASTE) { dev.pfeed.ui.common.Readable { TasteScreen(nav) } }
+            composable(Routes.NETWORK) { dev.pfeed.ui.common.Readable { dev.pfeed.ui.settings.NetworkScreen(nav) } }
         }
         // Shared links: open each one in the viewer as it arrives.
         val shared by SharedLink.pending.collectAsStateWithLifecycle()

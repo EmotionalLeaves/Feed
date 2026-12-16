@@ -1,5 +1,8 @@
 package dev.pfeed.ui.common
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import dev.pfeed.ui.theme.Radius
 
 import androidx.compose.foundation.border
@@ -506,4 +509,15 @@ object WhatsNew {
 fun cappedFontSize(base: androidx.compose.ui.unit.TextUnit, cap: Float = 1.3f): androidx.compose.ui.unit.TextUnit {
     val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     return if (scale <= cap || !base.isSp) base else (base.value * cap / scale).sp
+}
+
+/** Widest a column of settings or text runs; on a tablet the rest is margin, centred. */
+val ReadableWidth = 640.dp
+
+/** Centres [content] at [ReadableWidth] at most (phones are narrower, so nothing changes there). */
+@Composable
+fun Readable(content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+        androidx.compose.foundation.layout.Box(Modifier.widthIn(max = ReadableWidth).fillMaxSize()) { content() }
+    }
 }

@@ -1,5 +1,7 @@
 package dev.pfeed.ui.common
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -58,7 +60,9 @@ fun TopicPicker(
     Box(
         Modifier.fillMaxSize().background(Color(0xFF09090B)).pointerInput(Unit) { detectTapGestures { } }
             .statusBarsPadding().padding(horizontal = 20.dp),
+        contentAlignment = Alignment.TopCenter,
     ) {
+      Box(Modifier.widthIn(max = ReadableWidth).fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 28.dp, bottom = 120.dp)) {
             Text(title, color = Color.White, style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
@@ -95,5 +99,6 @@ fun TopicPicker(
             )
             TextButton(onClick = onSkip) { Text(skipLabel, color = Color.White.copy(alpha = 0.6f)) }
         }
+      }
     }
 }

@@ -1,5 +1,7 @@
 package dev.pfeed.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import android.app.Activity
 import android.content.Context
 import androidx.compose.foundation.background
@@ -67,7 +69,8 @@ fun AgeGateScreen(onConfirm: () -> Unit) {
         val enter = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
         androidx.compose.runtime.LaunchedEffect(Unit) { enter.animateTo(1f, androidx.compose.animation.core.tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)
+            Modifier.align(Alignment.TopCenter).fillMaxHeight().widthIn(max = 560.dp).fillMaxWidth()
+                .statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)
                 .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 24.dp.toPx() },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
