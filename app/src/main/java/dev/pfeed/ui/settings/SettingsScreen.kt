@@ -3,6 +3,8 @@ package dev.pfeed.ui.settings
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.SystemUpdate
 import dev.pfeed.update.installFromUi
 import androidx.compose.foundation.layout.Arrangement
@@ -304,86 +306,6 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                     onChange = vm::setAutoplayOnMobile,
                 )
                 RowDivider()
-                SettingRow(
-                    "Break reminder",
-                    subtitle = "A gentle nudge after a long stretch of watching",
-                    value = if (s.breakReminderMin == 0) "Off" else "${s.breakReminderMin} min",
-                    icon = Icons.Filled.SelfImprovement,
-                    onClick = { dialog = PendingDialog.PickBreak },
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Sound only with headphones",
-                    s.headphonesOnly,
-                    subtitle = "Without headphones the feed stays silent, so nothing ever comes out of the speaker",
-                    icon = Icons.Filled.Headphones,
-                    onChange = vm::setHeadphonesOnly,
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Volume keys turn pages",
-                    s.volumeKeysTurnPages,
-                    subtitle = "In a feed, volume down goes to the next post and up to the one before, for one-handed scrolling",
-                    icon = Icons.Filled.SwapVert,
-                    onChange = vm::setVolumeKeysTurnPages,
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Smart volume",
-                    s.smartVolume,
-                    subtitle = "Evens out loudness: quiet clips come up, loud ones don't blast. Applies from the next video",
-                    icon = Icons.Filled.GraphicEq,
-                    onChange = vm::setSmartVolume,
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Skip intros",
-                    s.skipIntros,
-                    subtitle = "Videos of 5 minutes and more start 25 s in the first time, past the studio intro",
-                    icon = Icons.Filled.FastForward,
-                    onChange = vm::setSkipIntros,
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Start at the best part",
-                    s.startAtBest,
-                    subtitle = "Long videos whose site counts what people rewatch (Pornhub) start at the most-watched stretch, the first time",
-                    icon = Icons.Filled.LocalFireDepartment,
-                    onChange = vm::setStartAtBest,
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Up next card",
-                    s.upNextCard,
-                    subtitle = "In a full scene's last seconds, show what's next, with Stay to start it over instead",
-                    icon = Icons.Filled.SkipNext,
-                    onChange = vm::setUpNextCard,
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Mark the bits I go back to",
-                    s.autoMoments,
-                    subtitle = "Scrubbing back to the same part of a video twice marks it as a moment",
-                    icon = Icons.Filled.Bookmark,
-                    onChange = vm::setAutoMoments,
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Live grids",
-                    s.livePreviews,
-                    subtitle = "In grids, the video nearest the middle plays silently in its tile, then the next",
-                    icon = Icons.Filled.GridView,
-                    onChange = vm::setLivePreviews,
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Picture-in-picture",
-                    s.pictureInPicture,
-                    subtitle = "Leave the app while a video plays and it keeps going in a small window. Other apps and people nearby can see that window",
-                    icon = Icons.Filled.PictureInPictureAlt,
-                    onChange = vm::setPictureInPicture,
-                )
-                RowDivider()
                 if (!s.dataSaver) {
                     SwitchSetting(
                         "Best quality",
@@ -412,21 +334,12 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                     )
                     RowDivider()
                 }
-                val batteryLow by dev.pfeed.player.Battery.low.collectAsStateWithLifecycle()
                 SwitchSetting(
-                    "Battery saver",
-                    s.batterySaver,
-                    subtitle = (if (batteryLow && s.batterySaver) "Saving now: " else "") + "at 15% or less, videos drop to 480p and grids stay still until you charge",
-                    icon = Icons.Filled.BatterySaver,
-                    onChange = vm::setBatterySaver,
-                )
-                RowDivider()
-                SwitchSetting(
-                    "Ready when you are",
-                    s.readyAhead,
-                    subtitle = "Every few hours on Wi-Fi, For You gets your next posts ready while the app is closed, so it opens straight onto them",
-                    icon = Icons.Filled.AutoAwesome,
-                    onChange = vm::setReadyAhead,
+                    "Picture-in-picture",
+                    s.pictureInPicture,
+                    subtitle = "Leave the app while a video plays and it keeps going in a small window. Other apps and people nearby can see that window",
+                    icon = Icons.Filled.PictureInPictureAlt,
+                    onChange = vm::setPictureInPicture,
                 )
                 RowDivider()
                 // What the app has downloaded, refreshed while this screen is open.
@@ -438,6 +351,107 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                     icon = Icons.Filled.DataUsage,
                     iconTint = TextLow,
                 )
+                RowDivider()
+                // The everyday ones above; the finer controls fold away so the section reads at a glance.
+                var morePlayback by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                SettingRow(
+                    if (morePlayback) "Fewer options" else "More playback options",
+                    subtitle = if (morePlayback) null else "Headphones, volume keys, smart volume, intros, battery and more",
+                    icon = if (morePlayback) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    iconTint = TextLow,
+                    onClick = { morePlayback = !morePlayback },
+                )
+                if (morePlayback) {
+                    RowDivider()
+                    SwitchSetting(
+                        "Sound only with headphones",
+                        s.headphonesOnly,
+                        subtitle = "Without headphones the feed stays silent, so nothing ever comes out of the speaker",
+                        icon = Icons.Filled.Headphones,
+                        onChange = vm::setHeadphonesOnly,
+                    )
+                    RowDivider()
+                    SwitchSetting(
+                        "Volume keys turn pages",
+                        s.volumeKeysTurnPages,
+                        subtitle = "In a feed, volume down goes to the next post and up to the one before, for one-handed scrolling",
+                        icon = Icons.Filled.SwapVert,
+                        onChange = vm::setVolumeKeysTurnPages,
+                    )
+                    RowDivider()
+                    SwitchSetting(
+                        "Smart volume",
+                        s.smartVolume,
+                        subtitle = "Evens out loudness: quiet clips come up, loud ones don't blast. Applies from the next video",
+                        icon = Icons.Filled.GraphicEq,
+                        onChange = vm::setSmartVolume,
+                    )
+                    RowDivider()
+                    SwitchSetting(
+                        "Skip intros",
+                        s.skipIntros,
+                        subtitle = "Videos of 5 minutes and more start 25 s in the first time, past the studio intro",
+                        icon = Icons.Filled.FastForward,
+                        onChange = vm::setSkipIntros,
+                    )
+                    RowDivider()
+                    SwitchSetting(
+                        "Start at the best part",
+                        s.startAtBest,
+                        subtitle = "Long videos whose site counts what people rewatch (Pornhub) start at the most-watched stretch, the first time",
+                        icon = Icons.Filled.LocalFireDepartment,
+                        onChange = vm::setStartAtBest,
+                    )
+                    RowDivider()
+                    SwitchSetting(
+                        "Up next card",
+                        s.upNextCard,
+                        subtitle = "In a full scene's last seconds, show what's next, with Stay to start it over instead",
+                        icon = Icons.Filled.SkipNext,
+                        onChange = vm::setUpNextCard,
+                    )
+                    RowDivider()
+                    SwitchSetting(
+                        "Mark the bits I go back to",
+                        s.autoMoments,
+                        subtitle = "Scrubbing back to the same part of a video twice marks it as a moment",
+                        icon = Icons.Filled.Bookmark,
+                        onChange = vm::setAutoMoments,
+                    )
+                    RowDivider()
+                    SwitchSetting(
+                        "Live grids",
+                        s.livePreviews,
+                        subtitle = "In grids, the video nearest the middle plays silently in its tile, then the next",
+                        icon = Icons.Filled.GridView,
+                        onChange = vm::setLivePreviews,
+                    )
+                    RowDivider()
+                    SettingRow(
+                        "Break reminder",
+                        subtitle = "A gentle nudge after a long stretch of watching",
+                        value = if (s.breakReminderMin == 0) "Off" else "${s.breakReminderMin} min",
+                        icon = Icons.Filled.SelfImprovement,
+                        onClick = { dialog = PendingDialog.PickBreak },
+                    )
+                    RowDivider()
+                    val batteryLow by dev.pfeed.player.Battery.low.collectAsStateWithLifecycle()
+                    SwitchSetting(
+                        "Battery saver",
+                        s.batterySaver,
+                        subtitle = (if (batteryLow && s.batterySaver) "Saving now: " else "") + "at 15% or less, videos drop to 480p and grids stay still until you charge",
+                        icon = Icons.Filled.BatterySaver,
+                        onChange = vm::setBatterySaver,
+                    )
+                    RowDivider()
+                    SwitchSetting(
+                        "Ready when you are",
+                        s.readyAhead,
+                        subtitle = "Every few hours on Wi-Fi, For You gets your next posts ready while the app is closed, so it opens straight onto them",
+                        icon = Icons.Filled.AutoAwesome,
+                        onChange = vm::setReadyAhead,
+                    )
+                }
             }
 
             // Space on the phone: what's kept for good, and what's cached to replay quickly.
