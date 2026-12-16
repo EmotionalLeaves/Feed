@@ -854,6 +854,7 @@ class FeedViewModel @Inject constructor(
             if (!settings.value.privateMode) viewModelScope.launch { library.add(LibraryKind.HISTORY, item) }
         }
         if (index >= list.size - LOAD_AHEAD) loadMore()
+        if (dev.pfeed.data.repo.ON_EMULATOR) list.getOrNull(index)?.let { android.util.Log.i("PFHEALTH", "on screen ${it.type} ${it.sourceId}") }
         keepPosition(list, index)
         noticeCaughtUp(list, index)
         preloadAround(list, index)
