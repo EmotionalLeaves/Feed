@@ -15,7 +15,12 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 
 ## Now (cycle 2 → 7.2)
 
-To be set by cycle 2's audit (see Next for the ranked candidates).
+Audit of 7.1: CI green on `main`; v7.1 has `PrivateFeed-7.1.apk`, versionCode 885 (> 881), same signer. The candidate run before release had one ANR during the 6,000-event monkey (event 168, emulator offline, CPU load 6.2 on 2 cores); the release run had none. No stack was captured, so the cause is unknown.
+
+1. **Find the cause of the monkey ANR.** CI pulls the ANR trace's main-thread stack after monkey. *Done when:* either a captured stack points to app code and that code is fixed, or three runs in a row show 0 ANRs with traces being collected (that is, it was emulator load).
+2. **Process-death restore checked on a device.** *Done when:* the CI summary shows "Process death: ✅ restored: same post".
+3. **Photo-set search keeps partial results when BabeSource is slow** (listing 6 s, galleries 6 s, then whatever has opened). *Done when:* emulator search no longer reports "Photo sets: didn't answer in time" while it returns photo results, or reports it with photo results still present.
+4. **Time to the first fresh batch** reported on the CI summary. *Done when:* the summary shows it.
 
 ## Cycle 1 outcome (7.1)
 
@@ -25,10 +30,7 @@ To be set by cycle 2's audit (see Next for the ranked candidates).
 ## Next
 
 1. **xHamster, Analdin, HQPorner on the phone.** CI's network is blocked by all three; the phone's may not be. Check them with Settings → Sources → Check sources or the Diagnostics log. *Done when:* a phone result is known for each; any still failing on the phone gets a real fix or is switched off by default with a note in Sources.
-2. **Photo sets (BabeSource) timed out** in cycle 1's emulator run after answering in 163 ms the run before. *Done when:* two emulator runs in a row answer, or its timeout and retry are tuned so a slow answer doesn't fail search.
-3. **Process-death restore checked on a device.** The CI script installs the optimized APK, swipes a few posts, kills the process in the background, reopens, and checks the app logs that it restored the same post. *Done when:* the CI summary shows "restored: same post".
-4. **Reddit from the phone.** Confirm via Check sources. If it's rate-limited there too, lower Reddit's request rate for the main feed.
-5. **Time to the first batch of fresh posts** measured per run (the emulator gathered 60 For You posts in 32 s). *Done when:* the CI summary reports it, so later changes can be judged against it.
+2. **Reddit from the phone.** Confirm via Check sources. If it's rate-limited there too, lower Reddit's request rate for the main feed.
 
 ## Later
 

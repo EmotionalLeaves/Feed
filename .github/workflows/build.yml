@@ -164,6 +164,7 @@ jobs:
             echo
             grep -E 'search "[^"]+": ' pfhealth.txt | sed -E 's/.*PFHEALTH: //; s/^/- /' || true
             grep -E 'diagnostics: ' pfhealth.txt | sed -E 's/.*PFHEALTH: //; s/^/- /' || true
+            grep -E 'first batch: |(FOR_YOU|LATEST): [0-9]+ posts' pfhealth.txt | sed -E 's/.*PFHEALTH: //; s/^/- /' || true
             if [ -f restore.txt ]; then
               K=$(grep -oE 'kept=[-0-9]*' restore.txt | cut -d= -f2); R=$(grep -oE 'restored=[-0-9]*' restore.txt | cut -d= -f2)
               if [ -n "$K" ] && [ "$K" = "$R" ]; then echo "- Process death: ✅ restored: same post"; else echo "- Process death: ❌ kept '$K', restored '$R'"; fi

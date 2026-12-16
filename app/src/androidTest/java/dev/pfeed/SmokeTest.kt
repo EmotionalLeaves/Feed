@@ -690,12 +690,17 @@ class SmokeTest {
             val session = hooks.feedSessions.create(dev.pfeed.data.repo.FeedSpec.Main(mode), scope)
             val got = ArrayList<dev.pfeed.domain.model.MediaItem>()
             val t0 = System.currentTimeMillis()
+            var firstBatchMs = -1L
+            var firstBatchSize = 0
             while (got.size < 60 && System.currentTimeMillis() - t0 < 90_000) {
                 val r = session.loadMore()
                 got += r.items
+                if (firstBatchMs < 0 && r.items.isNotEmpty()) { firstBatchMs = System.currentTimeMillis() - t0; firstBatchSize = r.items.size }
                 if (r.items.isEmpty()) kotlinx.coroutines.delay(1_000)
             }
             session.close()
+            // Fresh posts only (the session starts empty here): how long a new session waits for its first screenful.
+            android.util.Log.i("PFHEALTH", "first batch: $mode $firstBatchSize posts in $firstBatchMs ms")
             val bySource = got.groupingBy { it.sourceId }.eachCount().entries.sortedByDescending { it.value }.joinToString { "${it.key}=${it.value}" }
             val byType = got.groupingBy { if (it.isGallery) "comic" else it.type.name.lowercase() }.eachCount()
             android.util.Log.i("PFHEALTH", "$mode: ${got.size} posts in ${System.currentTimeMillis() - t0} ms; by source: $bySource; by type: $byType; origins: ${got.map { dev.pfeed.domain.reco.Spread.origin(it) }.distinct().size}; my little pony: ${got.count { dev.pfeed.domain.reco.Niche.of(it) != null }}")

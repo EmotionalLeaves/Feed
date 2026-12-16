@@ -183,7 +183,7 @@ class FeedViewModel @Inject constructor(
                     val names = follows.value.creators.map { it.lowercase() }.toSet()
                     val live = registry.byId(dev.pfeed.source.live.LiveCamsAdapter.SOURCE_ID)
                     if (names.isNotEmpty() && live != null && registry.enabledAdapters().any { it.id == live.id }) {
-                        val rooms = live.fetchFeed(null, dev.pfeed.domain.model.FeedPrefs(FeedMode.LIVE)).items
+                        val rooms = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { live.fetchFeed(null, dev.pfeed.domain.model.FeedPrefs(FeedMode.LIVE)).items }
                         val before = liveFollowed.value.keys
                         liveFollowed.value = rooms.filter { it.creator?.lowercase() in names }.associateBy { it.creator!!.lowercase() }
                         // Just came on (not on at the last look, and not said already this session).
@@ -623,7 +623,8 @@ class FeedViewModel @Inject constructor(
             // (Looked up on the IO pool: the first lookup lists the folder of kept files.)
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { offline.local(item.key) }?.let { return@async it }
             val resolved: StreamInfo? = try {
-                registry.byId(item.sourceId)?.resolveStream(item)
+                // Resolving parses the post's web page: never on the main thread.
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { registry.byId(item.sourceId)?.resolveStream(item) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -646,7 +647,8 @@ class FeedViewModel @Inject constructor(
         if (item.type != dev.pfeed.domain.model.MediaType.VIDEO || item.sourceId != dev.pfeed.source.tube.TubeAdapter.SOURCE_ID) return null
         val query = dev.pfeed.domain.reco.SameVideo.query(item) ?: return null
         return elsewhere.getOrPut(item.key) {
-            viewModelScope.async {
+            // Off the main thread: searching and resolving parse whole web pages.
+            viewModelScope.async(kotlinx.coroutines.Dispatchers.Default) {
                 val tube = registry.byId(dev.pfeed.source.tube.TubeAdapter.SOURCE_ID) ?: return@async null
                 val found = kotlinx.coroutines.withTimeoutOrNull(ELSEWHERE_TIMEOUT_MS) {
                     runCatching { tube.search(query, null).items }.getOrNull()
@@ -672,7 +674,8 @@ class FeedViewModel @Inject constructor(
     private suspend fun otherCopies(item: MediaItem): List<MediaItem> {
         val query = dev.pfeed.domain.reco.SameVideo.query(item) ?: return emptyList()
         return copiesFound.getOrPut(item.key) {
-            viewModelScope.async {
+            // Off the main thread: every tube site's search page gets parsed (this froze the UI once).
+            viewModelScope.async(kotlinx.coroutines.Dispatchers.Default) {
                 val tube = registry.byId(dev.pfeed.source.tube.TubeAdapter.SOURCE_ID) ?: return@async emptyList()
                 kotlinx.coroutines.withTimeoutOrNull(LONGER_TIMEOUT_MS) {
                     runCatching { tube.search(query, null).items }.getOrNull()
@@ -1333,7 +1336,7 @@ class FeedViewModel @Inject constructor(
         }
         if (item.sourceId != dev.pfeed.source.parse.RedditParser.SOURCE_ID) return emptyList()
         val reddit = registry.byId(item.sourceId) as? dev.pfeed.source.reddit.RedditAdapter ?: return emptyList()
-        return try { reddit.comments(item) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        return try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { reddit.comments(item) } } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
     }
 
     /** One reason a post is in For You: what to say, and the page it leads to (a tag or "@creator"). */

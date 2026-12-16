@@ -232,7 +232,7 @@ class SearchViewModel @Inject constructor(
             val made = ArrayList<MediaItem>()
             list.forEachIndexed { i, item ->
                 val at = dev.pfeed.player.Moments.of(item.key).firstOrNull()
-                val stream = runCatching { registry.byId(item.sourceId)?.resolveStream(item) }.getOrNull() as? dev.pfeed.domain.model.StreamInfo.Direct
+                val stream = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { registry.byId(item.sourceId)?.resolveStream(item) } }.getOrNull() as? dev.pfeed.domain.model.StreamInfo.Direct
                 if (at != null && stream != null) runCatching { clipLibrary.save(item, stream, (at - 6_000L).coerceAtLeast(0L)) }.getOrNull()?.let { made += it }
                 clippingMoments.value = (i + 1) to list.size
             }
@@ -482,7 +482,7 @@ class SearchViewModel @Inject constructor(
      */
     private fun loadTopRow() {
         val tube = registry.byId(dev.pfeed.source.tube.TubeAdapter.SOURCE_ID) as? dev.pfeed.source.tube.TubeAdapter ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             val history = runCatching { library.items(dev.pfeed.data.repo.LibraryKind.HISTORY).first() }.getOrDefault(emptyList())
             val yours = history.filter { it.sourceId == tube.id }.groupingBy { it.id.substringBefore('/') }.eachCount()
                 .entries.sortedByDescending { it.value }.map { it.key }.take(TOP_ROW_SITES / 2)
@@ -510,7 +510,7 @@ class SearchViewModel @Inject constructor(
      */
     private fun loadPeopleRow() {
         val tube = registry.byId(dev.pfeed.source.tube.TubeAdapter.SOURCE_ID) ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             val names = kotlinx.coroutines.withTimeoutOrNull(10_000) { people.first { it.isNotEmpty() } }?.take(PEOPLE_ROW_NAMES) ?: return@launch
             val seen = runCatching { library.keys(dev.pfeed.data.repo.LibraryKind.HISTORY).first() }.getOrDefault(emptySet())
             val blocklist = runCatching { blocks.current() }.getOrNull()
@@ -536,7 +536,7 @@ class SearchViewModel @Inject constructor(
     /** New photo sets: the studios' latest sets, best for you first. */
     private fun loadPhotoRow() {
         val photos = registry.byId(dev.pfeed.source.photos.PhotoSetsAdapter.SOURCE_ID) as? dev.pfeed.source.photos.PhotoSetsAdapter ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             if (registry.enabledAdapters().none { it.id == photos.id }) return@launch
             val blocklist = runCatching { blocks.current() }.getOrNull()
             val sets = photos.newest().filter { blocklist?.allows(it) != false }
@@ -549,7 +549,7 @@ class SearchViewModel @Inject constructor(
     /** Live now: the rooms you'd most enjoy, first among Discover's rows. */
     private fun loadLiveRow() {
         val live = registry.byId(dev.pfeed.source.live.LiveCamsAdapter.SOURCE_ID) ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             if (registry.enabledAdapters().none { it.id == live.id }) return@launch
             val rooms = runCatching { live.fetchFeed(null, dev.pfeed.domain.model.FeedPrefs(dev.pfeed.domain.model.FeedMode.LIVE)).items }.getOrDefault(emptyList())
             val ranked = runCatching {
@@ -572,7 +572,7 @@ class SearchViewModel @Inject constructor(
     /** A row per search you follow (a few): its newest finds you haven't seen. */
     private fun loadFollowedSearchRows() {
         val tube = registry.byId(dev.pfeed.source.tube.TubeAdapter.SOURCE_ID) ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             val searches = runCatching { library.follows.first().tags.filter(dev.pfeed.domain.reco.FollowedSearch::isOne) }.getOrDefault(emptyList()).take(FOLLOWED_SEARCH_ROWS)
             if (searches.isEmpty()) return@launch
             val seen = runCatching { library.keys(dev.pfeed.data.repo.LibraryKind.HISTORY).first() }.getOrDefault(emptySet())
@@ -594,7 +594,7 @@ class SearchViewModel @Inject constructor(
     private fun loadTopicRows(topics: List<String>) {
         val tube = registry.byId("tube") ?: return
         topics.forEach { topic ->
-            viewModelScope.launch {
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
                 val blocklist = runCatching { blocks.current() }.getOrNull()
                 val found = runCatching { tube.search(topic, null).items }.getOrDefault(emptyList())
                     .filter { it.thumbnailUrl != null && (blocklist?.allows(it) != false) }

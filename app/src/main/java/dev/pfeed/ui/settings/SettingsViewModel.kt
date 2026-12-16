@@ -125,7 +125,7 @@ class SettingsViewModel @Inject constructor(
                     launch {
                         gate.acquire()
                         try {
-                            val r = checker.check(a)
+                            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { checker.check(a) }
                             _checks.update { it + (a.id to r) }
                         } finally {
                             gate.release()
@@ -189,7 +189,7 @@ class SettingsViewModel @Inject constructor(
         if (query.isBlank()) { _searchState.value = SearchState.Idle; return }
         viewModelScope.launch {
             _searchState.value = SearchState.Loading
-            runCatching { discovery.search(query) }
+            runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { discovery.search(query) } }
                 .onSuccess { results ->
                     _searchState.value = if (results.isEmpty())
                         SearchState.Error("No sources found for \"$query\". Try a different term.")
