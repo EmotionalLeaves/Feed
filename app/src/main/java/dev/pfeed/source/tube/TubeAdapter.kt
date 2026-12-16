@@ -1,5 +1,7 @@
 package dev.pfeed.source.tube
 
+import dev.pfeed.source.parse.scan
+
 import dev.pfeed.source.net.attempt
 import dev.pfeed.data.settings.SourceCatalog
 import dev.pfeed.domain.model.AuthContext
@@ -79,7 +81,7 @@ class TubeAdapter @Inject constructor(
         val body = withTimeoutOrNull(SUGGEST_TIMEOUT_MS) {
             attempt { http.getRaw(id, "https://www.xvideos.com/search-suggest/" + java.net.URLEncoder.encode(p, "UTF-8").replace("+", "%20"), mapOf("X-Requested-With" to "XMLHttpRequest")) }.getOrNull()
         } ?: return emptyList()
-        return Regex(""""N"\s*:\s*"([^"]{2,60})"""").findAll(body).map { it.groupValues[1].trim() }
+        return Regex(""""N"\s*:\s*"([^"]{2,60})"""").scan(body).map { it.groupValues[1].trim() }
             .filter { it.isNotEmpty() && dev.pfeed.domain.filter.MinorsFilter.allowsText(it) }.distinct().take(SUGGEST_MAX).toList()
     }
 

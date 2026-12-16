@@ -1,5 +1,7 @@
 package dev.pfeed.source.reddit
 
+import dev.pfeed.source.parse.scan
+
 import dev.pfeed.domain.model.MediaItem
 import dev.pfeed.domain.model.MediaType
 import dev.pfeed.source.parse.MediaTypes
@@ -43,12 +45,12 @@ internal object RedditRss {
             // The content block is HTML escaped once inside the XML; decode it to read the links.
             val html = tag(entry, "content")?.let(::decode).orEmpty()
             val link = LINK_RE.find(html)?.groupValues?.get(1)?.let(::decode)
-            val previewImg = IMG_RE.findAll(html).map { decode(it.groupValues[1]) }.firstOrNull { isPreview(it) }
+            val previewImg = IMG_RE.scan(html).map { decode(it.groupValues[1]) }.firstOrNull { isPreview(it) }
 
             // Gallery posts only carry a small preview of their first picture, but that preview names
             // the file, and the full-size original lives at i.redd.it under the same name.
             val galleryFirst = if (link?.contains("reddit.com/gallery/") == true) {
-                (IMG_RE.findAll(html).map { decode(it.groupValues[1]) } + listOfNotNull(thumbAttr)).firstNotNullOfOrNull(::galleryOriginal)
+                (IMG_RE.scan(html).map { decode(it.groupValues[1]) } + listOfNotNull(thumbAttr)).firstNotNullOfOrNull(::galleryOriginal)
             } else null
             val media = galleryFirst ?: link?.let(::mediaFor) ?: previewImg?.let { Media(MediaType.IMAGE, it) } ?: continue
             val thumb = previewImg ?: thumbAttr ?: media.url?.takeIf { media.type == MediaType.IMAGE }

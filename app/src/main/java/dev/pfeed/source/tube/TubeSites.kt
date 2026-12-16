@@ -1,5 +1,7 @@
 package dev.pfeed.source.tube
 
+import dev.pfeed.source.parse.scan
+
 import dev.pfeed.domain.model.MediaItem
 import dev.pfeed.domain.model.MediaType
 import dev.pfeed.source.parse.MediaTypes
@@ -281,7 +283,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override fun pagePeople(pageHtml: String): List<String> {
             val i = pageHtml.indexOf("\"video_models\"").takeIf { it >= 0 } ?: return emptyList()
             val block = pageHtml.substring(i, minOf(pageHtml.length, i + 3000)).substringBefore("}}")
-            return XV_MODEL.findAll(block).map { unicode(it.groupValues[1]).trim() }.filter { it.length in 3..40 }.distinct().take(6).toList()
+            return XV_MODEL.scan(block).map { unicode(it.groupValues[1]).trim() }.filter { it.length in 3..40 }.distinct().take(6).toList()
         }
         private val XV_MODEL = Regex(""""name"\s*:\s*"((?:[^"\\]|\\.)*)"""")
         /** A JSON string's escapes (\u00e9, \/) read. */
@@ -304,7 +306,7 @@ sealed class TubeSite(val host: String, val label: String) {
                     ?.let { Regex("""\b(\d+\s*h\s*)?\d+\s*min\b|\b\d+\s*sec\b""").find(it)?.value }
                     ?.let(::duration)
 
-        override fun parseList(body: String): List<TubeVideo> = BLOCK.findAll(body).mapNotNull { m ->
+        override fun parseList(body: String): List<TubeVideo> = BLOCK.scan(body).mapNotNull { m ->
             val id = m.groupValues[1]
             val thumbPart = m.groupValues[2]
             val under = m.groupValues[3]
@@ -357,7 +359,7 @@ sealed class TubeSite(val host: String, val label: String) {
         private val TITLE = Regex("""<a[^>]*\bhref="/view_video\.php\?viewkey=[^"]+"[^>]*\btitle="([^"]*)"""")
         private val DUR = Regex("""class="duration"[^>]*>([^<]*)<""")
 
-        override fun parseList(body: String): List<TubeVideo> = ITEM.findAll(body).map { m ->
+        override fun parseList(body: String): List<TubeVideo> = ITEM.scan(body).map { m ->
             val vkey = m.groupValues[1]
             val block = m.groupValues[2]
             TubeVideo(
@@ -375,8 +377,8 @@ sealed class TubeSite(val host: String, val label: String) {
         /** Each comment's text, with the last commenter's name between it and the comment before it. */
         override fun comments(pageHtml: String): List<Pair<String, String>> {
             var from = 0
-            return COMMENT_TEXT.findAll(pageHtml).mapNotNull { m ->
-                val author = COMMENT_AUTHOR.findAll(pageHtml.substring(maxOf(from, m.range.first - 4000), m.range.first)).lastOrNull()
+            return COMMENT_TEXT.scan(pageHtml).mapNotNull { m ->
+                val author = COMMENT_AUTHOR.scan(pageHtml.substring(maxOf(from, m.range.first - 4000), m.range.first)).lastOrNull()
                 from = m.range.last
                 val text = unescape(m.groupValues[1].replace(Regex("<[^>]+>"), "")).trim()
                 author?.let { it.groupValues[1].trim() to text }?.takeIf { text.isNotBlank() }
@@ -392,7 +394,7 @@ sealed class TubeSite(val host: String, val label: String) {
                 val end = if (list >= 0) b.indexOf("</div>", list) else -1
                 if (end > 0) b.substring(0, end) else b.substring(0, minOf(b.length, 1500))
             }
-            return PH_STAR.findAll(block).map { unescape(it.groupValues[1]).trim() }.filter { it.length in 3..40 }.distinct().take(6).toList()
+            return PH_STAR.scan(block).map { unescape(it.groupValues[1]).trim() }.filter { it.length in 3..40 }.distinct().take(6).toList()
         }
         private val PH_STAR = Regex("""href="/pornstar/[^"]+"[^>]*>\s*(?:<img[^>]*>\s*)?([^<]+?)\s*<""")
 
@@ -417,7 +419,7 @@ sealed class TubeSite(val host: String, val label: String) {
         private val IMG = Regex("""<img\b[^>]*\bsrc="(https?://[^"]+)"""")
         private val DUR = Regex("""(?:video-)?duration[^>]*>\s*(?:<span[^>]*>)?\s*([\d:]+)""")
 
-        override fun parseList(body: String): List<TubeVideo> = ARTICLE.findAll(body).map { m ->
+        override fun parseList(body: String): List<TubeVideo> = ARTICLE.scan(body).map { m ->
             val id = m.groupValues[1]
             val head = m.value.substringBefore('>')
             val block = m.groupValues[2]
@@ -492,7 +494,7 @@ sealed class TubeSite(val host: String, val label: String) {
         private val IMG = Regex("""<img\b[^>]*\bsrc="(https?://[^"]+)"""")
         private val DUR = Regex("""(?:video-duration|duration)[^>]*>\s*([\d:]+)""")
 
-        private fun parseListHtml(body: String): List<TubeVideo> = A.findAll(body).map { m ->
+        private fun parseListHtml(body: String): List<TubeVideo> = A.scan(body).map { m ->
             val url = m.groupValues[1]
             val tag = m.value.substringBefore('>')
             TubeVideo(
@@ -641,7 +643,7 @@ sealed class TubeSite(val host: String, val label: String) {
 
     /** Listing pages split into one chunk per video at each [marker] occurrence. */
     protected fun chunks(body: String, marker: Regex): List<Pair<String, String>> {
-        val hits = marker.findAll(body).toList()
+        val hits = marker.scan(body).toList()
         return hits.mapIndexed { i, m ->
             m.groupValues[1] to body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 6000))
         }
@@ -649,7 +651,7 @@ sealed class TubeSite(val host: String, val label: String) {
 
     /** KVS flashvars: video_url, video_alt_url, video_alt_url2… with their "720p" labels; the best up to [maxHeight]. */
     protected fun kvsBest(html: String): TubeStream? {
-        val files = KVS_FILE.findAll(html).map { m ->
+        val files = KVS_FILE.scan(html).map { m ->
             val key = m.groupValues[1]
             val q = Regex(Regex.escape(key) + """_text\s*:\s*'(\d{3,4})p""").find(html)?.groupValues?.get(1)?.toIntOrNull() ?: 360
             q to unescape(m.groupValues[2])
@@ -663,7 +665,7 @@ sealed class TubeSite(val host: String, val label: String) {
     /** Category/tag links in the video's own block (from "Categories:" on), without hashes and stray words. */
     protected fun kvsOwnTags(html: String, tag: Regex): List<String> {
         val i = html.indexOf("Categories:").takeIf { it >= 0 } ?: html.indexOf("Tags:").takeIf { it >= 0 } ?: return emptyList()
-        return tag.findAll(html.substring(i, minOf(html.length, i + 3000))).map { it.groupValues[1] }
+        return tag.scan(html.substring(i, minOf(html.length, i + 3000))).map { it.groupValues[1] }
             .filter { it.length > 2 && !it.matches(Regex("[0-9a-f]{20,}")) }
             .map { it.replace('-', ' ') }.distinct().take(30).toList()
     }
@@ -707,7 +709,7 @@ sealed class TubeSite(val host: String, val label: String) {
         }.distinctBy { it.id }
 
         override fun stream(pageHtml: String): TubeStream? =
-            best(SOURCE.findAll(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
+            best(SOURCE.scan(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
         override fun embedUrl(id: String) = "https://player.$host/video/$id"
     }
 
@@ -740,7 +742,7 @@ sealed class TubeSite(val host: String, val label: String) {
         }.distinctBy { it.id }
 
         override fun stream(pageHtml: String): TubeStream? =
-            best(URLS.findAll(pageHtml).mapNotNull { m -> textOf(pageHtml, m.groupValues[1])?.let { it to m.groupValues[2] } }.toList())
+            best(URLS.scan(pageHtml).mapNotNull { m -> textOf(pageHtml, m.groupValues[1])?.let { it to m.groupValues[2] } }.toList())
         override fun embedUrl(id: String) = "https://www.porntrex.com/embed/$id"
     }
 
@@ -767,7 +769,7 @@ sealed class TubeSite(val host: String, val label: String) {
         private val TAG = Regex("""href="(?:https://www\.pornhat\.com)?/tags/([a-z0-9-]+)/"""")
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList()
+            val hits = MARK.scan(body).toList()
             return hits.mapIndexedNotNull { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 6000))
                 val link = HREF.find(c) ?: return@mapIndexedNotNull null
@@ -787,10 +789,10 @@ sealed class TubeSite(val host: String, val label: String) {
 
         // The ".mp4" links redirect to an HLS playlist on the CDN: play them as HLS.
         override fun stream(pageHtml: String): TubeStream? =
-            best(SOURCE.findAll(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
+            best(SOURCE.scan(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
                 ?.copy(mime = MediaTypes.HLS_MIME)
         override fun pageTags(pageHtml: String): List<String> =
-            TAG.findAll(pageHtml).map { it.groupValues[1].replace('-', ' ') }.filter { it != "hd" }.distinct().take(30).toList()
+            TAG.scan(pageHtml).map { it.groupValues[1].replace('-', ' ') }.filter { it != "hd" }.distinct().take(30).toList()
         override fun embedUrl(id: String) = "https://www.pornhat.com/embed/$id"
 
         /** "2 hours ago" → roughly when. */
@@ -822,7 +824,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList()
+            val hits = MARK.scan(body).toList()
             return hits.mapIndexed { i, m ->
                 val after = body.substring(m.range.last, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.last + 3000))
                 TubeVideo(
@@ -836,13 +838,13 @@ sealed class TubeSite(val host: String, val label: String) {
         }
 
         override fun pageTags(pageHtml: String): List<String> =
-            (CATEGORY.findAll(pageHtml).map { it.groupValues[1] }.filterNot { it.first().isDigit() } +
-                ACTRESS.findAll(pageHtml).map { it.groupValues[1] })
+            (CATEGORY.scan(pageHtml).map { it.groupValues[1] }.filterNot { it.first().isDigit() } +
+                ACTRESS.scan(pageHtml).map { it.groupValues[1] })
                 .map { it.removeSuffix("-porn").replace('-', ' ') }.distinct().take(30).toList()
 
         override fun playerUrl(pageHtml: String): String? = PLAYER.find(pageHtml)?.groupValues?.get(1)?.let { "https:$it" }
         override fun stream(pageHtml: String): TubeStream? =
-            best(MP4.findAll(pageHtml).map { it.groupValues[2].toInt() to "https:" + it.groupValues[1] }.toList())
+            best(MP4.scan(pageHtml).map { it.groupValues[2].toInt() to "https:" + it.groupValues[1] }.toList())
         override fun embedUrl(id: String) = "https://hqporner.com/hdporn/$id.html"
     }
 
@@ -883,15 +885,15 @@ sealed class TubeSite(val host: String, val label: String) {
         override fun pageTags(pageHtml: String): List<String> {
             val first = PERSON.find(pageHtml) ?: return emptyList()
             val own = pageHtml.substring(first.range.first)
-            val people = PERSON.findAll(own).map { it.groupValues[1] }.take(4).toList()
-            return (CHANNEL.findAll(own).map { it.groupValues[1] }.take(20).toList() + people)
+            val people = PERSON.scan(own).map { it.groupValues[1] }.take(4).toList()
+            return (CHANNEL.scan(own).map { it.groupValues[1] }.take(20).toList() + people)
                 .filterNot { it == "full-hd" || it == "uhd-4k" || it == "hd" }
                 .map { it.replace('-', ' ') }.distinct()
         }
 
         override fun playerUrl(pageHtml: String): String? = PLAYER.find(pageHtml)?.groupValues?.get(1)
         override fun stream(pageHtml: String): TubeStream? =
-            best(MP4.findAll(pageHtml).map { it.groupValues[2].toInt() to it.groupValues[1].replace("\\/", "/") }.toList())
+            best(MP4.scan(pageHtml).map { it.groupValues[2].toInt() to it.groupValues[1].replace("\\/", "/") }.toList())
         override fun embedUrl(id: String) = "https://www.porndig.com/videos/$id/"
     }
 
@@ -916,7 +918,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList()
+            val hits = MARK.scan(body).toList()
             return hits.mapIndexedNotNull { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 6000))
                 val link = HREF.find(c) ?: return@mapIndexedNotNull null
@@ -933,9 +935,9 @@ sealed class TubeSite(val host: String, val label: String) {
         }
 
         override fun stream(pageHtml: String): TubeStream? =
-            best(SOURCE.findAll(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
+            best(SOURCE.scan(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
         override fun pageTags(pageHtml: String): List<String> =
-            TAG.findAll(pageHtml).map { it.groupValues[1] }.filterNot { it == "hd" || it.startsWith("best-") || it.startsWith("hottest-") }
+            TAG.scan(pageHtml).map { it.groupValues[1] }.filterNot { it == "hd" || it.startsWith("best-") || it.startsWith("hottest-") }
                 .map { it.replace('-', ' ') }.distinct().take(30).toList()
         override fun embedUrl(id: String) = "https://www.perfectgirls.xxx/embed/$id"
     }
@@ -961,7 +963,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList()
+            val hits = MARK.scan(body).toList()
             return hits.mapIndexedNotNull { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 6000))
                 val link = HREF.find(c) ?: return@mapIndexedNotNull null
@@ -978,9 +980,9 @@ sealed class TubeSite(val host: String, val label: String) {
         }
 
         override fun stream(pageHtml: String): TubeStream? =
-            best(SOURCE.findAll(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
+            best(SOURCE.scan(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
         override fun pageTags(pageHtml: String): List<String> =
-            TAG.findAll(pageHtml).map { it.groupValues[1] }.filterNot { it == "hd" || it.startsWith("best-") || it.startsWith("hottest-") }
+            TAG.scan(pageHtml).map { it.groupValues[1] }.filterNot { it == "hd" || it.startsWith("best-") || it.startsWith("hottest-") }
                 .map { it.replace('-', ' ') }.distinct().take(30).toList()
         override fun embedUrl(id: String) = "https://ok.xxx/embed/$id"
     }
@@ -1019,7 +1021,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override fun stream(pageHtml: String): TubeStream? =
             SOURCE.find(pageHtml)?.groupValues?.get(1)?.let { TubeStream(unescape(it), "video/mp4") }
         override fun pageTags(pageHtml: String): List<String> =
-            CATEGORY.findAll(pageHtml).map { it.groupValues[1].replace(Regex("\\d+$"), "") }
+            CATEGORY.scan(pageHtml).map { it.groupValues[1].replace(Regex("\\d+$"), "") }
                 .filterNot { it == "hd-videos" || it == "hot" || it == "hottest" || it == "sex" }
                 .map { it.replace('-', ' ') }.distinct().take(30).toList()
         override fun embedUrl(id: String) = "https://www.porngo.com/embed/$id"
@@ -1049,7 +1051,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList()
+            val hits = MARK.scan(body).toList()
             return hits.mapIndexedNotNull { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 5000))
                 val link = HREF.find(c) ?: return@mapIndexedNotNull null
@@ -1068,7 +1070,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override fun stream(pageHtml: String): TubeStream? =
             (URL_HQ.find(pageHtml) ?: URL_LQ.find(pageHtml))?.let { TubeStream(it.groupValues[1], "video/mp4") }
         override fun pageTags(pageHtml: String): List<String> =
-            TAG.findAll(pageHtml).map { it.groupValues[1].replace('-', ' ') }.distinct().take(30).toList()
+            TAG.scan(pageHtml).map { it.groupValues[1].replace('-', ' ') }.distinct().take(30).toList()
         override fun embedUrl(id: String) = "https://www.3movs.com/embed/$id"
     }
 
@@ -1093,7 +1095,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList()
+            val hits = MARK.scan(body).toList()
             return hits.mapIndexedNotNull { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 5000))
                 val link = HREF.find(c) ?: return@mapIndexedNotNull null
@@ -1111,9 +1113,9 @@ sealed class TubeSite(val host: String, val label: String) {
         }
 
         override fun stream(pageHtml: String): TubeStream? =
-            best(SOURCE.findAll(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
+            best(SOURCE.scan(pageHtml).map { it.groupValues[2].toInt() to unescape(it.groupValues[1]) }.toList())
         override fun pageTags(pageHtml: String): List<String> =
-            TAG.findAll(pageHtml).map { it.groupValues[1] }.filterNot { it in setOf("porn", "sex", "xxx", "hd") }
+            TAG.scan(pageHtml).map { it.groupValues[1] }.filterNot { it in setOf("porn", "sex", "xxx", "hd") }
                 .map { it.replace('-', ' ') }.distinct().take(30).toList()
         override fun embedUrl(id: String) = "https://anysex.com/embed/$id/"
     }
@@ -1136,7 +1138,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList()
+            val hits = MARK.scan(body).toList()
             return hits.mapIndexed { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 4000))
                 TubeVideo(
@@ -1151,11 +1153,11 @@ sealed class TubeSite(val host: String, val label: String) {
         }
 
         override fun stream(pageHtml: String): TubeStream? =
-            FILE.findAll(pageHtml).map { it.groupValues[1] }.distinct()
+            FILE.scan(pageHtml).map { it.groupValues[1] }.distinct()
                 .maxByOrNull { BITRATE.find(it)?.groupValues?.get(1)?.toIntOrNull() ?: 0 }
                 ?.let { TubeStream(it, "video/mp4") }
         override fun pageTags(pageHtml: String): List<String> =
-            TAG.findAll(pageHtml).map { it.groupValues[1].replace('-', ' ') }.distinct().take(30).toList()
+            TAG.scan(pageHtml).map { it.groupValues[1].replace('-', ' ') }.distinct().take(30).toList()
         override fun embedUrl(id: String) = "https://zbporn.com/embed/$id/"
     }
 
@@ -1230,7 +1232,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList().distinctBy { it.groupValues[2] }
+            val hits = MARK.scan(body).toList().distinctBy { it.groupValues[2] }
             return hits.mapIndexed { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 6000))
                 TubeVideo(
@@ -1280,7 +1282,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList().distinctBy { it.groupValues[2] }
+            val hits = MARK.scan(body).toList().distinctBy { it.groupValues[2] }
             return hits.mapIndexed { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 6000))
                 TubeVideo(
@@ -1406,7 +1408,7 @@ sealed class TubeSite(val host: String, val label: String) {
             internal fun modelNames(raw: String?): List<String> {
                 val r = raw?.trim().orEmpty()
                 if (r.isEmpty()) return emptyList()
-                val names = if ('|' in r) PIPED.findAll(r).map { it.groupValues[1] }.toList() else r.split(',', ';')
+                val names = if ('|' in r) PIPED.scan(r).map { it.groupValues[1] }.toList() else r.split(',', ';')
                 return names.map { unescape(it).trim() }.filter { it.length in 3..40 }.distinct().take(6)
             }
             private val PIPED = Regex("""(?:^|[,;])\s*[^|,;]+\|\d+\|([^|]+)\|""")
@@ -1453,7 +1455,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList().distinctBy { it.groupValues[2] }
+            val hits = MARK.scan(body).toList().distinctBy { it.groupValues[2] }
             return hits.mapIndexed { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 4000))
                 TubeVideo(
@@ -1468,13 +1470,13 @@ sealed class TubeSite(val host: String, val label: String) {
         }
 
         override fun stream(pageHtml: String): TubeStream? {
-            val options = SOURCE.findAll(pageHtml).map { it.groupValues[2].toInt() to it.groupValues[1] }.toList()
+            val options = SOURCE.scan(pageHtml).map { it.groupValues[2].toInt() to it.groupValues[1] }.toList()
             return (options.filter { it.first <= maxHeight }.maxByOrNull { it.first } ?: options.minByOrNull { it.first })
                 ?.let { TubeStream(it.second, "video/mp4") }
         }
 
         override fun pageTags(pageHtml: String): List<String> =
-            GENRE.find(pageHtml)?.groupValues?.get(1)?.let { QUOTED.findAll(it).map { g -> unescape(g.groupValues[1]).lowercase().replace("+18", "").trim() }.filter { t -> t.isNotEmpty() }.toList() }.orEmpty()
+            GENRE.find(pageHtml)?.groupValues?.get(1)?.let { QUOTED.scan(it).map { g -> unescape(g.groupValues[1]).lowercase().replace("+18", "").trim() }.filter { t -> t.isNotEmpty() }.toList() }.orEmpty()
 
         override fun embedUrl(id: String) = "https://www.alotporn.com/embed/$id"
     }
@@ -1501,7 +1503,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = MARK.findAll(body).toList().distinctBy { it.groupValues[2] }
+            val hits = MARK.scan(body).toList().distinctBy { it.groupValues[2] }
             return hits.mapIndexed { i, m ->
                 val c = body.substring(m.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, m.range.first + 4000))
                 TubeVideo(
@@ -1545,7 +1547,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override val checkTagsFirst = false
 
         override fun parseList(body: String): List<TubeVideo> {
-            val hits = HREF.findAll(body).toList().distinctBy { it.groupValues[1] }
+            val hits = HREF.scan(body).toList().distinctBy { it.groupValues[1] }
             return hits.mapIndexed { i, h ->
                 val c = body.substring(h.range.first, if (i + 1 < hits.size) hits[i + 1].range.first else minOf(body.length, h.range.first + 3000))
                 val img = IMG.find(c)
@@ -1592,7 +1594,7 @@ sealed class TubeSite(val host: String, val label: String) {
 
         /** The video's categories and its one-word tags (DrTuber names them on the video page). */
         override fun pageTags(pageHtml: String): List<String> =
-            (CATEGORY.findAll(pageHtml).map { it.groupValues[1].replace('-', ' ') } + ONE_WORD_TAG.findAll(pageHtml).map { it.groupValues[1] })
+            (CATEGORY.scan(pageHtml).map { it.groupValues[1].replace('-', ' ') } + ONE_WORD_TAG.scan(pageHtml).map { it.groupValues[1] })
                 .distinct().take(20).toList()
     }
 
@@ -1628,13 +1630,13 @@ sealed class TubeSite(val host: String, val label: String) {
         }.distinctBy { it.id }
 
         override fun stream(pageHtml: String): TubeStream? {
-            val all = SOURCE.findAll(pageHtml).map { it.groupValues[2] to it.groupValues[1] }.toList()
+            val all = SOURCE.scan(pageHtml).map { it.groupValues[2] to it.groupValues[1] }.toList()
             // HD is 720p or more; with Data saver on, SD.
             val pick = (if (maxHeight >= 720) all.firstOrNull { it.first == "HD" } else null) ?: all.firstOrNull { it.first == "SD" } ?: all.firstOrNull()
             return pick?.let { TubeStream(it.second, "video/mp4") }
         }
         override fun pageTags(pageHtml: String): List<String> =
-            TAG.findAll(pageHtml).map { java.net.URLDecoder.decode(it.groupValues[1], "UTF-8").lowercase() }
+            TAG.scan(pageHtml).map { java.net.URLDecoder.decode(it.groupValues[1], "UTF-8").lowercase() }
                 .filterNot { it == "hd" || it == "hot" || it == "sexy" || it == "sex" }.distinct().take(30).toList()
         override fun embedUrl(id: String) = "https://beta.xfreehd.com/embed/$id"
     }
@@ -1716,9 +1718,9 @@ sealed class TubeSite(val host: String, val label: String) {
         }.distinctBy { it.id }
 
         override fun pageTags(pageHtml: String): List<String> =
-            FLASH_LIST.findAll(pageHtml).flatMap { it.groupValues[1].split(',') }.map { it.trim().replace(' ', '_') }.filter { it.isNotEmpty() }.distinct().toList()
+            FLASH_LIST.scan(pageHtml).flatMap { it.groupValues[1].split(',') }.map { it.trim().replace(' ', '_') }.filter { it.isNotEmpty() }.distinct().toList()
 
-        override fun stream(pageHtml: String): TubeStream? = best(URLS.findAll(pageHtml).mapNotNull { m ->
+        override fun stream(pageHtml: String): TubeStream? = best(URLS.scan(pageHtml).mapNotNull { m ->
             Regex("""\b${m.groupValues[1]}_text:\s*'(\d+)p""").find(pageHtml)?.groupValues?.get(1)?.toIntOrNull()?.let { it to m.groupValues[2] }
         }.toList())
         override fun embedUrl(id: String) = "https://rule34video.com/embed/$id"
@@ -1750,10 +1752,10 @@ sealed class TubeSite(val host: String, val label: String) {
         }.distinctBy { it.id }
 
         override fun pageTags(pageHtml: String): List<String> =
-            FLASH_LIST.findAll(pageHtml).flatMap { it.groupValues[1].split(',') }.map { it.trim().lowercase().replace(' ', '_') }.filter { it.isNotEmpty() }.distinct().toList()
+            FLASH_LIST.scan(pageHtml).flatMap { it.groupValues[1].split(',') }.map { it.trim().lowercase().replace(' ', '_') }.filter { it.isNotEmpty() }.distinct().toList()
 
         override fun stream(pageHtml: String): TubeStream? {
-            val found = URLS.findAll(pageHtml).map { m ->
+            val found = URLS.scan(pageHtml).map { m ->
                 val q = Regex("""\b${m.groupValues[1]}_text:\s*'(\d+)p""").find(pageHtml)?.groupValues?.get(1)?.toIntOrNull()
                     ?: Regex("""_(\d{3,4})p\.mp4""").find(m.groupValues[2])?.groupValues?.get(1)?.toIntOrNull()
                     ?: 480 // the unlabelled main file
@@ -1786,7 +1788,7 @@ sealed class TubeSite(val host: String, val label: String) {
         }.distinctBy { it.id }
 
         override fun stream(pageHtml: String): TubeStream? =
-            best(MP4.findAll(pageHtml).mapNotNull { m -> m.groupValues[3].toIntOrNull()?.let { h -> h to unescape(m.groupValues[1]) } }.toList())
+            best(MP4.scan(pageHtml).mapNotNull { m -> m.groupValues[3].toIntOrNull()?.let { h -> h to unescape(m.groupValues[1]) } }.toList())
         override fun embedUrl(id: String) = "https://pornone.com/embed/$id/"
     }
 

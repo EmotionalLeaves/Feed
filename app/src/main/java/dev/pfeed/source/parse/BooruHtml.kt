@@ -22,7 +22,7 @@ object BooruHtml {
         val board = BooruFamily.bareHost(host).removePrefix("api.")
         val out = ArrayList<MediaItem>()
         val seen = HashSet<String>()
-        for (m in ANCHOR_IMG.findAll(html)) {
+        for (m in ANCHOR_IMG.scan(html)) {
             val postId = m.groupValues[1]
             if (!seen.add(postId)) continue
             val img = m.groupValues[2]
@@ -75,7 +75,7 @@ object BooruHtml {
         if (video != null) return PostMedia(absolute(video, pageUrl), null)
         val original = ORIGINAL_LINK.find(html)?.groupValues?.get(1)?.let { absolute(it, pageUrl) }
         if (original != null && MediaTypes.classify(original) == MediaType.VIDEO) return PostMedia(original, null)
-        val shown = IMG_TAG.findAll(html).map { it.value }.firstOrNull { attr(it, "id") == "image" }
+        val shown = IMG_TAG.scan(html).map { it.value }.firstOrNull { attr(it, "id") == "image" }
             ?.let { attr(it, "src") }?.let { absolute(it, pageUrl) }
         // A GIF's on-page image can be a still sample: the original is the animation.
         if (original != null && MediaTypes.classify(original) == MediaType.GIF) return PostMedia(original, null)

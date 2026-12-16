@@ -1,5 +1,7 @@
 package dev.pfeed.source.photos
 
+import dev.pfeed.source.parse.scan
+
 import dev.pfeed.domain.filter.MinorsFilter
 import dev.pfeed.domain.model.AuthContext
 import dev.pfeed.domain.model.AuthResult
@@ -108,7 +110,7 @@ object BabeSource {
     private val H1 = Regex("""<h1[^>]*>([^<]+)</h1>""")
 
     fun parseList(html: String): List<Listed> {
-        val cards = CARD.findAll(html).toList()
+        val cards = CARD.scan(html).toList()
         return cards.mapIndexed { i, m ->
             val img = IMG.find(m.groupValues[3])
             val after = html.substring(m.range.last, if (i + 1 < cards.size) cards[i + 1].range.first else minOf(html.length, m.range.last + 600))
@@ -118,7 +120,7 @@ object BabeSource {
 
     /** The set behind [l], from its page: every picture (the 1080 px copy where there is one) and its tags. */
     fun gallery(l: Listed, html: String): MediaItem? {
-        val pages = PHOTO.findAll(html).map { it.groupValues[2].ifEmpty { it.groupValues[1] } }.distinct().toList()
+        val pages = PHOTO.scan(html).map { it.groupValues[2].ifEmpty { it.groupValues[1] } }.distinct().toList()
         if (pages.isEmpty()) return null
         val title = l.title ?: H1.find(html)?.groupValues?.get(1)?.let(::unescape)?.trim()
         // "Liz Jordan - Deeper": the performers, then the studio.

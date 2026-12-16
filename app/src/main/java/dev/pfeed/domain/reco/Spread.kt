@@ -1,5 +1,7 @@
 package dev.pfeed.domain.reco
 
+import dev.pfeed.source.parse.scan
+
 import dev.pfeed.domain.model.MediaItem
 
 /**
@@ -141,7 +143,7 @@ class Spread(recent: List<MediaItem> = emptyList()) {
             if (item.type != dev.pfeed.domain.model.MediaType.VIDEO) null
             else SameVideo.words(item.title).takeIf { it.size >= SCENE_MIN_WORDS }
                 // Every number in it too, even one digit long: part 1 and part 2 are different videos.
-                ?.let { w -> w + DIGITS.findAll(item.title.orEmpty()).map { it.value }.toSet() }
+                ?.let { w -> w + DIGITS.scan(item.title.orEmpty()).map { it.value }.toSet() }
 
         /**
          * Mostly the same words: the same scene, whatever the site added to its title. Numbers

@@ -1,5 +1,7 @@
 package dev.pfeed.domain.reco
 
+import dev.pfeed.source.parse.scan
+
 /**
  * Where commenters point: times written in a video's comments ("12:31 omg", "best part at 1:02:15")
  * are people's own bookmarks. The most-pointed-to time is a crowd "best part" for videos whose site
@@ -14,7 +16,7 @@ object CommentMoments {
     fun of(comments: List<Pair<String, String>>, durationSec: Int?): List<Long> {
         val limit = durationSec?.takeIf { it > 0 }?.let { it * 1000L } ?: Long.MAX_VALUE
         val times = comments.flatMap { (_, text) ->
-            TIME.findAll(text).mapNotNull { m ->
+            TIME.scan(text).mapNotNull { m ->
                 val h = m.groupValues[1].toIntOrNull() ?: 0
                 val min = m.groupValues[2].toInt()
                 val sec = m.groupValues[3].toInt()

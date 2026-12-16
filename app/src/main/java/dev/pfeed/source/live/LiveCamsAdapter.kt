@@ -1,5 +1,7 @@
 package dev.pfeed.source.live
 
+import dev.pfeed.source.parse.scan
+
 import dev.pfeed.domain.model.AuthContext
 import dev.pfeed.domain.model.AuthResult
 import dev.pfeed.domain.model.FeedPrefs
@@ -149,7 +151,7 @@ class LiveCamsAdapter @Inject constructor(
                 val subject = text("subject_html").orEmpty().replace(HTML, " ").replace("&amp;", "&").replace(Regex("\\s+"), " ").trim()
                 val viewers = text("connections")?.toIntOrNull() ?: 0
                 val who = when (text("gender")) { "f" -> "female"; "m" -> "male"; "t" -> "trans"; "c" -> "couple"; else -> null }
-                val tags = HASHTAG.findAll(subject).map { it.groupValues[1].lowercase() }.toList() + listOfNotNull(who) + "live cam"
+                val tags = HASHTAG.scan(subject).map { it.groupValues[1].lowercase() }.toList() + listOfNotNull(who) + "live cam"
                 MediaItem(
                     id = "camsoda/$user",
                     sourceId = SOURCE_ID,

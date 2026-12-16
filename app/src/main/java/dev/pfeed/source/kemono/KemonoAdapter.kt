@@ -1,5 +1,7 @@
 package dev.pfeed.source.kemono
 
+import dev.pfeed.source.parse.scan
+
 import dev.pfeed.source.net.attempt
 import dev.pfeed.data.settings.DefaultSources
 import dev.pfeed.data.settings.SettingsRepository
@@ -171,7 +173,7 @@ class KemonoAdapter @Inject constructor(
 
         /** "#Milf #big_tits" → [milf, big_tits] (at most 20). */
         internal fun hashtags(text: String): List<String> =
-            HASHTAG.findAll(text).map { it.groupValues[1].lowercase() }.distinct().take(20).toList()
+            HASHTAG.scan(text).map { it.groupValues[1].lowercase() }.distinct().take(20).toList()
 
         internal fun itemsFromPost(host: String, post: JsonObject): List<MediaItem> {
             fun s(key: String) = (post[key] as? JsonPrimitive)?.contentOrNull

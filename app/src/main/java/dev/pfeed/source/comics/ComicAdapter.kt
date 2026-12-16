@@ -1,5 +1,7 @@
 package dev.pfeed.source.comics
 
+import dev.pfeed.source.parse.scan
+
 import dev.pfeed.data.settings.SourceCatalog
 import dev.pfeed.domain.filter.MinorsFilter
 import dev.pfeed.domain.model.AuthContext
@@ -157,22 +159,22 @@ class ComicSite private constructor(
 
         /** Galleries on a listing page: id, title and the thumbnail (which names the image folder). */
         fun parseList(site: ComicSite, html: String): List<Listed> {
-            val thumbs = (THUMB.findAll(html) + THUMB_CARD.findAll(html)).associate { it.groupValues[1] to it.groupValues[2] }
-            val titles = GALLERY_LINK.findAll(html).associate { it.groupValues[1] to unescape(it.groupValues[2]).trim().ifBlank { null } }
+            val thumbs = (THUMB.scan(html) + THUMB_CARD.scan(html)).associate { it.groupValues[1] to it.groupValues[2] }
+            val titles = GALLERY_LINK.scan(html).associate { it.groupValues[1] to unescape(it.groupValues[2]).trim().ifBlank { null } }
             return thumbs.keys.map { id -> Listed(id, titles[id], thumbs[id]) }
         }
 
         /** The comic behind [l], from its gallery page. Null if the page doesn't describe one. */
         fun gallery(site: ComicSite, l: Listed, html: String): MediaItem? {
-            val fields = HIDDEN.findAll(html).associate { it.groupValues[1] to it.groupValues[2] }
+            val fields = HIDDEN.scan(html).associate { it.groupValues[1] to it.groupValues[2] }
             // The thumbnail is on the gallery's own image server: https://m11.imhentai.xxx/033/abc/thumb.jpg
             val base = l.thumb?.substringBeforeLast('/')
                 ?: fields["load_server"]?.let { srv -> fields["load_dir"]?.let { d -> fields["load_id"]?.let { "https://m$srv.${site.host}/$d/$it" } } }
                 ?: return null
             val types = PAGE_TYPES.find(html)?.groupValues?.get(1)
-                ?.let { json -> PAGE_TYPE.findAll(json).associate { it.groupValues[1].toInt() to it.groupValues[2] } }
+                ?.let { json -> PAGE_TYPE.scan(json).associate { it.groupValues[1].toInt() to it.groupValues[2] } }
                 .orEmpty()
-            val thumbExts = PAGE_THUMB.findAll(html).associate { it.groupValues[1].toInt() to it.groupValues[2] }
+            val thumbExts = PAGE_THUMB.scan(html).associate { it.groupValues[1].toInt() to it.groupValues[2] }
             val count = types.keys.maxOrNull() ?: fields["load_pages"]?.toIntOrNull()
                 ?: (if (site.pageExt != null) PAGES_TEXT.find(html)?.groupValues?.get(1)?.toIntOrNull() else null)
                 ?: thumbExts.keys.maxOrNull() ?: return null
@@ -183,7 +185,7 @@ class ComicSite private constructor(
             val tagArea = html.indexOf("Tags:").takeIf { it >= 0 }?.let { i -> html.substring(i, html.indexOf("</ul>", i).takeIf { it > i } ?: minOf(html.length, i + 4000)) } ?: ""
             // Otherwise: the gallery's own details, from its title down to its page thumbnails.
             val detailArea = H1.find(html)?.range?.first?.let { i -> html.substring(i, html.indexOf("/1t.", i).takeIf { it > i } ?: minOf(html.length, i + 8000)) } ?: ""
-            val tags = (TAG.findAll(tagArea).toList().ifEmpty { TAG.findAll(detailArea).toList() })
+            val tags = (TAG.scan(tagArea).toList().ifEmpty { TAG.scan(detailArea).toList() })
                 .map { it.groupValues[1].replace('-', '_') }.distinct().toList()
             if (tags.isEmpty()) return null // can't be checked, so not shown
             return MediaItem(
@@ -229,7 +231,7 @@ internal object EightMuses {
     /** Artist album paths from the front page (refreshed every 6 h). */
     suspend fun artists(http: HttpJson, sourceId: String): List<String> {
         artistsCache?.let { (at, list) -> if (System.currentTimeMillis() - at < 6 * 3_600_000L && list.isNotEmpty()) return list }
-        val list = attempt { TILE.findAll(http.getRaw(sourceId, "$BASE/")).map { it.groupValues[1] }.distinct().toList() }.getOrDefault(emptyList())
+        val list = attempt { TILE.scan(http.getRaw(sourceId, "$BASE/")).map { it.groupValues[1] }.distinct().toList() }.getOrDefault(emptyList())
         if (list.isNotEmpty()) artistsCache = System.currentTimeMillis() to list
         return list
     }
@@ -253,13 +255,13 @@ internal object EightMuses {
     }
 
     private fun children(path: String, html: String) =
-        TILE.findAll(html).map { it.groupValues[1] }.filter { it.startsWith("$path/") }.distinct().toList()
+        TILE.scan(html).map { it.groupValues[1] }.filter { it.startsWith("$path/") }.distinct().toList()
 
     /** The comic on an issue page, or null if the page is a list of albums (or has no tags). */
     fun issue(path: String, html: String): MediaItem? {
-        val thumbs = PICTURE_THUMB.findAll(html).map { it.groupValues[1] }.toList()
+        val thumbs = PICTURE_THUMB.scan(html).map { it.groupValues[1] }.toList()
         if (thumbs.isEmpty()) return null
-        val tags = TAG.findAll(html).map { it.groupValues[1].replace('-', '_').lowercase() }.distinct().toList()
+        val tags = TAG.scan(html).map { it.groupValues[1].replace('-', '_').lowercase() }.distinct().toList()
         if (tags.isEmpty()) return null
         val pages = thumbs.map { "$BASE/image/fl/$it" }
         val series = path.removePrefix("/porn/album/").split('/')
