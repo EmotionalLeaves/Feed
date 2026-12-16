@@ -8,8 +8,7 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 ## Backlog
 
-1. **Ugly — corner radii.** 14 different values (1–28 dp) across the UI. Map them onto a few tokens (small 8, medium 12, large 20, pill) without changing the look by more than a couple of dp. *Done when:* no `RoundedCornerShape(<n>.dp)` outside the token file except hairline indicators.
-2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
+1. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
 
@@ -23,6 +22,7 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | next release | c54e881 | Corner radii: every rounded corner now uses one of six sizes (3, 6, 10, 14, 20, 28 dp) or a round-ended bar, instead of 14 different values. |
 | 2026-12-16 | next release | 656e302 | Photo sets: a slow BabeSource fails in 10 s with "slow right now" instead of a 30 s timeout; sets get 12 s to open and the ones that did are shown. Emulator check pending (two runs without a 30 s timeout). |
 | 2026-12-16 | next release | d7df6ef | Check sources says "Resting" at once for a source that's already rate-limited (Reddit), instead of waiting 30 s. Emulator check pending. |
 | 2026-12-16 | — | — | Closed the "rare crash while drawing" watch: not seen in the 10 emulator runs since 7.4's first release run. |
