@@ -713,7 +713,7 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
         }
         }
             if (searching && query.isNotBlank()) {
-                val hits = remember(query, index.rows.size) {
+                val hits = remember(query) {
                     searchSettings(index.rows.values, query, sectionOf = { r -> rowY(r)?.let { y -> jumpNames.lastOrNull { n -> (sectionY[n] ?: Int.MAX_VALUE) <= y + 1 } } })
                 }
                 SettingsSearchResults(hits, query, onPick = { h ->

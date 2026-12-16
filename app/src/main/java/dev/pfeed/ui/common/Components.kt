@@ -155,7 +155,11 @@ fun IconTile(icon: ImageVector, tint: Color = Accent, modifier: Modifier = Modif
 class SettingsIndex {
     class Row(val title: String, val subtitle: String?, val coords: androidx.compose.ui.layout.LayoutCoordinates)
 
-    val rows = androidx.compose.runtime.mutableStateMapOf<String, Row>()
+    /**
+     * A plain map, not Compose state: rows report on every layout pass, and if anything observed
+     * these writes, the search results would redraw on each one, re-laying out the page, forever.
+     */
+    val rows = java.util.concurrent.ConcurrentHashMap<String, Row>()
 
     /** The row just jumped to: it glows briefly so the eye finds it. */
     var highlight by androidx.compose.runtime.mutableStateOf<String?>(null)
@@ -196,7 +200,11 @@ fun SettingRow(
             .fillMaxWidth()
             .then(
                 if (index == null) Modifier
-                else Modifier.onGloballyPositioned { index.rows[title] = SettingsIndex.Row(title, subtitle, it) }.background(glow),
+                else Modifier.onGloballyPositioned { coords ->
+                    // Re-register only when something changed (the coordinates object is reused).
+                    val known = index.rows[title]
+                    if (known == null || known.coords !== coords || known.subtitle != subtitle) index.rows[title] = SettingsIndex.Row(title, subtitle, coords)
+                }.background(glow),
             )
             .heightIn(min = 56.dp)
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
