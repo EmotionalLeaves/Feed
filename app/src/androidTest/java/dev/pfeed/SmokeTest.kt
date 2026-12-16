@@ -356,8 +356,10 @@ class SmokeTest {
         val ua = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
         fun sh(cmd: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(cmd)).use { it.readBytes() }
         sh("mkdir -p /data/local/tmp/shots")
-        sh("screencap -p /data/local/tmp/shots/$name.png")
-        android.util.Log.i("PFHEALTH", "screenshot $name")
+        // A second CI pass at 200% text size passes shotPrefix=large_ so both sets land side by side.
+        val prefix = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("shotPrefix").orEmpty()
+        sh("screencap -p /data/local/tmp/shots/$prefix$name.png")
+        android.util.Log.i("PFHEALTH", "screenshot $prefix$name")
     }
 
     /**
