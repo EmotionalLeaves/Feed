@@ -1729,12 +1729,12 @@ private fun ResultsPane(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    buildString {
-                        append("${visible.size} results")
-                        if (ui.loading && ui.pending > 0) append(" · still searching…")
-                    },
+                    // The bar above shows the search still going; this stays one short line beside the buttons.
+                    if (ui.loading && ui.pending > 0) "${visible.size} so far" else "${visible.size} results",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 // Follow the search itself (not a person): what it finds comes to Following.

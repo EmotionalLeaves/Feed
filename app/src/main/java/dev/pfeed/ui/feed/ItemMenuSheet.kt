@@ -2,6 +2,8 @@ package dev.pfeed.ui.feed
 
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -329,36 +331,6 @@ fun ItemMenuSheet(
                 QuickAction(Icons.AutoMirrored.Filled.OpenInNew, "Open site", modifier = Modifier.weight(1f)) { openExternal(context, item.pageUrl); onDismiss() }
             }
             HorizontalDivider()
-            // The video's scenes as pictures, when they're known: tap one to go there.
-            val sceneTimeline = remember(item.key) { dev.pfeed.domain.reco.VideoExtras.of(item.key)?.timeline }
-            val sceneCuts = remember(item.key) { dev.pfeed.domain.reco.Scenes.of(item.key).orEmpty() }
-            if (sceneTimeline != null && sceneCuts.size >= 2) {
-                Text(
-                    "Scenes",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp),
-                )
-                SceneStrip(sceneTimeline, sceneCuts, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)) { at ->
-                    SeekRequest.request.value = item.key to at
-                    onDismiss()
-                }
-                HorizontalDivider()
-            }
-            if (item.type == dev.pfeed.domain.model.MediaType.VIDEO) {
-                val highlights by Highlights.on.collectAsState()
-                ListItem(
-                    headlineContent = { Text(if (highlights) "Stop highlights" else "Highlights", fontWeight = FontWeight.Bold) },
-                    supportingContent = {
-                        Text(
-                            if (highlights) "Long videos play in full again"
-                            else "Long videos open at the act you like most (or the part people rewatch), play 45 seconds, then move on",
-                        )
-                    },
-                    leadingContent = { Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = if (highlights) androidx.compose.ui.graphics.Color(0xFFFF5C7A) else androidx.compose.material3.LocalContentColor.current) },
-                    modifier = Modifier.clickable { Highlights.set(!highlights); onDismiss() },
-                )
-            }
             if (onMoreLikeThis != null) {
                 ListItem(
                     headlineContent = { Text("More like this", fontWeight = FontWeight.Bold) },
@@ -372,63 +344,6 @@ fun ItemMenuSheet(
                     modifier = Modifier.clickable { onDismiss(); onMoreLikeThis() },
                 )
             }
-            if (item.type == dev.pfeed.domain.model.MediaType.VIDEO) {
-                if ((item.durationSec ?: 0) * 1000L >= SceneFinder.MIN_DURATION_MS) {
-                    MenuRow("Next scene", Icons.Filled.SkipNext, "Skips to where the video cuts to something new") { SceneSkip.request.value = item.key; onDismiss() }
-                }
-                // The act on screen right now, when the site names it: more of exactly that.
-                val actNow = remember(item.key) {
-                    val chapters = dev.pfeed.domain.reco.VideoExtras.of(item.key)?.chapters.orEmpty()
-                    if (NowPlaying.key == item.key) dev.pfeed.domain.reco.VideoExtras.chapterAt(chapters, NowPlaying.positionMs) else null
-                }
-                if (actNow != null && onOpenPage != null) MenuRow("More ${actNow.lowercase()}", Icons.Filled.Search, "Videos of what's on screen now, as their sites name it") {
-                    onOpenPage(actNow.lowercase()); onDismiss()
-                }
-                if (item.extras[dev.pfeed.source.live.LiveCamsAdapter.LIVE] != "1" && (item.durationSec ?: 0) > 45) {
-                    val bestAt by androidx.compose.runtime.produceState<Long?>(null, item.key) { value = vm.bestClipStartMs(item) }
-                    bestAt?.let { at ->
-                        MenuRow("Clip the best part · " + dev.pfeed.ui.common.formatDuration((at / 1000).toInt()), Icons.Filled.LocalFireDepartment, "30 seconds from there, saved without scrubbing to it") {
-                            ClipGrab.at.value = item.key to at; onDismiss()
-                        }
-                    }
-                    MenuRow("Save a clip", Icons.Filled.ContentCut, "From just before now, kept on your phone as a clip of its own (Saved → Clips)") { pickTag = "clip" }
-                }
-                MenuRow("Save this moment", Icons.Filled.BookmarkAdd, "Marks where you are: it shows on the scrub bar, and Saved → Moments plays the video from there") { MomentGrab.request.value = item.key; onDismiss() }
-                MenuRow("Save this frame", Icons.Filled.PhotoCamera, "Keep this exact moment as a picture, in Saved → Frames") { FrameGrab.request.value = item.key; onDismiss() }
-                // The scene playing now, start to cut, when the scenes (or acts) are known.
-                val sceneNow = remember(item.key) {
-                    val cuts = (listOf(0L) + vm.sceneCuts(item)).distinct().sorted()
-                    if (NowPlaying.key != item.key || cuts.size < 2) null
-                    else {
-                        val at = NowPlaying.positionMs
-                        val start = cuts.lastOrNull { it <= at } ?: 0L
-                        cuts.firstOrNull { it > at }?.let { end -> start to end }
-                    }
-                }
-                sceneNow?.let { (a, b) ->
-                    MenuRow("Loop this scene · " + dev.pfeed.ui.common.formatDuration((a / 1000).toInt()) + "–" + dev.pfeed.ui.common.formatDuration((b / 1000).toInt()), Icons.Filled.Repeat, "Plays the scene on screen over and over, until you clear the loop") {
-                        LoopPart.range.value = Triple(item.key, a, b); onDismiss()
-                    }
-                }
-                MenuRow("Loop a part", Icons.Filled.Repeat, "Starts here; tap when it reaches the end you want") { LoopPart.request.value = item.key; onDismiss() }
-                val feel by FeelTheSound.on.collectAsStateWithLifecycle()
-                MenuRow(
-                    if (feel) "Stop feeling the sound" else "Feel the sound",
-                    Icons.Filled.Vibration,
-                    if (feel) "The phone stops vibrating with the audio" else "The phone vibrates with the audio, stronger as it gets louder, sound on or off",
-                ) { FeelTheSound.set(!feel); onDismiss() }
-            }
-            if (vm.canHaveLonger(item)) {
-                MenuRow("Find a longer version", Icons.Filled.Movie, "Many sites keep a short cut of a scene; looks for the full one on the others") { vm.offerLonger(item, manual = true); onDismiss() }
-            }
-            if (item.type == dev.pfeed.domain.model.MediaType.VIDEO) {
-                MenuRow("Cast to TV", Icons.Filled.Cast, "Plays it on a Chromecast or Google TV, from where you are; nothing shows on the phone's lock screen") {
-                    vm.castToTv(context.findActivity(), item); onDismiss()
-                }
-                if (remember { dev.pfeed.player.Cast.connected(context) }) MenuRow("Stop casting", Icons.Filled.CastConnected, "Ends playing on the TV") {
-                    dev.pfeed.player.Cast.stop(context); onDismiss()
-                }
-            }
             if (item.extras[dev.pfeed.data.repo.ClipLibrary.FROM] != null) {
                 MenuRow("Watch the full video", Icons.Filled.Movie, "The video this clip came from, from where the clip starts") { vm.openFullVideo(item); onDismiss() }
             }
@@ -436,52 +351,172 @@ fun ItemMenuSheet(
             val isLater = item.key in later
             MenuRow(if (isLater) "Remove from Watch later" else "Watch later", Icons.Filled.WatchLater,
                 if (isLater) null else "Keep it to come back to, without downloading it (Saved → Watch later)") { vm.toggleWatchLater(item); onDismiss() }
-            if (onComingUp != null) MenuRow("Coming up", Icons.Filled.QueueMusic, "What's next in the feed: jump ahead, or pass some over before they come") { onComingUp(); onDismiss() }
-            if (onForTheRoad != null) MenuRow("Take 20 for the road", Icons.Filled.FlightTakeoff, "This and the next posts, downloaded to watch offline") { onForTheRoad(); onDismiss() }
-            val siteComments = remember(item.key) { dev.pfeed.domain.reco.VideoExtras.of(item.key)?.comments?.size ?: 0 }
-            if (item.sourceId == dev.pfeed.source.parse.RedditParser.SOURCE_ID && "/comments/" in item.pageUrl) {
-                MenuRow("Comments", Icons.Filled.ChatBubbleOutline, "What people said under it on Reddit") { pickTag = "comments" }
-            } else if (siteComments > 0) {
-                MenuRow("Comments ($siteComments)", Icons.Filled.ChatBubbleOutline, "What people said under it on its site") { pickTag = "comments" }
-            }
-            val dim by Dimmer.level.collectAsStateWithLifecycle()
-            MenuRow(
-                if (dim == 0f) "Dim the screen" else "Dim: ${(dim * 100).toInt()}% (tap for more, then off)",
-                Icons.Filled.Brightness4,
-                "Darker than your phone's lowest brightness, for watching in the dark",
-            ) { Dimmer.next() }
-            val sleepLeft = SleepTimer.endsAt.collectAsStateWithLifecycle().value?.let { SleepTimer.minutesLeft() }
-            MenuRow("Sleep timer", Icons.Filled.Bedtime, if (sleepLeft != null) "Stops in $sleepLeft min" else "Stop playing after a while") { pickTag = "sleep" }
-            val incognito by dev.pfeed.domain.privacy.Incognito.on.collectAsStateWithLifecycle()
-            MenuRow(
-                if (incognito) "Leave incognito" else "Go incognito",
-                Icons.Filled.VisibilityOff,
-                if (incognito) "Watching is remembered again" else "Until you turn it off: no History, nothing learned, no seen marks",
-            ) {
-                dev.pfeed.domain.privacy.Incognito.set(!incognito)
-                android.widget.Toast.makeText(context, if (incognito) "Incognito off" else "Incognito: nothing you watch is remembered", android.widget.Toast.LENGTH_SHORT).show()
-                onDismiss()
-            }
             MenuRow("Not interested", Icons.Filled.ThumbDown, "Show fewer posts like this") { vm.notInterested(item); onDismiss() }
             if (tags.isNotEmpty()) MenuRow("Hide a tag…", Icons.Filled.Block, "Never show posts with that tag or word in the title") { pickTag = "block" }
-            if (creator != null) {
-                MenuRow("Block @$creator", Icons.Filled.PersonOff, "Never show their posts") { vm.blockCreator(item); onDismiss() }
+            MenuGroup("Video tools", visible = item.type == dev.pfeed.domain.model.MediaType.VIDEO) {
+                // The video's scenes as pictures, when they're known: tap one to go there.
+                val sceneTimeline = remember(item.key) { dev.pfeed.domain.reco.VideoExtras.of(item.key)?.timeline }
+                val sceneCuts = remember(item.key) { dev.pfeed.domain.reco.Scenes.of(item.key).orEmpty() }
+                if (sceneTimeline != null && sceneCuts.size >= 2) {
+                    Text(
+                        "Scenes",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp),
+                    )
+                    SceneStrip(sceneTimeline, sceneCuts, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)) { at ->
+                        SeekRequest.request.value = item.key to at
+                        onDismiss()
+                    }
+                    HorizontalDivider()
+                }
+                if (item.type == dev.pfeed.domain.model.MediaType.VIDEO) {
+                    if ((item.durationSec ?: 0) * 1000L >= SceneFinder.MIN_DURATION_MS) {
+                        MenuRow("Next scene", Icons.Filled.SkipNext, "Skips to where the video cuts to something new") { SceneSkip.request.value = item.key; onDismiss() }
+                    }
+                    // The act on screen right now, when the site names it: more of exactly that.
+                    val actNow = remember(item.key) {
+                        val chapters = dev.pfeed.domain.reco.VideoExtras.of(item.key)?.chapters.orEmpty()
+                        if (NowPlaying.key == item.key) dev.pfeed.domain.reco.VideoExtras.chapterAt(chapters, NowPlaying.positionMs) else null
+                    }
+                    if (actNow != null && onOpenPage != null) MenuRow("More ${actNow.lowercase()}", Icons.Filled.Search, "Videos of what's on screen now, as their sites name it") {
+                        onOpenPage(actNow.lowercase()); onDismiss()
+                    }
+                    if (item.extras[dev.pfeed.source.live.LiveCamsAdapter.LIVE] != "1" && (item.durationSec ?: 0) > 45) {
+                        val bestAt by androidx.compose.runtime.produceState<Long?>(null, item.key) { value = vm.bestClipStartMs(item) }
+                        bestAt?.let { at ->
+                            MenuRow("Clip the best part · " + dev.pfeed.ui.common.formatDuration((at / 1000).toInt()), Icons.Filled.LocalFireDepartment, "30 seconds from there, saved without scrubbing to it") {
+                                ClipGrab.at.value = item.key to at; onDismiss()
+                            }
+                        }
+                        MenuRow("Save a clip", Icons.Filled.ContentCut, "From just before now, kept on your phone as a clip of its own (Saved → Clips)") { pickTag = "clip" }
+                    }
+                    MenuRow("Save this moment", Icons.Filled.BookmarkAdd, "Marks where you are: it shows on the scrub bar, and Saved → Moments plays the video from there") { MomentGrab.request.value = item.key; onDismiss() }
+                    MenuRow("Save this frame", Icons.Filled.PhotoCamera, "Keep this exact moment as a picture, in Saved → Frames") { FrameGrab.request.value = item.key; onDismiss() }
+                    // The scene playing now, start to cut, when the scenes (or acts) are known.
+                    val sceneNow = remember(item.key) {
+                        val cuts = (listOf(0L) + vm.sceneCuts(item)).distinct().sorted()
+                        if (NowPlaying.key != item.key || cuts.size < 2) null
+                        else {
+                            val at = NowPlaying.positionMs
+                            val start = cuts.lastOrNull { it <= at } ?: 0L
+                            cuts.firstOrNull { it > at }?.let { end -> start to end }
+                        }
+                    }
+                    sceneNow?.let { (a, b) ->
+                        MenuRow("Loop this scene · " + dev.pfeed.ui.common.formatDuration((a / 1000).toInt()) + "–" + dev.pfeed.ui.common.formatDuration((b / 1000).toInt()), Icons.Filled.Repeat, "Plays the scene on screen over and over, until you clear the loop") {
+                            LoopPart.range.value = Triple(item.key, a, b); onDismiss()
+                        }
+                    }
+                    MenuRow("Loop a part", Icons.Filled.Repeat, "Starts here; tap when it reaches the end you want") { LoopPart.request.value = item.key; onDismiss() }
+                }
+                if (vm.canHaveLonger(item)) {
+                    MenuRow("Find a longer version", Icons.Filled.Movie, "Many sites keep a short cut of a scene; looks for the full one on the others") { vm.offerLonger(item, manual = true); onDismiss() }
+                }
+                if (item.type == dev.pfeed.domain.model.MediaType.VIDEO) {
+                    MenuRow("Cast to TV", Icons.Filled.Cast, "Plays it on a Chromecast or Google TV, from where you are; nothing shows on the phone's lock screen") {
+                        vm.castToTv(context.findActivity(), item); onDismiss()
+                    }
+                    if (remember { dev.pfeed.player.Cast.connected(context) }) MenuRow("Stop casting", Icons.Filled.CastConnected, "Ends playing on the TV") {
+                        dev.pfeed.player.Cast.stop(context); onDismiss()
+                    }
+                }
+                if (item.type == dev.pfeed.domain.model.MediaType.VIDEO) {
+                    val highlights by Highlights.on.collectAsState()
+                    ListItem(
+                        headlineContent = { Text(if (highlights) "Stop highlights" else "Highlights", fontWeight = FontWeight.Bold) },
+                        supportingContent = {
+                            Text(
+                                if (highlights) "Long videos play in full again"
+                                else "Long videos open at the act you like most (or the part people rewatch), play 45 seconds, then move on",
+                            )
+                        },
+                        leadingContent = { Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = if (highlights) androidx.compose.ui.graphics.Color(0xFFFF5C7A) else androidx.compose.material3.LocalContentColor.current) },
+                        modifier = Modifier.clickable { Highlights.set(!highlights); onDismiss() },
+                    )
+                }
             }
-            MenuRow("Hide $source", Icons.Filled.VisibilityOff, "Never show posts from it") { vm.hideOrigin(item, source); onDismiss() }
-            if (item.pageUrl.isNotBlank()) MenuRow("Copy link", Icons.Filled.Link) {
-                dev.pfeed.ui.common.copySensitive(context, "Link", item.pageUrl)
-                onDismiss()
+            MenuGroup("While you watch") {
+                val dim by Dimmer.level.collectAsStateWithLifecycle()
+                MenuRow(
+                    if (dim == 0f) "Dim the screen" else "Dim: ${(dim * 100).toInt()}% (tap for more, then off)",
+                    Icons.Filled.Brightness4,
+                    "Darker than your phone's lowest brightness, for watching in the dark",
+                ) { Dimmer.next() }
+                val sleepLeft = SleepTimer.endsAt.collectAsStateWithLifecycle().value?.let { SleepTimer.minutesLeft() }
+                MenuRow("Sleep timer", Icons.Filled.Bedtime, if (sleepLeft != null) "Stops in $sleepLeft min" else "Stop playing after a while") { pickTag = "sleep" }
+                if (onComingUp != null) MenuRow("Coming up", Icons.Filled.QueueMusic, "What's next in the feed: jump ahead, or pass some over before they come") { onComingUp(); onDismiss() }
+                if (onForTheRoad != null) MenuRow("Take 20 for the road", Icons.Filled.FlightTakeoff, "This and the next posts, downloaded to watch offline") { onForTheRoad(); onDismiss() }
+                val incognito by dev.pfeed.domain.privacy.Incognito.on.collectAsStateWithLifecycle()
+                MenuRow(
+                    if (incognito) "Leave incognito" else "Go incognito",
+                    Icons.Filled.VisibilityOff,
+                    if (incognito) "Watching is remembered again" else "Until you turn it off: no History, nothing learned, no seen marks",
+                ) {
+                    dev.pfeed.domain.privacy.Incognito.set(!incognito)
+                    android.widget.Toast.makeText(context, if (incognito) "Incognito off" else "Incognito: nothing you watch is remembered", android.widget.Toast.LENGTH_SHORT).show()
+                    onDismiss()
+                }
+                if (item.type == dev.pfeed.domain.model.MediaType.VIDEO) {
+                    val feel by FeelTheSound.on.collectAsStateWithLifecycle()
+                    MenuRow(
+                        if (feel) "Stop feeling the sound" else "Feel the sound",
+                        Icons.Filled.Vibration,
+                        if (feel) "The phone stops vibrating with the audio" else "The phone vibrates with the audio, stronger as it gets louder, sound on or off",
+                    ) { FeelTheSound.set(!feel); onDismiss() }
+                }
             }
-            // Kept on the phone already: copy it out to Downloads (visible to the gallery and other apps).
-            if (vm.canExport(item)) MenuRow("Export to Downloads", Icons.Filled.Download, "Outside this app: other apps can see it") {
-                vm.exportToDownloads(item)
-                onDismiss()
-            }
-            val report = vm.reportUrl(item)
-            if (report != null) {
-                MenuRow("Report to $source", Icons.Filled.Flag) { openExternal(context, report); onDismiss() }
+            MenuGroup("Hide, share and report") {
+                if (creator != null) {
+                    MenuRow("Block @$creator", Icons.Filled.PersonOff, "Never show their posts") { vm.blockCreator(item); onDismiss() }
+                }
+                MenuRow("Hide $source", Icons.Filled.VisibilityOff, "Never show posts from it") { vm.hideOrigin(item, source); onDismiss() }
+                val siteComments = remember(item.key) { dev.pfeed.domain.reco.VideoExtras.of(item.key)?.comments?.size ?: 0 }
+                if (item.sourceId == dev.pfeed.source.parse.RedditParser.SOURCE_ID && "/comments/" in item.pageUrl) {
+                    MenuRow("Comments", Icons.Filled.ChatBubbleOutline, "What people said under it on Reddit") { pickTag = "comments" }
+                } else if (siteComments > 0) {
+                    MenuRow("Comments ($siteComments)", Icons.Filled.ChatBubbleOutline, "What people said under it on its site") { pickTag = "comments" }
+                }
+                if (item.pageUrl.isNotBlank()) MenuRow("Copy link", Icons.Filled.Link) {
+                    dev.pfeed.ui.common.copySensitive(context, "Link", item.pageUrl)
+                    onDismiss()
+                }
+                // Kept on the phone already: copy it out to Downloads (visible to the gallery and other apps).
+                if (vm.canExport(item)) MenuRow("Export to Downloads", Icons.Filled.Download, "Outside this app: other apps can see it") {
+                    vm.exportToDownloads(item)
+                    onDismiss()
+                }
+                val report = vm.reportUrl(item)
+                if (report != null) {
+                    MenuRow("Report to $source", Icons.Filled.Flag) { openExternal(context, report); onDismiss() }
+                }
             }
         }
+    }
+}
+
+/**
+ * A folded group of the menu's less-used actions: the sheet opens on the few everyday ones, and
+ * the rest are a tap away instead of a long scroll.
+ */
+@Composable
+private fun MenuGroup(title: String, visible: Boolean = true, content: @Composable () -> Unit) {
+    if (!visible) return
+    var open by androidx.compose.runtime.saveable.rememberSaveable(title) { mutableStateOf(false) }
+    HorizontalDivider()
+    ListItem(
+        headlineContent = { Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) },
+        trailingContent = {
+            Icon(
+                if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = if (open) "Fold $title" else "Show $title",
+            )
+        },
+        colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        modifier = Modifier.clickable { open = !open },
+    )
+    androidx.compose.animation.AnimatedVisibility(visible = open) {
+        androidx.compose.foundation.layout.Column { content() }
     }
 }
 
