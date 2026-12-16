@@ -13,14 +13,21 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 - Diagnostics: the log and dialog compile and unit tests pass, but nothing on a device checks the path end to end.
 - No crash reports or feedback from the phone since 7.0.
 
-## Now (cycle 2 → 7.2)
+## Now (cycle 3 → 7.3)
+
+To be set by cycle 3's audit.
+
+## Cycle 2 outcome (7.2)
 
 Audit of 7.1: CI green on `main`; v7.1 has `PrivateFeed-7.1.apk`, versionCode 885 (> 881), same signer. The candidate run before release had one ANR during the 6,000-event monkey (event 168, emulator offline, CPU load 6.2 on 2 cores); the release run had none. No stack was captured, so the cause is unknown.
 
 1. **Find the cause of the monkey ANR.** CI pulls the ANR trace's main-thread stack after monkey. *Done when:* either a captured stack points to app code and that code is fixed, or three runs in a row show 0 ANRs with traces being collected (that is, it was emulator load).
+   - *Found (run on 2365c54, retraced with the R8 mapping):* the main thread was parsing a Pornhub search page (`TubeSite.Pornhub.parseList` ← `TubeAdapter.listOnce`) for the "longer / sharper copy" lookup, which ran in `viewModelScope` (main thread). This dates back before 7.0. The same pattern was in Discover's rows, stream resolving (feed, live grids, "clip them all"), live checks, Reddit comments and Settings' source check and search. All of them now run on a background dispatcher.
 2. **Process-death restore checked on a device.** *Done when:* the CI summary shows "Process death: ✅ restored: same post".
 3. **Photo-set search keeps partial results when BabeSource is slow** (listing 6 s, galleries 6 s, then whatever has opened). *Done when:* emulator search no longer reports "Photo sets: didn't answer in time" while it returns photo results, or reports it with photo results still present.
 4. **Time to the first fresh batch** reported on the CI summary. *Done when:* the summary shows it.
+
+- **Checked on run f41ef4c:** monkey 0 ANRs, 0 crashes; process death "kept = restored" (same post); search had no Photo sets timeout; first batch of fresh posts: For You 12 posts in 10.1 s, Latest 12 in 4.0 s (emulator).
 
 ## Cycle 1 outcome (7.1)
 
@@ -42,6 +49,10 @@ Audit of 7.1: CI green on `main`; v7.1 has `PrivateFeed-7.1.apk`, versionCode 88
 
 | Date | Version | Item |
 |---|---|---|
+| 2026-12-16 | 7.2 | Web pages are parsed off the main thread everywhere a screen asks a source directly (fixes a freeze/ANR caught by the monkey test). |
+| 2026-12-16 | 7.2 | Process-death restore checked on the emulator each run (CI summary: same post). |
+| 2026-12-16 | 7.2 | Photo-set search returns what opened in time when BabeSource is slow, instead of nothing. |
+| 2026-12-16 | 7.2 | CI reports the time to the first batch of fresh posts (baseline: For You 10.1 s, Latest 4.0 s on the emulator). |
 | 2026-12-16 | 7.1 | Search no longer waits on a rate-limited Reddit (answers from fetched posts at once; rests Reddit after a 429). |
 | 2026-12-16 | 7.1 | Diagnostics path tested on the emulator: a logged problem reaches the report (links cut to their site) and shows in Settings → Help → Diagnostics. |
 | 2026-12-16 | 7.1 | Every CI run's summary page lists each source and tube site as the emulator found them live. |

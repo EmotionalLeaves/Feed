@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.2 — 2026-12-16
+
+Smoother while things load
+
+- **No more freezes while pages load.** Some screens read whole web pages on the thread that draws the app, which could freeze it for seconds on a slow phone: looking for a longer or sharper copy of a video, Search's Discover rows, opening a video's stream, live checks and Reddit comments. All of that now happens in the background.
+- **Photo-set search keeps what it found** when the photo site is slow, instead of coming back empty.
+- Under the hood: every build now checks on an emulator that the app reopens on the same post after Android closes it, and measures how long the first fresh posts take.
+
 ## 7.1 — 2026-12-16
 
 Search doesn't wait on Reddit

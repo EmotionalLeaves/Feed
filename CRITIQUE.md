@@ -170,3 +170,5 @@ Decision taken with the owner: keep the existing signing key (the new build inst
 | 2.8 Slow CI, lost releases | Build job ~7 min (one optimized build instead of three, no forced dependency refresh); emulator job unchanged. `main` runs queue instead of cancelling; release notes fall back to commit messages. |
 | 2.10 Thin diagnostics | Rolling problem log (sources, playback, updates) plus last crash; offered once on the next launch after a crash; copy/share from Settings → Help → Diagnostics. Links are reduced to their site. |
 | Offline | A quiet "Offline" mark on the feed; loaded posts keep playing. |
+
+**Found after 7.0 (cycle 2):** web pages were parsed on the main thread whenever a screen's ViewModel called a source directly (stream resolving, Discover rows, "longer / sharper copy" lookups, live checks). On a slow phone that freezes the screen; the monkey test caught one ANR from it. Fixed in 7.2.
