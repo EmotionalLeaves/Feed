@@ -52,6 +52,7 @@ Audit of 7.1: CI green on `main`; v7.1 has `PrivateFeed-7.1.apk`, versionCode 88
 
 ## Next
 
+0. **Rare crash while drawing (watch).** 7.4's first release run: the app crashed in `designScreenshots` with Compose's "performMeasureAndLayout called during measure layout", from a normal frame draw. No earlier exception in the log; the same commit passed on the working branch, and this test passed in about a dozen runs before. That usually means an earlier exception during a layout pass left Compose's layout flag set. *Done when:* it either doesn't recur in the next five runs, or a recurrence comes with the screen and step it happened on (the test logs each screenshot step) and the cause is fixed.
 1. **xHamster, Analdin, HQPorner on the phone.** CI's network is blocked by all three; the phone's may not be. Check them with Settings → Sources → Check sources or the Diagnostics log. *Done when:* a phone result is known for each; any still failing on the phone gets a real fix or is switched off by default with a note in Sources.
 2. **Reddit from the phone.** Confirm via Check sources. If it's rate-limited there too, lower Reddit's request rate for the main feed.
 
