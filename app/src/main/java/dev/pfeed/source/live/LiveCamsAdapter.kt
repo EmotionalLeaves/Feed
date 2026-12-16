@@ -1,5 +1,6 @@
 package dev.pfeed.source.live
 
+import kotlinx.coroutines.async
 import dev.pfeed.source.parse.scan
 
 import dev.pfeed.domain.model.AuthContext
@@ -44,23 +45,33 @@ class LiveCamsAdapter @Inject constructor(
 
     private suspend fun online(): List<MediaItem> {
         cached?.let { (at, list) -> if (System.currentTimeMillis() - at < LIST_TTL_MS) return list }
-        val soda = ArrayList<MediaItem>()
-        for (page in 1..PAGES) {
-            val body = runCatching { http.get(id, "https://www.camsoda.com/api/v1/browse/online?p=$page") }.getOrNull() ?: break
-            val rooms = parseOnline(body)
-            if (rooms.isEmpty()) break
-            soda += rooms
-            if (soda.size >= MAX_ROOMS) break
+        // The three sites at once: the list takes as long as the slowest site, not all three in turn.
+        val (soda, cam4, f4f) = kotlinx.coroutines.coroutineScope {
+            val sodaJob = async {
+                val out = ArrayList<MediaItem>()
+                for (page in 1..PAGES) {
+                    val body = runCatching { http.get(id, "https://www.camsoda.com/api/v1/browse/online?p=$page") }.getOrNull() ?: break
+                    val rooms = parseOnline(body)
+                    if (rooms.isEmpty()) break
+                    out += rooms
+                    if (out.size >= MAX_ROOMS) break
+                }
+                out
+            }
+            val cam4Job = async {
+                val out = ArrayList<MediaItem>()
+                for (page in 1..PAGES) {
+                    val body = runCatching { http.get(id, "https://www.cam4.com/api/directoryCams?directoryJson=true&online=true&url=true&page=$page&resultsPerPage=60") }.getOrNull() ?: break
+                    val rooms = parseCam4(body)
+                    if (rooms.isEmpty()) break
+                    out += rooms
+                    if (out.size >= MAX_ROOMS) break
+                }
+                out
+            }
+            val f4fJob = async { runCatching { parseFlirt4Free(http.getRaw(id, "https://www.flirt4free.com/?tpl=index2&model=json")) }.getOrDefault(emptyList()) }
+            Triple(sodaJob.await(), cam4Job.await(), f4fJob.await())
         }
-        val cam4 = ArrayList<MediaItem>()
-        for (page in 1..PAGES) {
-            val body = runCatching { http.get(id, "https://www.cam4.com/api/directoryCams?directoryJson=true&online=true&url=true&page=$page&resultsPerPage=60") }.getOrNull() ?: break
-            val rooms = parseCam4(body)
-            if (rooms.isEmpty()) break
-            cam4 += rooms
-            if (cam4.size >= MAX_ROOMS) break
-        }
-        val f4f = runCatching { parseFlirt4Free(http.getRaw(id, "https://www.flirt4free.com/?tpl=index2&model=json")) }.getOrDefault(emptyList())
         // All three sites woven together, busiest first within each.
         val all = (0 until maxOf(soda.size, cam4.size, f4f.size)).flatMap { i -> listOfNotNull(soda.getOrNull(i), cam4.getOrNull(i), f4f.getOrNull(i)) }
         if (all.isEmpty()) throw SourceException(id, "No one live right now (or the sites didn't answer)")
