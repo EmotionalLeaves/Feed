@@ -4,14 +4,13 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 ## Now
 
-**Health check fails slowly on a rate-limited Reddit.** Settings → Sources → Check sources waits 30 s on Reddit while it's already known to be limiting requests (same cause as the search fix in 7.1). A source that is resting should report that at once. *Done when:* the emulator's live check shows Reddit answering in under a second with "resting" in its line whenever Reddit is rate-limiting.
+**Photo set source (BabeSource) times out at 30 s in the live check on some runs.** Its feed list waits the full 30 s read timeout when the site is slow, so the source looks dead. Give the feed list a deadline (like search's 6 s) and return what has opened; the health check then shows either posts or a clear "slow" line. *Done when:* two CI runs without a 30 s BabeSource timeout in the live check.
 
 ## Backlog
 
-1. **Unreliable — photo set source (BabeSource) times out at 30 s in the live check on some runs.** The feed fetch has no shorter deadline than the 30 s read timeout. Give its feed list a deadline like search's and report "slow" instead of a timeout. *Done when:* two runs without a 30 s timeout, or a clear "slow" line within 10 s.
-2. **Ugly — audit at 360 dp and tablet widths.** CI screenshots are taken at 320 dp only. Add a pass at 600+ dp (tablet) to check the ~600 dp content cap and centring, and fix what it shows. *Done when:* `tablet_*` screenshots exist on the CI artifact and their problems are fixed or listed here.
-3. **Ugly — corner radii.** 14 different values (1–28 dp) across the UI. Map them onto a few tokens (small 8, medium 12, large 20, pill) without changing the look by more than a couple of dp. *Done when:* no `RoundedCornerShape(<n>.dp)` outside the token file except hairline indicators.
-4. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
+1. **Ugly — audit at 360 dp and tablet widths.** CI screenshots are taken at 320 dp only. Add a pass at 600+ dp (tablet) to check the ~600 dp content cap and centring, and fix what it shows. *Done when:* `tablet_*` screenshots exist on the CI artifact and their problems are fixed or listed here.
+2. **Ugly — corner radii.** 14 different values (1–28 dp) across the UI. Map them onto a few tokens (small 8, medium 12, large 20, pill) without changing the look by more than a couple of dp. *Done when:* no `RoundedCornerShape(<n>.dp)` outside the token file except hairline indicators.
+3. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
 
@@ -25,6 +24,7 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | next release | d7df6ef | Check sources says "Resting" at once for a source that's already rate-limited (Reddit), instead of waiting 30 s. Emulator check pending. |
 | 2026-12-16 | — | — | Closed the "rare crash while drawing" watch: not seen in the 10 emulator runs since 7.4's first release run. |
 | 2026-12-16 | 7.6 | 31bf02c | Search in Settings: jumps to the row, opens folded options. |
 | 2026-12-16 | 7.6 | 31bf02c | Large text (200%): tab labels fit, feed bar grows, Library and search rows wrap, Wall title keeps its room. CI screenshots every screen at 200% too. |
