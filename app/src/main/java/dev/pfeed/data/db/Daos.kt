@@ -171,6 +171,22 @@ interface CredentialDao {
     suspend fun delete(sourceId: String)
 }
 
+@Dao
+interface KvDao {
+    @Query("SELECT * FROM kv WHERE `key` = :key")
+    suspend fun get(key: String): KvEntity?
+
+    @Upsert
+    suspend fun upsert(row: KvEntity)
+
+    @Query("DELETE FROM kv WHERE `key` = :key")
+    suspend fun delete(key: String)
+
+    /** Keys starting with [prefix], oldest first. */
+    @Query("SELECT `key` FROM kv WHERE `key` LIKE :prefix || '%' ORDER BY updatedAt")
+    suspend fun keysWithPrefix(prefix: String): List<String>
+}
+
 /** When a post went into a library list. */
 data class KeyAt(val itemKey: String, val at: Long)
 

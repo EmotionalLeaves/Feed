@@ -76,6 +76,33 @@ import dev.pfeed.ui.settings.BlocklistScreen
 import dev.pfeed.ui.settings.SettingsScreen
 import dev.pfeed.ui.settings.SourcesScreen
 
+@dagger.hilt.EntryPoint
+@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+internal interface HolderEntryPoint {
+    val holder: dev.pfeed.data.repo.TransientFeedHolder
+}
+
+/**
+ * A viewer or "more like this" screen gets its posts from [dev.pfeed.data.repo.TransientFeedHolder].
+ * When Android rebuilds the screen after killing the app in the background, the list is read back
+ * from the database first, so the screen opens on the same posts instead of an empty one.
+ */
+@androidx.compose.runtime.Composable
+private fun HeldList(token: String?, content: @androidx.compose.runtime.Composable () -> Unit) {
+    if (token == null) { content(); return }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val holder = androidx.compose.runtime.remember {
+        dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, HolderEntryPoint::class.java).holder
+    }
+    var ready by androidx.compose.runtime.remember(token) { androidx.compose.runtime.mutableStateOf(holder.get(token) != null) }
+    if (!ready) {
+        androidx.compose.runtime.LaunchedEffect(token) { holder.restore(token); ready = true }
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
+    } else {
+        content()
+    }
+}
+
 object Routes {
     const val FEED = "feed"
     const val TAG = "tag/{tag}"
@@ -220,11 +247,12 @@ private fun MainNav(locked: Boolean) {
             popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
         ) {
             composable(Routes.FEED) { FeedScreen(nav = nav, locked = locked) }
-            composable(Routes.TAG, arguments = listOf(navArgument("tag") { type = NavType.StringType })) {
-                FeedScreen(nav = nav, locked = locked)
+            composable(Routes.TAG, arguments = listOf(navArgument("tag") { type = NavType.StringType })) { entry ->
+                val similar = entry.arguments?.getString("tag")?.takeIf { it.startsWith(dev.pfeed.ui.feed.FeedViewModel.SIMILAR_PREFIX) }
+                HeldList(similar?.removePrefix(dev.pfeed.ui.feed.FeedViewModel.SIMILAR_PREFIX)) { FeedScreen(nav = nav, locked = locked) }
             }
-            composable(Routes.VIEWER, arguments = listOf(navArgument("token") { type = NavType.StringType })) {
-                FeedScreen(nav = nav, locked = locked)
+            composable(Routes.VIEWER, arguments = listOf(navArgument("token") { type = NavType.StringType })) { entry ->
+                HeldList(entry.arguments?.getString("token")) { FeedScreen(nav = nav, locked = locked) }
             }
             composable(Routes.SEARCH) { SearchScreen(nav) }
             composable(Routes.LIBRARY) { LibraryScreen(nav) }

@@ -20,4 +20,6 @@ interface TestHooks {
     val library: dev.pfeed.data.repo.LibraryRepository
     val offlineStore: dev.pfeed.data.repo.OfflineStore
     val settingsExporter: dev.pfeed.data.repo.SettingsExporter
+    val feedSessions: dev.pfeed.data.repo.FeedSessionFactory
+    val clipMaker: dev.pfeed.player.ClipMaker
 }

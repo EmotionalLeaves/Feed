@@ -38,3 +38,10 @@ data class BlockEntity(val kind: String, val value: String, val at: Long)
 /** OAuth tokens etc. Lives only in the encrypted DB; never exported. */
 @Entity(tableName = "credentials")
 data class CredentialEntity(@PrimaryKey val sourceId: String, val json: String)
+
+/**
+ * Small state that isn't a credential or a library row: the next launch's first screen, where you
+ * were in the feed, lists handed to the viewer. All of it may be dropped at any time.
+ */
+@Entity(tableName = "kv")
+data class KvEntity(@PrimaryKey val key: String, val value: String, val updatedAt: Long)

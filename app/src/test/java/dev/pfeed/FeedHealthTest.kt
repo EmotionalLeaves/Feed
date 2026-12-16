@@ -80,10 +80,21 @@ class FeedHealthTest {
     }
 }
 
+/** An in-memory stand-in for the database's key/value table. */
+class FakeKvDao : dev.pfeed.data.db.KvDao {
+    val rows = LinkedHashMap<String, dev.pfeed.data.db.KvEntity>()
+    override suspend fun get(key: String) = rows[key]
+    override suspend fun upsert(row: dev.pfeed.data.db.KvEntity) { rows[row.key] = row }
+    override suspend fun delete(key: String) { rows.remove(key) }
+    override suspend fun keysWithPrefix(prefix: String) = rows.values.filter { it.key.startsWith(prefix) }.sortedBy { it.updatedAt }.map { it.key }
+}
+
 class TransientFeedHolderTest {
+    private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
     @Test
-    fun `search results carry their query for the endless continuation`() {
-        val h = dev.pfeed.data.repo.TransientFeedHolder()
+    fun `search results carry their query for the endless continuation`() = kotlinx.coroutines.test.runTest {
+        val h = dev.pfeed.data.repo.TransientFeedHolder(FakeKvDao(), json, backgroundScope)
         val withQuery = h.put(listOf(item("1")), 0, continueWith = "rope")
         val plain = h.put(listOf(item("2")), 0)
         org.junit.Assert.assertEquals("rope", h.continuation(withQuery))
@@ -92,6 +103,23 @@ class TransientFeedHolderTest {
         repeat(10) { h.put(emptyList(), 0, continueWith = "x$it") }
         org.junit.Assert.assertNull(h.get(withQuery))
         org.junit.Assert.assertNull(h.continuation(withQuery))
+    }
+
+    @Test
+    fun `a list survives the app being killed`() = kotlinx.coroutines.test.runTest {
+        val kv = FakeKvDao()
+        val before = dev.pfeed.data.repo.TransientFeedHolder(kv, json, this)
+        val token = before.put(listOf(item("1"), item("2")), 1, continueWith = "rope", title = "Saved")
+        testScheduler.advanceUntilIdle()
+        // A new process: a fresh holder with nothing in memory, the same database.
+        val after = dev.pfeed.data.repo.TransientFeedHolder(kv, json, this)
+        org.junit.Assert.assertNull(after.get(token))
+        org.junit.Assert.assertTrue(after.restore(token))
+        org.junit.Assert.assertEquals(listOf("1", "2"), after.get(token)!!.first.map { it.id })
+        org.junit.Assert.assertEquals(1, after.get(token)!!.second)
+        org.junit.Assert.assertEquals("Saved", after.title(token))
+        org.junit.Assert.assertEquals("rope", after.continuation(token))
+        org.junit.Assert.assertFalse(after.restore("missing"))
     }
 }
 

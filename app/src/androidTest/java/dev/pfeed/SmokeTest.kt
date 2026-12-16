@@ -561,7 +561,7 @@ class SmokeTest {
     fun savedPostsAreKeptOffline() {
         val a = rule.activity
         runBlocking {
-            val found = a.searchRepository.search("milf").toList().lastOrNull()?.items.orEmpty()
+            val found = hooks.searchRepository.search("milf").toList().lastOrNull()?.items.orEmpty()
             val picks = listOfNotNull(
                 // Short ones: a full scene can be a gigabyte, which fills the emulator's small disk.
                 found.firstOrNull { it.sourceId == "tube" && (it.durationSec ?: 9999) <= 300 },
@@ -571,11 +571,11 @@ class SmokeTest {
                 found.firstOrNull { it.type == dev.pfeed.domain.model.MediaType.IMAGE && !it.isGallery },
             ).distinctBy { it.key }
             picks.forEach { android.util.Log.i("PFHEALTH", "offline pick: ${it.sourceId} ${it.id.take(60)} ${it.type} ${it.durationSec}s pages=${it.pages.size}") }
-            picks.forEach { a.library.add(dev.pfeed.data.repo.LibraryKind.SAVED, it) }
+            picks.forEach { hooks.library.add(dev.pfeed.data.repo.LibraryKind.SAVED, it) }
             try {
                 val t0 = System.currentTimeMillis()
                 fun done(it: dev.pfeed.domain.model.MediaItem) =
-                    if (it.isGallery) a.offlineStore.local("${it.key}#${it.pages.size - 1}") != null else a.offlineStore.local(it.key) != null
+                    if (it.isGallery) hooks.offlineStore.local("${it.key}#${it.pages.size - 1}") != null else hooks.offlineStore.local(it.key) != null
                 var ticks = 0
                 while (picks.any { !done(it) } && System.currentTimeMillis() - t0 < 180_000) {
                     kotlinx.coroutines.delay(2_000)
@@ -586,18 +586,18 @@ class SmokeTest {
                     }
                 }
                 picks.forEach { p ->
-                    val local = if (p.isGallery) a.offlineStore.local("${p.key}#0") else a.offlineStore.local(p.key)
-                    android.util.Log.i("PFHEALTH", "offline ${p.sourceId}/${p.type}${if (p.isGallery) " (${p.pages.size} pages)" else ""}: ${if (done(p)) "kept" else "NOT kept"} in ${System.currentTimeMillis() - t0} ms ${local?.mimeType ?: a.offlineStore.problem(p.key)} ${p.id.substringBefore('/')}; total ${a.offlineStore.bytes.value / 1024} KB")
+                    val local = if (p.isGallery) hooks.offlineStore.local("${p.key}#0") else hooks.offlineStore.local(p.key)
+                    android.util.Log.i("PFHEALTH", "offline ${p.sourceId}/${p.type}${if (p.isGallery) " (${p.pages.size} pages)" else ""}: ${if (done(p)) "kept" else "NOT kept"} in ${System.currentTimeMillis() - t0} ms ${local?.mimeType ?: hooks.offlineStore.problem(p.key)} ${p.id.substringBefore('/')}; total ${hooks.offlineStore.bytes.value / 1024} KB")
                 }
-                picks.firstOrNull { !it.isGallery && done(it) && a.offlineStore.localFile(it.key) != null }?.let { p ->
-                    android.util.Log.i("PFHEALTH", "offline: export ${p.sourceId} to Downloads -> ${a.offlineStore.exportToDownloads(p.key, "smoke test")}")
+                picks.firstOrNull { !it.isGallery && done(it) && hooks.offlineStore.localFile(it.key) != null }?.let { p ->
+                    android.util.Log.i("PFHEALTH", "offline: export ${p.sourceId} to Downloads -> ${hooks.offlineStore.exportToDownloads(p.key, "smoke test")}")
                 }
                 // The emulator sometimes reports a metered (mobile) connection: downloads rightly wait for Wi-Fi then.
-                val metered = picks.isNotEmpty() && picks.any { a.offlineStore.problem(it.key) == "waiting for Wi-Fi" }
+                val metered = picks.isNotEmpty() && picks.any { hooks.offlineStore.problem(it.key) == "waiting for Wi-Fi" }
                 if (metered) android.util.Log.i("PFHEALTH", "offline: this emulator's connection is metered; saved posts wait for Wi-Fi (as intended)")
                 assertTrue("nothing was kept offline", picks.isEmpty() || picks.any(::done) || (metered && picks.all { it.type == dev.pfeed.domain.model.MediaType.VIDEO }))
             } finally {
-                picks.forEach { a.library.remove(dev.pfeed.data.repo.LibraryKind.SAVED, it) }
+                picks.forEach { hooks.library.remove(dev.pfeed.data.repo.LibraryKind.SAVED, it) }
             }
         }
     }
@@ -607,14 +607,14 @@ class SmokeTest {
     fun followingTagAndCreatorPagesLoad() {
         val a = rule.activity
         runBlocking {
-            a.library.follow(dev.pfeed.data.repo.FollowKind.TAG, "milf")
+            hooks.library.follow(dev.pfeed.data.repo.FollowKind.TAG, "milf")
             try {
                 for (spec in listOf(
                     dev.pfeed.data.repo.FeedSpec.Main(dev.pfeed.domain.model.FeedMode.FOLLOWING),
                     dev.pfeed.data.repo.FeedSpec.Tag("cosplay"),
                 )) {
                     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
-                    val session = a.feedSessions.create(spec, scope)
+                    val session = hooks.feedSessions.create(spec, scope)
                     val t0 = System.currentTimeMillis()
                     var got = 0
                     while (got == 0 && System.currentTimeMillis() - t0 < 60_000) {
@@ -628,7 +628,7 @@ class SmokeTest {
                     assertTrue("$spec loaded nothing in 60 s", got > 0)
                 }
             } finally {
-                a.library.unfollow(dev.pfeed.data.repo.FollowKind.TAG, "milf")
+                hooks.library.unfollow(dev.pfeed.data.repo.FollowKind.TAG, "milf")
             }
         }
     }
@@ -667,7 +667,7 @@ class SmokeTest {
         val a = rule.activity
         for (mode in listOf(dev.pfeed.domain.model.FeedMode.FOR_YOU, dev.pfeed.domain.model.FeedMode.LATEST)) runBlocking {
             val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
-            val session = a.feedSessions.create(dev.pfeed.data.repo.FeedSpec.Main(mode), scope)
+            val session = hooks.feedSessions.create(dev.pfeed.data.repo.FeedSpec.Main(mode), scope)
             val got = ArrayList<dev.pfeed.domain.model.MediaItem>()
             val t0 = System.currentTimeMillis()
             while (got.size < 60 && System.currentTimeMillis() - t0 < 90_000) {
@@ -688,13 +688,13 @@ class SmokeTest {
     fun moreLikeThis() {
         val a = rule.activity
         runBlocking {
-            val seed = a.searchRepository.search("blonde pov").toList().lastOrNull()?.items.orEmpty()
+            val seed = hooks.searchRepository.search("blonde pov").toList().lastOrNull()?.items.orEmpty()
                 .firstOrNull { it.tags.size >= 3 } ?: return@runBlocking android.util.Log.i("PFHEALTH", "similar: no seed found").let { }
             val features = dev.pfeed.domain.reco.Features.of(seed).filterNot(dev.pfeed.domain.reco.Features::isMeta)
             val queries = (listOfNotNull(seed.creator) + features.filterNot { it.startsWith("w:") }.take(3).map { it.replace('_', ' ') }).distinct()
             val spec = dev.pfeed.data.repo.FeedSpec.Similar(seed.key, queries, features.toSet(), seed.creator)
             val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
-            val session = a.feedSessions.create(spec, scope)
+            val session = hooks.feedSessions.create(spec, scope)
             val got = ArrayList<dev.pfeed.domain.model.MediaItem>()
             val t0 = System.currentTimeMillis()
             while (got.size < 30 && System.currentTimeMillis() - t0 < 90_000) {
@@ -715,19 +715,19 @@ class SmokeTest {
     fun clipMakerCutsAClip() {
         val a = rule.activity
         runBlocking {
-            val list = runCatching { dev.pfeed.source.tube.TubeSite.ZbPorn.parseList(a.httpJson.getRaw("tube", dev.pfeed.source.tube.TubeSite.ZbPorn.listUrl("new", 0))) }.getOrDefault(emptyList())
+            val list = runCatching { dev.pfeed.source.tube.TubeSite.ZbPorn.parseList(hooks.httpJson.getRaw("tube", dev.pfeed.source.tube.TubeSite.ZbPorn.listUrl("new", 0))) }.getOrDefault(emptyList())
             val url = list.firstNotNullOfOrNull { it.preview } ?: return@runBlocking android.util.Log.i("PFHEALTH", "clip: no source clip found").let { }
             val t0 = System.currentTimeMillis()
-            val file = kotlinx.coroutines.withTimeoutOrNull(90_000) { a.clipMaker.clip(url, "video/mp4", 1_000, 4_000) }
-            android.util.Log.i("PFHEALTH", "clip: ${file?.length() ?: 0} bytes in ${System.currentTimeMillis() - t0} ms from $url; error=${a.clipMaker.lastError}")
-            assertTrue("no clip made: ${a.clipMaker.lastError}", file != null && file.length() > 10_000)
+            val file = kotlinx.coroutines.withTimeoutOrNull(90_000) { hooks.clipMaker.clip(url, "video/mp4", 1_000, 4_000) }
+            android.util.Log.i("PFHEALTH", "clip: ${file?.length() ?: 0} bytes in ${System.currentTimeMillis() - t0} ms from $url; error=${hooks.clipMaker.lastError}")
+            assertTrue("no clip made: ${hooks.clipMaker.lastError}", file != null && file.length() > 10_000)
             // Two clips joined into one reel.
-            val second = list.mapNotNull { it.preview }.drop(1).firstOrNull()?.let { a.clipMaker.clip(it, "video/mp4", 1_000, 3_000) }
+            val second = list.mapNotNull { it.preview }.drop(1).firstOrNull()?.let { hooks.clipMaker.clip(it, "video/mp4", 1_000, 3_000) }
             if (file != null && second != null) {
                 val t1 = System.currentTimeMillis()
-                val reel = kotlinx.coroutines.withTimeoutOrNull(120_000) { a.clipMaker.reel(listOf(file, second)) }
-                android.util.Log.i("PFHEALTH", "reel: ${reel?.length() ?: 0} bytes in ${System.currentTimeMillis() - t1} ms; error=${a.clipMaker.lastError}")
-                assertTrue("no reel made: ${a.clipMaker.lastError}", reel != null && reel.length() > file.length())
+                val reel = kotlinx.coroutines.withTimeoutOrNull(120_000) { hooks.clipMaker.reel(listOf(file, second)) }
+                android.util.Log.i("PFHEALTH", "reel: ${reel?.length() ?: 0} bytes in ${System.currentTimeMillis() - t1} ms; error=${hooks.clipMaker.lastError}")
+                assertTrue("no reel made: ${hooks.clipMaker.lastError}", reel != null && reel.length() > file.length())
                 reel?.delete()
             }
             second?.delete()

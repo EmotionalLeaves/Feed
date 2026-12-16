@@ -228,6 +228,12 @@ fun FeedScreen(nav: NavController, locked: Boolean, vm: FeedViewModel = hiltView
 
     val pagerState = rememberPagerState(initialPage = vm.startIndex) { items.size }
     val pagerScope = rememberCoroutineScope()
+    // Rebuilt after Android killed the app in the background: back to the post you were on.
+    val restoredIndex by vm.restoredIndex.collectAsStateWithLifecycle()
+    LaunchedEffect(restoredIndex, items.size) {
+        val at = restoredIndex ?: return@LaunchedEffect
+        if (at < items.size) { pagerState.scrollToPage(at); vm.restoredShown() }
+    }
     val snackbar = remember { SnackbarHostState() }
     var menuFor by remember { mutableStateOf<MediaItem?>(null) }
     var comingUp by remember { mutableStateOf(false) }

@@ -142,6 +142,7 @@ object AppModule {
         System.loadLibrary("sqlcipher")
         return Room.databaseBuilder(context, AppDatabase::class.java, "pfeed.db")
             .openHelperFactory(SupportOpenHelperFactory(secrets.databasePassphrase()))
+            .addMigrations(*AppDatabase.MIGRATIONS)
             .build()
     }
 
@@ -152,6 +153,7 @@ object AppModule {
     @Provides fun followDao(db: AppDatabase): FollowDao = db.followDao()
     @Provides fun blockDao(db: AppDatabase): BlockDao = db.blockDao()
     @Provides fun credentialDao(db: AppDatabase): CredentialDao = db.credentialDao()
+    @Provides fun kvDao(db: AppDatabase): dev.pfeed.data.db.KvDao = db.kvDao()
 }
 
 /** Boards whose file hosts require the board itself as the referring page. */

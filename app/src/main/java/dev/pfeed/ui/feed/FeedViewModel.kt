@@ -84,6 +84,7 @@ class FeedViewModel @Inject constructor(
     val playerPool: PlayerPool,
     val livePreviews: dev.pfeed.ui.common.LivePreviews,
     private val clipLibrary: dev.pfeed.data.repo.ClipLibrary,
+    private val position: dev.pfeed.data.repo.FeedPosition,
 ) : ViewModel() {
 
     private val rawTag: String? = savedState.get<String>("tag")
@@ -270,6 +271,37 @@ class FeedViewModel @Inject constructor(
     private var enteredAt = 0L
     private var visible = false
 
+    /** The post to scroll to once a rebuilt feed has its posts back (then null). */
+    private val _restoredIndex = MutableStateFlow<Int?>(null)
+    val restoredIndex: StateFlow<Int?> = _restoredIndex
+    fun restoredShown() { _restoredIndex.value = null }
+
+    private suspend fun resumeWhereYouWere(): Boolean {
+        val w = position.read() ?: return false
+        val mode = runCatching { FeedMode.valueOf(w.mode) }.getOrNull()?.takeIf { it != FeedMode.LIVE } ?: return false
+        _mode.value = mode
+        session?.close()
+        session = sessions.create(FeedSpec.Main(mode), viewModelScope)
+        endReached = false
+        _hint.value = null
+        raw.value = w.items
+        lastSettled = w.index
+        _restoredIndex.value = w.index
+        return true
+    }
+
+    private var positionSavedAt = 0L
+
+    /** Keeps where you are for [resumeWhereYouWere]; at most every few seconds, never in private mode. */
+    private fun keepPosition(list: List<MediaItem>, index: Int, force: Boolean = false) {
+        if (!isMainFeed || settings.value.privateMode || _mode.value == FeedMode.LIVE) return
+        val now = SystemClock.elapsedRealtime()
+        if (!force && now - positionSavedAt < POSITION_EVERY_MS) return
+        positionSavedAt = now
+        val mode = _mode.value
+        viewModelScope.launch { position.save(mode, list, index) }
+    }
+
     init {
         viewModelScope.launch {
             val st = settingsRepo.get()
@@ -289,9 +321,15 @@ class FeedViewModel @Inject constructor(
             }
         } else {
             startIndex = 0
-            restart()
+            // SavedStateHandle outlives the process: finding our own mark in it means Android killed
+            // the app in the background and is rebuilding this screen. Land on the same post.
+            val rebuilt = savedState.get<Boolean>(KEY_ALIVE) == true
+            savedState[KEY_ALIVE] = true
+            if (rebuilt && isMainFeed) viewModelScope.launch { if (!resumeWhereYouWere()) restart() } else restart()
         }
     }
+
+
 
     fun sourceName(sourceId: String) = registry.displayName(sourceId)
 
@@ -806,6 +844,7 @@ class FeedViewModel @Inject constructor(
             if (!settings.value.privateMode) viewModelScope.launch { library.add(LibraryKind.HISTORY, item) }
         }
         if (index >= list.size - LOAD_AHEAD) loadMore()
+        keepPosition(list, index)
         noticeCaughtUp(list, index)
         preloadAround(list, index)
     }
@@ -814,6 +853,8 @@ class FeedViewModel @Inject constructor(
         if (isVisible == visible) return
         visible = isVisible
         if (isVisible) enteredAt = SystemClock.elapsedRealtime() else finishCurrent()
+        // Leaving the screen is when Android may kill the app: keep the exact spot now.
+        if (!isVisible) keepPosition(items.value, lastSettled, force = true)
         if (!isVisible && isMainFeed && _mode.value == FeedMode.FOLLOWING && caughtUpSaid) markFollowingSeen()
     }
 
@@ -1458,6 +1499,8 @@ class FeedViewModel @Inject constructor(
         private const val ACT_HISTORY_WEIGHT = 0.4
         private const val LOAD_AHEAD = 10
         const val SIMILAR_PREFIX = "~like:"
+        private const val KEY_ALIVE = "feed_alive"
+        private const val POSITION_EVERY_MS = 4_000L
         private const val LIKED_TAGS_REFRESH_MS = 60_000L
         /** A longer video hands-free let play to the end: watched, but not chosen like a manual full watch. */
         private const val HANDS_FREE_FULL_VIEW = 0.5

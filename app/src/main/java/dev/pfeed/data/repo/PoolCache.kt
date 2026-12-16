@@ -1,7 +1,7 @@
 package dev.pfeed.data.repo
 
-import dev.pfeed.data.db.CredentialDao
-import dev.pfeed.data.db.CredentialEntity
+import dev.pfeed.data.db.KvDao
+import dev.pfeed.data.db.KvEntity
 import dev.pfeed.domain.model.MediaItem
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -15,7 +15,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class PoolCache @Inject constructor(
-    private val dao: CredentialDao,
+    private val dao: KvDao,
     private val json: Json,
 ) {
     @Serializable
@@ -26,7 +26,7 @@ class PoolCache @Inject constructor(
         if (!enabled) return emptyList()
         val row = runCatching { dao.get(ROW) }.getOrNull() ?: return emptyList()
         runCatching { dao.delete(ROW) }
-        val saved = runCatching { json.decodeFromString(Saved.serializer(), row.json) }.getOrNull() ?: return emptyList()
+        val saved = runCatching { json.decodeFromString(Saved.serializer(), row.value) }.getOrNull() ?: return emptyList()
         return if (now - saved.at in 0..MAX_AGE_MS) saved.items else emptyList()
     }
 
@@ -34,20 +34,22 @@ class PoolCache @Inject constructor(
         val keep = cacheable(candidates)
         runCatching {
             if (keep.isEmpty()) dao.delete(ROW)
-            else dao.upsert(CredentialEntity(ROW, json.encodeToString(Saved.serializer(), Saved(now, keep))))
+            else dao.upsert(KvEntity(ROW, json.encodeToString(Saved.serializer(), Saved(now, keep)), now))
         }
     }
 
     companion object {
         /** Tests turn this off so each launch starts from an empty screen. */
         @Volatile var enabled = true
-        private const val ROW = "__pool_cache"
+        private const val ROW = "pool_cache"
         /** Older than this and links may have expired; start fresh instead. */
         const val MAX_AGE_MS = 6 * 60 * 60_000L
         const val MAX_ITEMS = 36
 
         /** Not RedGIFs (its file links are signed and expire quickly) and not on-device files. */
-        internal fun cacheable(candidates: List<MediaItem>): List<MediaItem> =
-            candidates.filter { it.sourceId != "redgifs" && it.extras["media"]?.startsWith("http") != false }.take(MAX_ITEMS)
+        internal fun cacheable(candidates: List<MediaItem>): List<MediaItem> = candidates.filter(::keepable).take(MAX_ITEMS)
+
+        /** Whether a post can still load after hours on disk (no quickly-expiring signed links, no on-device files). */
+        internal fun keepable(item: MediaItem): Boolean = item.sourceId != "redgifs" && item.extras["media"]?.startsWith("http") != false
     }
 }
