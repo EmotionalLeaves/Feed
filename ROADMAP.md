@@ -13,9 +13,13 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 - Diagnostics: the log and dialog compile and unit tests pass, but nothing on a device checks the path end to end.
 - No crash reports or feedback from the phone since 7.0.
 
-## Now (cycle 6)
+## Now (cycle 6 → 7.6): player
 
-Set by cycle 6's audit.
+Audit of 7.5: CI green on `main`; v7.5 has `PrivateFeed-7.5.apk`, versionCode 905 (> 902), same signer; monkey 0/0; process death restored the same post.
+
+1. **Measure how fast a video starts.** Each video logs the time from being on screen to its first frame (0 when it was ready ahead), on the CI summary. *Done when:* the summary reports it. ✅ First run (b10e1fe): 11 videos, 8 ready ahead (0 ms), the others 0.8–1.3 s; median 0 ms.
+2. **Measure it on a slow connection.** CI throttles the emulator to EDGE speed and delay and swipes 8 posts. *Done when:* the summary reports it, and any video that never starts there is understood.
+3. **Act on what the slow-connection numbers show.** *Done when:* set once item 2 has numbers (for example, starting at a lower quality on a slow link if videos stall, or preloading less so the current one isn't starved).
 
 ## Cycle 5 outcome (7.5): recommendations
 
