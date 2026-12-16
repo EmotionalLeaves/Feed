@@ -43,8 +43,12 @@ class PhotoSetsAdapter @Inject constructor(
     override suspend fun fetchEntryPage(entry: String, token: String?): EntryPage {
         val page = token?.substringBefore(':')?.toIntOrNull() ?: 1
         val offset = token?.substringAfter(':', "0")?.toIntOrNull() ?: 0
-        val listed = BabeSource.parseList(http.getRaw(id, BabeSource.listUrl(entry, page)))
-        val items = readAll(listed.drop(offset).take(CHUNK))
+        // BabeSource is sometimes very slow. A listing that hasn't come in 10 s fails fast with a
+        // plain reason (instead of the 30 s read timeout), and the sets on it get 12 s to open:
+        // the ones that did are shown, the rest come round again in a later session.
+        val listed = kotlinx.coroutines.withTimeoutOrNull(FEED_LIST_MS) { BabeSource.parseList(http.getRaw(id, BabeSource.listUrl(entry, page))) }
+            ?: throw dev.pfeed.source.SourceException(id, "${BabeSource.HOST} is slow right now (no list within ${FEED_LIST_MS / 1000} s)")
+        val items = readAll(listed.drop(offset).take(CHUNK), budgetMs = FEED_GALLERIES_MS)
         val next = when {
             listed.isEmpty() -> null
             offset + CHUNK < listed.size -> "$page:${offset + CHUNK}"
@@ -89,6 +93,8 @@ class PhotoSetsAdapter @Inject constructor(
         private const val SEARCH_LIMIT = 16
         private const val SEARCH_LIST_MS = 6_000L
         private const val SEARCH_GALLERIES_MS = 6_000L
+        private const val FEED_LIST_MS = 10_000L
+        private const val FEED_GALLERIES_MS = 12_000L
     }
 }
 
