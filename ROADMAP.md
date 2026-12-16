@@ -13,11 +13,16 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 - Diagnostics: the log and dialog compile and unit tests pass, but nothing on a device checks the path end to end.
 - No crash reports or feedback from the phone since 7.0.
 
-## Now (cycle 4 → 7.4)
+## Now (cycle 5)
+
+Waiting on a direction from the owner. Options offered: recommendations that learn faster and repeat less (recommended), player polish, or fixing what fails in a Check sources report from the phone.
+
+## Cycle 4 outcome (7.4)
 
 Audit: the open problems (xHamster, Analdin, HQPorner, Reddit) all depend on the network the app runs on, and GitHub's runners sit in states with age-verification laws or behind blocks. The phone is the only place to check them, and today Check sources there only says "Tube sites: working" for all 49 at once.
 
-1. **Check sources lists each tube site from the phone.** After the check: "Tube sites: N of 49 work here", the ones that don't with what went wrong, in Copy report, and in Diagnostics. *Done when:* the emulator test runs Check sources and finds the per-site line on screen.
+1. **Check sources lists each tube site from the phone.** After the check: "Tube sites: N of 49 work here", the ones that don't with what went wrong, in Copy report, and in Diagnostics. *Done when:* the emulator test runs Check sources and finds the per-site line on screen. ✅ (run 8f14e39: "Tube sites: 48 of 49 work here")
+- Also: the CI process-death check now kills the app with `kill -9`. On 7.3's release run, `am kill` had left the app alive, so nothing needed restoring; the app itself was fine. Since the change: killed, restored the same post.
 
 ## Cycle 3 outcome (7.3)
 
@@ -60,6 +65,7 @@ Audit of 7.1: CI green on `main`; v7.1 has `PrivateFeed-7.1.apk`, versionCode 88
 
 | Date | Version | Item |
 |---|---|---|
+| 2026-12-16 | 7.4 | Check sources lists each tube site from the phone ("N of 49 work here", what fails and why), in Copy report and Diagnostics. |
 | 2026-12-16 | 7.3 | Parsers scan each page once (Kotlin's findAll copied the whole page per match on Android): search ~380–440 MB on the emulator (was 500–555), searches and the first batch faster. |
 | 2026-12-16 | 7.3 | Live cam sites fetched in parallel (health check 1.2 s, was 2.7 s). |
 | 2026-12-16 | 7.3 | Health report names state age-verification walls, and shows what xHamster's player offers when a video won't play directly. |

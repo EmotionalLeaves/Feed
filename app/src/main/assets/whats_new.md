@@ -1,3 +1,8 @@
+## 7.4 — 2026-12-16
+See which sites work on your phone
+
+- **Check sources names every tube site.** Settings → Sources → Check sources now ends with "Tube sites: N of 49 work here" and lists the ones that don't, with what went wrong. Copy report includes them, and so does Settings → Help → Diagnostics.
+
 ## 7.3 — 2026-12-16
 Lighter and quicker
 
