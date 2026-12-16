@@ -4,11 +4,11 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 ## Now
 
-**Check the tablet fixes and release 7.7.** *Done when:* the `tablet_*` screenshots show the calculator keypad whole, settings-type screens centred at 640 dp, and the library grid with more columns; then 7.7 is published from main after the full gate.
+**Make the scroll smoothness reading reliable.** Cause found: on the fresh release install, the first-run topic picker covered the feed, so the swipes scrolled the picker instead. CI now logs what's on screen and taps Skip first; the first run after that measured 509 frames (62% janky, emulator software rendering). *Done when:* a second run in a row also measures 300 or more frames. After that, work on the jank itself.
 
 ## Backlog
 
-1. **Unreliable — scroll smoothness reading.** The first run measured 527 frames (52% janky, 32 ms median). The second measured only 12, so the swipes didn't scroll the feed that time, probably because something was covering it. Make sure the feed is showing before the swipes (wait for "posts shown", dismiss tips) and fail loudly if it renders under 100 frames. After that, work on the jank itself. The emulator draws in software, so compare runs with each other, not with a phone. *Done when:* two runs in a row each measure 300 or more frames.
+1. **Ugly — feed scroll jank.** Baseline on the CI emulator is about 52–62% janky frames over 6 swipes. Find work done during a swipe (page recomposition, image decoding, player setup on the main thread) and cut it. *Done when:* the janky share is clearly below the baseline over two runs.
 2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
@@ -23,11 +23,12 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
-| 2026-12-16 | next release | 2399e08 | Tablet audit (new tablet_* CI screenshots at 800 dp): the calculator lock's keypad ran off the bottom of wide screens and now fits; settings, sources, taste, blocked, network, age gate and the topic picker are capped at 640 dp and centred; library grids add columns on wide screens instead of three giant tiles. Phones unchanged. |
+| 2026-12-16 | 7.7 | 3019f5b | Released 7.7 (versionCode 934): same signer, app id dev.pfeed.debug, monkey 0 crashes / 0 ANRs, process-death restore matched. |
+| 2026-12-16 | 7.7 | 2399e08 | Tablet audit (new tablet_* CI screenshots at 800 dp): the calculator lock's keypad ran off the bottom of wide screens and now fits; settings, sources, taste, blocked, network, age gate and the topic picker are capped at 640 dp and centred; library grids add columns on wide screens instead of three giant tiles. Phones unchanged. |
 | 2026-12-16 | — (CI only) | 9874474 | Scroll smoothness is now measured: janky frames and frame-time percentiles over 6 feed swipes on the release build, in every run summary (the old reading came after the monkey and was always blank). |
-| 2026-12-16 | next release | c54e881 | Corner radii: every rounded corner now uses one of six sizes (3, 6, 10, 14, 20, 28 dp) or a round-ended bar, instead of 14 different values. |
-| 2026-12-16 | next release | 656e302 | Photo sets: a slow BabeSource fails in 10 s with "slow right now" instead of a 30 s timeout; sets get 12 s to open and the ones that did are shown. Emulator check pending (two runs without a 30 s timeout). |
-| 2026-12-16 | next release | d7df6ef | Check sources says "Resting" at once for a source that's already rate-limited (Reddit), instead of waiting 30 s. Checked on the emulator: Reddit now reports "Resting" in 1 ms (was 17.8 s). |
+| 2026-12-16 | 7.7 | c54e881 | Corner radii: every rounded corner now uses one of six sizes (3, 6, 10, 14, 20, 28 dp) or a round-ended bar, instead of 14 different values. |
+| 2026-12-16 | 7.7 | 656e302 | Photo sets: a slow BabeSource fails in 10 s with "slow right now" instead of a 30 s timeout; sets get 12 s to open and the ones that did are shown. Emulator check pending (two runs without a 30 s timeout). |
+| 2026-12-16 | 7.7 | d7df6ef | Check sources says "Resting" at once for a source that's already rate-limited (Reddit), instead of waiting 30 s. Checked on the emulator: Reddit now reports "Resting" in 1 ms (was 17.8 s). |
 | 2026-12-16 | — | — | Closed the "rare crash while drawing" watch: not seen in the 10 emulator runs since 7.4's first release run. |
 | 2026-12-16 | 7.6 | 31bf02c | Search in Settings: jumps to the row, opens folded options. |
 | 2026-12-16 | 7.6 | 31bf02c | Large text (200%): tab labels fit, feed bar grows, Library and search rows wrap, Wall title keeps its room. CI screenshots every screen at 200% too. |
