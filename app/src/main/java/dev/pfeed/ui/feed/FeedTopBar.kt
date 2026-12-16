@@ -206,7 +206,8 @@ internal fun TopBar(
             // Kept clear of the icons at either end; on a narrow phone the tabs scroll instead of
             // sliding under them.
             Box(Modifier.align(Alignment.Center).padding(horizontal = 48.dp).horizontalScroll(rememberScrollState())) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Tight enough that all four fit beside the icons on a 360dp phone.
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(FeedMode.FOLLOWING to "Following", FeedMode.FOR_YOU to "For You", FeedMode.LIVE to "Live", FeedMode.LATEST to "Latest").forEach { (m, label) ->
                         // Measured on this wrapper, whose parent is the row the bar slides along (the
                         // tab itself sits at 0 inside it, which put every tab's centre in the same place).

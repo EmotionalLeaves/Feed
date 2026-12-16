@@ -76,4 +76,22 @@ class TransientFeedHolder @Inject constructor(
 class NetworkMonitor @Inject constructor(@ApplicationContext context: Context) {
     private val cm = context.getSystemService(ConnectivityManager::class.java)
     val isMetered: Boolean get() = cm?.isActiveNetworkMetered ?: false
+
+    private val _online = kotlinx.coroutines.flow.MutableStateFlow(true)
+
+    /** Whether the phone has a working internet connection right now (for the quiet "Offline" mark). */
+    val online: kotlinx.coroutines.flow.StateFlow<Boolean> = _online
+
+    init {
+        runCatching {
+            _online.value = cm?.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+                ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            cm?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
+                    _online.value = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                }
+                override fun onLost(network: android.net.Network) { _online.value = false }
+            })
+        }
+    }
 }

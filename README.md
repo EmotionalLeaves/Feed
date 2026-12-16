@@ -28,7 +28,7 @@ Then set `release.storeFile`, `release.storePassword`, `release.keyAlias` and `r
 
 ### Building on GitHub Actions
 
-`.github/workflows/build.yml` runs on every push to `main` (or by hand from the **Actions** tab, using **Run workflow**). It runs the unit tests, builds the APK, runs lint, and attaches the APK to the run under **Artifacts**. Keep the repository **private**: artifacts are visible to anyone who can see the repo.
+`.github/workflows/build.yml` runs on every push to `main` and `rebuild` (or by hand from the **Actions** tab, using **Run workflow**). One job runs the unit tests and builds the R8-optimized APK you install (about 7 minutes); a second boots an emulator and runs the smoke and migration tests. On `main`, a new `versionName` that passes both is published as a GitHub release, with notes from CHANGELOG.md (or the commit messages when there's no entry). Runs on `main` queue rather than cancel each other, so no version is skipped. Keep the repository **private**: artifacts are visible to anyone who can see the repo.
 
 Without signing secrets, the workflow builds a debug-signed APK, which installs fine for personal use. To get a properly signed release APK, add these under **Settings → Secrets and variables → Actions**:
 
@@ -156,6 +156,12 @@ dev.pfeed
 ├── security/          AppLockManager, SecretStore (PIN + Keystore-wrapped DB key), LauncherDisguise
 ├── work/              MaintenanceWorker (history purge, compaction)
 └── ui/                Compose screens: feed, search, library, settings, lock
+    └── feed/          FeedScreen (orchestration), FeedPage, FeedTopBar, ProfileHeaders, FeedStates, FirstRun, MediaPages, ItemMenuSheet
+
+State that must survive Android killing the app in the background lives in the database's `kv` table:
+the main feed's position (`FeedPosition`), lists handed to viewer screens (`TransientFeedHolder`) and the
+next launch's first screen (`PoolCache`). Schema changes need a migration in `AppDatabase.MIGRATIONS` and
+a case in `MigrationTest`; the exported schemas in `app/schemas/` are committed.
 ```
 
 ## Adding a SourceAdapter
@@ -204,6 +210,7 @@ dev.pfeed
 | Erase everything in one step | Settings → Privacy |
 | Offline copies only in the app's private storage (never the gallery) | `OfflineStore` |
 | No cloud backup, no notifications, no analytics | Manifest |
+| Diagnostics: last crash and recent problems, naming sites but never what you watched; copy or share from Settings → Help | `CrashLog` |
 
 Known limits:
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## 7.0 — 2026-12-16
+
+A rebuilt app shell: same feeds, steadier underneath
+
+- **You land where you left off.** If Android closes the app in the background, coming back opens the feed on the post you were on, with what was coming next. Lists opened from Search or Library (and "More like this") come back too, instead of an empty screen.
+- **Diagnostics in Settings → Help.** A log of the last crash and recent problems (a site that wouldn't load, a video that wouldn't play, an update that failed), ready to copy or share. It names sites, never what you watched. After a crash, the next launch offers the report once.
+- **A quiet "Offline" mark** when the phone loses its connection; what's loaded keeps playing.
+- **Tidier hold menu.** The everyday actions come first; video tools, while-you-watch options and hide/share/report are folded into groups a tap away.
+- **Tips one at a time.** The first-run gesture tips are a small pill under the tabs instead of a card over the first post.
+- **Feed tabs never slide under the icons** on narrower phones; they scroll instead.
+- **Playback settings fold their finer options** under one row.
+- **Search's result count stays on one line.**
+- Under the hood: database upgrades now have a tested migration path, the biggest screen file is split into focused parts, test-only code is out of the app, and releases build in about a third of the time.
+
 ## 6.30 — 2026-12-11
 
 Search shows what you searched for

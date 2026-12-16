@@ -507,15 +507,14 @@ fun FeedScreen(nav: NavController, locked: Boolean, vm: FeedViewModel = hiltView
         }
 
         val isPrivate by vm.privateMode.collectAsStateWithLifecycle()
-        if (isPrivate && !landscape) {
+        val online by vm.online.collectAsStateWithLifecycle()
+        if ((isPrivate || !online) && !landscape) {
             Row(
-                Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 6.dp + dev.pfeed.ui.LocalBottomBarInset.current)
-                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 6.dp + dev.pfeed.ui.LocalBottomBarInset.current),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(Icons.Filled.VisibilityOff, contentDescription = null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(12.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Private", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
+                if (!online) QuietMark(Icons.Filled.CloudOff, "Offline")
+                if (isPrivate) QuietMark(Icons.Filled.VisibilityOff, "Private")
             }
         }
 
@@ -1016,4 +1015,18 @@ internal suspend fun dominantHue(context: android.content.Context, url: String):
     }
     if (weight < 1.0) return null
     return ((Math.toDegrees(kotlin.math.atan2(y, x)) + 360) % 360).toFloat()
+}
+
+/** A small, low-contrast pill at the edge of the feed: a state worth knowing, never in the way. */
+@Composable
+private fun QuietMark(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+    Row(
+        Modifier.background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 4.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+    }
 }

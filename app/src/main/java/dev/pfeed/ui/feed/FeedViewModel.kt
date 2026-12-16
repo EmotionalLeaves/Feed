@@ -333,6 +333,9 @@ class FeedViewModel @Inject constructor(
 
     fun sourceName(sourceId: String) = registry.displayName(sourceId)
 
+    /** No connection: what's already loaded keeps playing, with a quiet mark saying why nothing new comes. */
+    val online: StateFlow<Boolean> = network.online
+
     fun setMode(mode: FeedMode) {
         if (mode == _mode.value) return
         // Leaving Following: everything up to now counts as seen there.

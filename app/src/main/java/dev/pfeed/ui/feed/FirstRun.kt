@@ -204,7 +204,7 @@ internal fun GestureTips(page: Int, modifier: Modifier = Modifier) {
                     .background(Color(0xE6141418))
                     .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(50))
                     .clickable(onClickLabel = "Dismiss tips") { done() }
-                    .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+                    .padding(start = 10.dp, end = 16.dp, top = 10.dp, bottom = 10.dp)
                     .semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,
             ) {
