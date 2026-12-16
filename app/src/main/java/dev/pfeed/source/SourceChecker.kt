@@ -21,6 +21,11 @@ class SourceChecker @Inject constructor(private val http: HttpJson) {
     data class Result(val ok: Boolean, val detail: String)
 
     suspend fun check(a: SourceAdapter): Result {
+        // Already known to be refusing requests (rate-limited): say so now rather than wait out the
+        // full time asking again. The source picks itself back up when its rest is over.
+        (a as? dev.pfeed.source.net.CachingAdapter)?.allRestingForMinutes()?.let { min ->
+            return Result(false, "Resting: it's limiting requests from this connection, tried again in about $min min")
+        }
         val listed: List<MediaItem> = try {
             withTimeoutOrNull(LIST_TIMEOUT_MS) {
                 a.fetchFeed(null, FeedPrefs(FeedMode.LATEST)).items.ifEmpty { a.search(PROBE_QUERY, null).items }

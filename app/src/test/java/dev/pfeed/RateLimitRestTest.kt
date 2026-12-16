@@ -47,3 +47,17 @@ class RateLimitRestTest {
         assertEquals(2, s.requests.get())
     }
 }
+
+class AllRestingTest {
+    @Test
+    fun `a source whose only site is rate-limited reports minutes until it is tried again`() = runBlocking {
+        val s = RateLimitedSource()
+        org.junit.Assert.assertNull(s.allRestingForMinutes())
+        runCatching { s.search("pov", null) }
+        val min = s.allRestingForMinutes()
+        org.junit.Assert.assertNotNull(min)
+        assertTrue(min!! in 1L..10L)
+        s.advance(4 * 60_000L)
+        org.junit.Assert.assertNull(s.allRestingForMinutes())
+    }
+}

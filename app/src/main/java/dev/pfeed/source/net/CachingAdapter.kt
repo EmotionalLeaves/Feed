@@ -314,6 +314,17 @@ abstract class CachingAdapter : SourceAdapter {
     /** Sites (groups) currently being left alone after repeated failures. */
     fun restingGroups(): List<String> = groupRestUntil.keys.filter { resting(it) }.sorted()
 
+    /**
+     * When every site this source reads from is being left alone (rate-limited or down): the
+     * minutes until the soonest one is tried again. Null while any is in use.
+     */
+    suspend fun allRestingForMinutes(): Long? {
+        val groups = runCatching { entries().map(::groupOf).toSet() }.getOrNull().orEmpty()
+        if (groups.isEmpty() || !groups.all { resting(it) }) return null
+        val soonest = groups.mapNotNull { groupRestUntil[it] }.minOrNull() ?: return null
+        return ((soonest - clock()) / 60_000L).coerceAtLeast(1)
+    }
+
     /** Whether [group] is being left alone right now (rate-limited or down). */
     protected fun isResting(group: String): Boolean = resting(group)
 
