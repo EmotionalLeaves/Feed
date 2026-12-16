@@ -151,3 +151,22 @@ Ordered by how much it hurts you.
 
 ### Alternative: full from-scratch rewrite
 Everything above plus re-implementing the 49 site adapters, the taste engine and ~20 hold-menu features. Weeks of work and a long period where the new app does less than the old one. Not recommended.
+
+---
+
+## 5. What 7.0 changed (rebuild of the shell, core kept)
+
+Decision taken with the owner: keep the existing signing key (the new build installs over the current app with no data loss), keep the repo public, rebuild the shell around the tested core.
+
+| Critique point | 7.0 |
+|---|---|
+| 2.1 Public signing key | **Kept by choice.** Rotating needs a one-time reinstall; still recommended. |
+| 2.2 Public repo | **Kept by choice.** |
+| 2.3 Giant files, global singletons | `FeedScreen.kt` split into six focused files (2,641 → ~1,000 lines for the screen itself). Test-only fields moved out of `MainActivity` into a Hilt entry point. The session-wide playback switches (hands-free, sleep timer, loop/clip requests…) were checked one by one: each is cleared after use, so they stay as they are. |
+| 2.4 Place lost on process death | Fixed: the main feed's window and position, and every viewer / "more like this" list, are kept in the database and restored. |
+| 2.5 Too much in one place | Hold menu: everyday actions first, the rest folded into three groups. Playback settings fold 11 finer options behind one row. Gesture tips are one small pill at a time. Feed tabs no longer slide under the icons. Search's count stays on one line. On reading the gesture code, the conflicts it seemed to have (pinch zoom vs Wall, edge taps vs double-tap) are already arbitrated, so they were left alone. |
+| 2.6 No migration baseline | Schemas exported and committed; database v2 with a written migration and an emulator `MigrationTest`; no destructive fallback. Key/value state moved to its own `kv` table. |
+| 2.7 Test hooks, main-thread disk read | Fixed (entry point; PiP setting mirrored instead of `runBlocking`). The age-gate test extra stays: it only skips a confirmation the user already gave, behind the app lock. |
+| 2.8 Slow CI, lost releases | Build job ~7 min (one optimized build instead of three, no forced dependency refresh); emulator job unchanged. `main` runs queue instead of cancelling; release notes fall back to commit messages. |
+| 2.10 Thin diagnostics | Rolling problem log (sources, playback, updates) plus last crash; offered once on the next launch after a crash; copy/share from Settings → Help → Diagnostics. Links are reduced to their site. |
+| Offline | A quiet "Offline" mark on the feed; loaded posts keep playing. |
