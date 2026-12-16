@@ -549,17 +549,23 @@ sealed class TubeSite(val host: String, val label: String) {
             return "sources: " + sources.entries.joinToString("; ") { (k, v) ->
                 k + "{" + ((v as? JsonObject)?.entries?.joinToString(",") { (k2, v2) ->
                     val list = v2 as? JsonArray
-                    if (list == null) k2 else k2 + "[" + list.mapNotNull { it as? JsonObject }.take(4).joinToString(" ") { o ->
+                    if (list == null) k2 + ((v2 as? JsonObject)?.let { o -> "(" + o.entries.joinToString(" ") { (k3, v3) ->
+                        val u = (v3 as? JsonPrimitive)?.contentOrNull
+                        k3 + if (u == null) "" else "=" + when { u.startsWith("http") -> "url"; u.all { it in '0'..'9' || it in 'a'..'f' } -> "hex"; else -> "other(len=${u.length},start=${u.take(3)})" }
+                    } + ")" } ?: "") else k2 + "[" + list.mapNotNull { it as? JsonObject }.take(4).joinToString(" ") { o ->
                         val u = o["url"]?.jsonPrimitive?.contentOrNull.orEmpty()
                         val form = when {
                             u.startsWith("http") -> "url"
                             u.length >= 2 && u.all { it in '0'..'9' || it in 'a'..'f' } -> "hex:gen" + u.take(2) + (if (ByteGenerator(u.take(2).toInt(16), 0).known) "" else "?")
-                            else -> "other"
+                            else -> "other(len=${u.length},start=${u.take(3)},classes=${listOfNotNull(
+                                "a-z".takeIf { u.any { it in 'a'..'z' } }, "A-Z".takeIf { u.any { it in 'A'..'Z' } },
+                                "0-9".takeIf { u.any { it.isDigit() } }, u.filter { !it.isLetterOrDigit() }.toSet().joinToString("").take(8).ifEmpty { null },
+                            ).joinToString("")})"
                         }
                         (o["quality"]?.jsonPrimitive?.contentOrNull ?: "?") + "=" + form
                     } + "]"
                 } ?: v.javaClass.simpleName) + "}"
-            }.take(300)
+            }.take(500)
         }
 
         internal fun fromEnciphered(list: JsonArray): TubeStream? {
