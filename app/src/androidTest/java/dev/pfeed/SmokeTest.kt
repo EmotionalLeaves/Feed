@@ -14,6 +14,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.toList
@@ -653,6 +655,21 @@ class SmokeTest {
         waitFor(what = "diagnostics dialog with the logged problem") { exists("Copy") && exists("smoke probe", substring = true) }
         android.util.Log.i("PFHEALTH", "diagnostics: logged problem shown in Settings → Help → Diagnostics")
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+    }
+
+    /** Search in Settings finds an option folded away under "More playback options" and jumps to it. */
+    @Test
+    fun settingsSearchJumpsToAFoldedOption() {
+        rule.waitForIdle()
+        tab("Settings")
+        waitFor(what = "settings screen") { exists("Sources") && exists("App lock") }
+        rule.onNodeWithContentDescription("Search settings").performClick()
+        rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("smart vol")
+        waitFor(what = "search result") { rule.onAllNodes(hasText("Smart volume"), useUnmergedTree = true).fetchSemanticsNodes().size >= 2 }
+        // The result card is drawn over the page, so it comes last; the row itself is under it.
+        rule.onAllNodes(hasText("Smart volume"), useUnmergedTree = true).onLast().performClick()
+        waitFor(what = "jumped to the row") { exists("Smart volume") && !exists("Close search") }
+        android.util.Log.i("PFHEALTH", "settings search: found and opened Smart volume")
     }
 
     /** Settings → Sources → Check sources tests every source and lists each tube site's result. */

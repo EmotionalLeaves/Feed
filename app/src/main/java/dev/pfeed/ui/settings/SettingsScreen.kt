@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SystemUpdate
 import dev.pfeed.update.installFromUi
 import androidx.compose.foundation.layout.Arrangement
@@ -176,7 +177,22 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Settings")
+            // Search: a field in place of the section chips, matches over the page, tap to jump there.
+            val index = remember { dev.pfeed.ui.common.SettingsIndex() }
+            var searching by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+            var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+            var contentCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+            val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+            fun rowY(r: dev.pfeed.ui.common.SettingsIndex.Row): Int? {
+                val c = contentCoords ?: return null
+                if (!c.isAttached || !r.coords.isAttached) return null
+                return c.localPositionOf(r.coords, androidx.compose.ui.geometry.Offset.Zero).y.toInt()
+            }
+            ScreenHeader("Settings", actions = {
+                if (!searching) androidx.compose.material3.IconButton(onClick = { searching = true; index.revealAll = true }) {
+                    androidx.compose.material3.Icon(Icons.Filled.Search, contentDescription = "Search settings")
+                }
+            })
             // Jump straight to a section: the page is long.
             val scroll = rememberScrollState()
             val sectionY = remember { mutableStateMapOf<String, Int>() }
@@ -191,7 +207,8 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
             }
             val chipRow = androidx.compose.foundation.lazy.rememberLazyListState()
             LaunchedEffect(currentSection) { currentSection?.let { chipRow.animateScrollToItem(jumpNames.indexOf(it)) } }
-            androidx.compose.foundation.lazy.LazyRow(
+            if (searching) SettingsSearchField(query, onQuery = { query = it }, onClose = { searching = false; query = ""; focusManager.clearFocus() })
+            else androidx.compose.foundation.lazy.LazyRow(
                 state = chipRow,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
@@ -207,7 +224,9 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                     )
                 }
             }
-        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+        androidx.compose.runtime.CompositionLocalProvider(dev.pfeed.ui.common.LocalSettingsIndex provides index) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).onGloballyPositioned { contentCoords = it }) {
 
             // At a glance: what you've kept, and a way straight to it.
             val counts by vm.libraryCounts.collectAsStateWithLifecycle()
@@ -353,13 +372,15 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                 )
                 RowDivider()
                 // The everyday ones above; the finer controls fold away so the section reads at a glance.
-                var morePlayback by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                var morePlaybackChosen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                // Open while searching (and after jumping to a match), so every option can be found.
+                val morePlayback = morePlaybackChosen || index.revealAll
                 SettingRow(
                     if (morePlayback) "Fewer options" else "More playback options",
                     subtitle = if (morePlayback) null else "Headphones, volume keys, smart volume, intros, battery and more",
                     icon = if (morePlayback) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                     iconTint = TextLow,
-                    onClick = { morePlayback = !morePlayback },
+                    onClick = { if (morePlayback) { morePlaybackChosen = false; index.revealAll = false } else morePlaybackChosen = true },
                 )
                 if (morePlayback) {
                     RowDivider()
@@ -689,6 +710,24 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).clickable { showWhatsNew = true }.padding(vertical = 6.dp),
             )
             Spacer(Modifier.height(24.dp))
+        }
+        }
+            if (searching && query.isNotBlank()) {
+                val hits = remember(query, index.rows.size) {
+                    searchSettings(index.rows.values, query, sectionOf = { r -> rowY(r)?.let { y -> jumpNames.lastOrNull { n -> (sectionY[n] ?: Int.MAX_VALUE) <= y + 1 } } })
+                }
+                SettingsSearchResults(hits, query, onPick = { h ->
+                    val target = index.rows[h.title]
+                    searching = false; query = ""
+                    focusManager.clearFocus()
+                    target?.let { r -> rowY(r)?.let { y -> scope.launch {
+                        scroll.animateScrollTo((y - 96).coerceAtLeast(0))
+                        index.highlight = h.title
+                        kotlinx.coroutines.delay(1_600)
+                        if (index.highlight == h.title) index.highlight = null
+                    } } }
+                }, modifier = Modifier.align(Alignment.TopCenter))
+            }
         }
     }
         dev.pfeed.ui.common.AppSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))

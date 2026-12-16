@@ -36,6 +36,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -148,6 +149,24 @@ fun IconTile(icon: ImageVector, tint: Color = Accent, modifier: Modifier = Modif
 }
 
 /**
+ * Where a settings screen's rows are, so its search can jump to one. Each [SettingRow] inside a
+ * provider of [LocalSettingsIndex] reports its title, subtitle and position as it's laid out.
+ */
+class SettingsIndex {
+    class Row(val title: String, val subtitle: String?, val coords: androidx.compose.ui.layout.LayoutCoordinates)
+
+    val rows = androidx.compose.runtime.mutableStateMapOf<String, Row>()
+
+    /** The row just jumped to: it glows briefly so the eye finds it. */
+    var highlight by androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    /** Set once a search starts: folded groups open so every row can be found. */
+    var revealAll by androidx.compose.runtime.mutableStateOf(false)
+}
+
+val LocalSettingsIndex = androidx.compose.runtime.staticCompositionLocalOf<SettingsIndex?> { null }
+
+/**
  * The single row shape used in settings-like screens. [trailing] defaults to a chevron when the row
  * navigates ([chevron] = true), nothing otherwise.
  */
@@ -166,9 +185,19 @@ fun SettingRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val index = LocalSettingsIndex.current
+    val glow by androidx.compose.animation.animateColorAsState(
+        if (index?.highlight == title) Accent.copy(alpha = 0.22f) else Color.Transparent,
+        animationSpec = androidx.compose.animation.core.tween(300),
+        label = "found",
+    )
     Row(
         Modifier
             .fillMaxWidth()
+            .then(
+                if (index == null) Modifier
+                else Modifier.onGloballyPositioned { index.rows[title] = SettingsIndex.Row(title, subtitle, it) }.background(glow),
+            )
             .heightIn(min = 56.dp)
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
