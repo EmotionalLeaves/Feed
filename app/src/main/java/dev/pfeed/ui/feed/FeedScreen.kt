@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import dev.pfeed.ui.openTag
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -823,7 +825,7 @@ fun FeedScreen(nav: NavController, locked: Boolean, vm: FeedViewModel = hiltView
                     val latest = newest[name.lowercase()]
                     val picture = (room ?: latest)?.thumbnailUrl
                     Column(
-                        Modifier.width(52.dp).clip(RoundedCornerShape(10.dp)).clickable {
+                        Modifier.width(52.dp).clip(RoundedCornerShape(Radius.S)).clickable {
                             if (room != null) nav.navigate(Routes.viewer(vm.openLive(room))) else nav.openTag("@$name")
                         },
                         horizontalAlignment = Alignment.CenterHorizontally,

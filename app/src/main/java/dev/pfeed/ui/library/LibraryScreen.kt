@@ -1,5 +1,7 @@
 package dev.pfeed.ui.library
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.sp
@@ -307,7 +309,7 @@ private fun LibraryScreenContent(nav: NavController, vm: LibraryViewModel) {
                 placeholder = { Text("Find by title, creator, tag or person", maxLines = 1) },
                 singleLine = true,
                 leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.Search, contentDescription = null) },
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(Radius.XL),
                 colors = androidx.compose.material3.TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
@@ -424,7 +426,7 @@ private fun LibraryScreenContent(nav: NavController, vm: LibraryViewModel) {
                                 val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                                 Column(
                                     // Tap: her page. Hold: follow her (she moves down into your follows).
-                                    Modifier.width(68.dp).clip(RoundedCornerShape(10.dp)).combinedClickable(
+                                    Modifier.width(68.dp).clip(RoundedCornerShape(Radius.S)).combinedClickable(
                                         onClick = { nav.openTag("@$name") },
                                         onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); vm.followPerson(name) },
                                     ),
@@ -725,7 +727,7 @@ private fun LibraryTabs(selected: Int, onSelect: (Int) -> Unit) {
                     val on = i == selected
                     val tint by androidx.compose.animation.animateColorAsState(if (on) Color.White else Color.White.copy(alpha = 0.5f), label = "libraryTabTint")
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onSelect(i) }.padding(top = 12.dp, bottom = 19.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(Radius.S)).clickable { onSelect(i) }.padding(top = 12.dp, bottom = 19.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -752,7 +754,7 @@ private fun LibraryTabs(selected: Int, onSelect: (Int) -> Unit) {
                     }
                     .width(28.dp)
                     .height(3.dp)
-                    .background(Accent, RoundedCornerShape(2.dp)),
+                    .background(Accent, dev.pfeed.ui.theme.BarShape),
             )
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
@@ -789,7 +791,7 @@ private const val WEEK_MIN_POSTS = 5
 @Composable
 private fun WeekRecap(history: List<MediaItem>, times: Map<String, Long>, onOpenTag: (String) -> Unit) {
     val w = remember(history, times) { week(history, times) } ?: return
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(Radius.L)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
             .clip(shape)
@@ -813,7 +815,7 @@ private fun WeekRecap(history: List<MediaItem>, times: Map<String, Long>, onOpen
                 w.days.forEachIndexed { i, n ->
                     Box(
                         Modifier.width(6.dp).fillMaxHeight(0.12f + 0.88f * n / peak)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.Hair))
                             .background(if (i == w.days.lastIndex) dev.pfeed.ui.theme.BrandGradient else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.35f)))),
                     )
                 }

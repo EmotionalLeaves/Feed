@@ -1,5 +1,7 @@
 package dev.pfeed.ui.common
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -188,7 +190,7 @@ private fun PeekOverlay(item: MediaItem, live: (@Composable (MediaItem) -> Unit)
         Box(
             Modifier.fillMaxWidth(0.86f).aspectRatio(3f / 4f)
                 .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(Radius.L))
                 .background(Color.Black),
         ) {
             AsyncImage(model = item.thumbnailUrl, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -229,7 +231,7 @@ private fun GridTile(
     onPeek: ((MediaItem?) -> Unit)? = null,
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(Radius.XS)
     Box(
         Modifier
             .fillMaxWidth()

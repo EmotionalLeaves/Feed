@@ -1,5 +1,7 @@
 package dev.pfeed.ui.search
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -881,7 +883,7 @@ private fun SearchScreenContent(nav: NavController, vm: SearchViewModel) {
                         }) { Icon(Icons.Filled.Mic, "Search by voice") }
                     }
                 },
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(Radius.XL),
                 colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
@@ -1067,7 +1069,7 @@ private fun SuggestionsPane(
                     else -> Icons.Filled.Search
                 }
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(q) }.padding(vertical = 10.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.S)).clickable { onPick(q) }.padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(kind, contentDescription = null, tint = if (kind == Icons.Filled.Favorite) Accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 8.dp).size(20.dp))
@@ -1205,7 +1207,7 @@ private fun SuggestionsPane(
                 items(creatorsForYou.size, key = { "creator:" + creatorsForYou[it].first }) { i ->
                     val (name, item) = creatorsForYou[i]
                     Column(
-                        Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).combinedClickable(onClick = { onCreator(name) }, onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onFollowCreator(name) }),
+                        Modifier.width(76.dp).clip(RoundedCornerShape(Radius.M)).combinedClickable(onClick = { onCreator(name) }, onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onFollowCreator(name) }),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).border(2.dp, dev.pfeed.ui.theme.BrandGradient, androidx.compose.foundation.shape.CircleShape).padding(3.dp).clip(androidx.compose.foundation.shape.CircleShape)) {
@@ -1232,7 +1234,7 @@ private fun SuggestionsPane(
                 items(oftenWith.size, key = { "with:" + oftenWith[it] }) { i ->
                     val name = oftenWith[i]
                     Column(
-                        Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).combinedClickable(onClick = { onCreator(name) }, onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onFollowCreator(name) }),
+                        Modifier.width(76.dp).clip(RoundedCornerShape(Radius.M)).combinedClickable(onClick = { onCreator(name) }, onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onFollowCreator(name) }),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         dev.pfeed.ui.common.InitialAvatar(name, size = 64.dp)
@@ -1281,7 +1283,7 @@ private fun SuggestionsPane(
             }
             recent.forEach { q ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(q) }.padding(vertical = 2.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.S)).clickable { onPick(q) }.padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 8.dp))
@@ -1334,7 +1336,7 @@ private fun SurpriseCard(onClick: () -> Unit) {
     val spin = remember { androidx.compose.animation.core.Animatable(0f) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.L))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF312E81), Color(0xFF7C3AED), Color(0xFFDB2777))))
             .clickable {
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -1396,7 +1398,7 @@ private fun Hero(topicRows: List<Pair<String, List<MediaItem>>>, onTopicItem: (S
         ) { page ->
             val (topic, index, item) = picks[page]
             Box(
-                Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(22.dp))
+                Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(Radius.L))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable { onTopicItem(topic, index) },
             ) {
@@ -1455,7 +1457,7 @@ private fun MixCard(number: Int, name: String, items: List<MediaItem>, onClick: 
         Modifier
             .width(168.dp)
             .height(214.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(Radius.L))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.hsl(hue, 0.6f, 0.42f), Color.hsl((hue + 40f) % 360f, 0.65f, 0.16f))))
             .clickable(onClick = onClick),
     ) {
@@ -1469,7 +1471,7 @@ private fun MixCard(number: Int, name: String, items: List<MediaItem>, onClick: 
                     .graphicsLayer { rotationZ = angle; translationX = (i - 1) * 26.dp.toPx(); translationY = if (i == 1) 0f else 8.dp.toPx() }
                     .width(80.dp)
                     .height(108.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(Radius.S))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 coil.compose.AsyncImage(
@@ -1501,7 +1503,7 @@ private fun BrowseCard(topic: String, modifier: Modifier = Modifier, onClick: ()
     Box(
         modifier
             .height(62.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Radius.M))
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
                     listOf(Color.hsl(hue, 0.55f, 0.36f), Color.hsl((hue + 35f) % 360f, 0.6f, 0.2f)),
@@ -1525,7 +1527,7 @@ private fun BrowseCard(topic: String, modifier: Modifier = Modifier, onClick: ()
 /** A post in a topic row: its picture, how long, and where it's from. */
 @Composable
 private fun TopicTile(item: MediaItem, onClick: () -> Unit) {
-    Box(Modifier.width(112.dp).aspectRatio(3f / 4f).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick)) {
+    Box(Modifier.width(112.dp).aspectRatio(3f / 4f).clip(RoundedCornerShape(Radius.S)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick)) {
         coil.compose.AsyncImage(
             model = item.thumbnailUrl,
             contentDescription = item.title,
@@ -1550,8 +1552,8 @@ private fun ContinueCard(item: MediaItem, momentMs: Long? = null, onClick: () ->
     val resume = remember(item.key) { dev.pfeed.player.ResumePoints.get(item.key) ?: 0L }
     val at = if (page != null) page + 1L else momentMs ?: resume
     val total = if (page != null) item.pages.size.toLong() else (item.durationSec ?: 0) * 1000L
-    Column(Modifier.width(176.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Column(Modifier.width(176.dp).clip(RoundedCornerShape(Radius.M)).clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(Radius.M)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
             coil.compose.AsyncImage(
                 model = item.thumbnailUrl,
                 contentDescription = item.title,
@@ -1571,7 +1573,7 @@ private fun ContinueCard(item: MediaItem, momentMs: Long? = null, onClick: () ->
                     },
                     color = Color.White,
                     style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(Radius.XS)).padding(horizontal = 5.dp, vertical = 1.dp),
                 )
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.25f))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth((at.toFloat() / total).coerceIn(0.02f, 1f)).background(dev.pfeed.ui.theme.BrandGradient))
@@ -1632,7 +1634,7 @@ private fun ResultsPane(
             val (name, count) = person
             val on = dev.pfeed.domain.filter.Blocklist.normalize(name) in followedCreators
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(14.dp))
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(Radius.M))
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)).clickable { onOpenPerson(name) }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

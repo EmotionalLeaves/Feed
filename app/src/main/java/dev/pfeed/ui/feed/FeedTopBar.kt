@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import dev.pfeed.ui.openTag
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -291,7 +293,7 @@ internal fun TopBar(
                         .graphicsLayer { translationX = bar.value - 11.dp.toPx() }
                         .width(22.dp)
                         .height(3.dp)
-                        .background(Color.White, RoundedCornerShape(2.dp)),
+                        .background(Color.White, dev.pfeed.ui.theme.BarShape),
                 )
             }
         } else if (title != null) {
@@ -322,7 +324,7 @@ internal fun TopBar(
 internal fun ModeTab(label: String, selected: Boolean, modifier: Modifier = Modifier, badge: Int = 0, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val tint by androidx.compose.animation.animateColorAsState(if (selected) Color.White else Color.White.copy(alpha = 0.6f), label = "modeTint")
     Column(
-        modifier.clip(RoundedCornerShape(8.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 17.dp),
+        modifier.clip(RoundedCornerShape(Radius.S)).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 17.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

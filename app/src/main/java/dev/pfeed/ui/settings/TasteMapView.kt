@@ -1,5 +1,7 @@
 package dev.pfeed.ui.settings
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -64,7 +66,7 @@ fun TasteMapView(map: TasteEngine.TasteMap, onOpenTag: (String) -> Unit, modifie
     val labelStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
 
     Box(
-        modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(20.dp))
+        modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(Radius.L))
             .background(Brush.radialGradient(listOf(Color(0xFF1B1530), Color(0xFF07060C)))),
     ) {
         Canvas(

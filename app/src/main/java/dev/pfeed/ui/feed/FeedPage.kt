@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import dev.pfeed.ui.openTag
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -493,7 +495,7 @@ internal fun FeedPage(
             ) {
                 Icon(if (edge < 0) Icons.Filled.Brightness6 else Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
-                Box(Modifier.width(120.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
+                Box(Modifier.width(120.dp).height(4.dp).clip(dev.pfeed.ui.theme.BarShape).background(Color.White.copy(alpha = 0.25f))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(v).background(Color.White))
                 }
             }
@@ -743,7 +745,7 @@ internal fun Overlay(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         // Tap the name for everything by them, from every source.
-                        modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).clickable { onTag("@" + (item.creator ?: creator)) },
+                        modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(Radius.XS)).clickable { onTag("@" + (item.creator ?: creator)) },
                     )
                     Spacer(Modifier.width(10.dp))
                     FollowPill(following = followingCreator, onClick = onFollow)
@@ -837,7 +839,7 @@ internal fun RailButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .graphicsLayer { scaleX = squeeze; scaleY = squeeze }
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Radius.M))
             .combinedClickable(interactionSource = press, indication = null, onClick = onClick, onLongClick = onLongClick)
             .padding(2.dp),
     ) {

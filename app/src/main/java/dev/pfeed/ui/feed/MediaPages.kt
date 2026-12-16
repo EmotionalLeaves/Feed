@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
@@ -703,7 +705,7 @@ fun VideoPage(
         val upNextOn = vm.upNextCardOn
         if (next != null && ending != null && upNextOn && !detached && !handsFreeNow && !sideways && highlightLeft == null) androidx.compose.foundation.layout.Row(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 150.dp, start = 24.dp, end = 24.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.M))
                 .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.7f))
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -712,7 +714,7 @@ fun VideoPage(
                 model = next.thumbnailUrl,
                 contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.size(96.dp, 54.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+                modifier = Modifier.size(96.dp, 54.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.S)),
             )
             androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
             androidx.compose.foundation.layout.Column(Modifier.weight(1f, fill = false)) {
@@ -873,7 +875,7 @@ fun GalleryPage(
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         Row(
             Modifier.align(Alignment.TopEnd).padding(top = 100.dp, end = 14.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.M))
                 .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = if (strip) 0.7f else 0.45f))
                 .clickable { strip = !strip }
                 .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
@@ -912,9 +914,9 @@ fun GalleryPage(
                     val current = i == pager.currentPage
                     Box(
                         Modifier.width(54.dp).height(76.dp)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.XS))
                             .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f))
-                            .then(if (current) Modifier.border(2.dp, dev.pfeed.ui.theme.BrandGradient, androidx.compose.foundation.shape.RoundedCornerShape(6.dp)) else Modifier)
+                            .then(if (current) Modifier.border(2.dp, dev.pfeed.ui.theme.BrandGradient, androidx.compose.foundation.shape.RoundedCornerShape(Radius.XS)) else Modifier)
                             .clickable { scope.launch { pager.scrollToPage(i) }; strip = false },
                     ) {
                         AsyncImage(model = src, contentDescription = "Page ${i + 1}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -924,7 +926,7 @@ fun GalleryPage(
                             color = androidx.compose.ui.graphics.Color.White,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp)
-                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(Radius.XS))
                                 .padding(horizontal = 4.dp),
                         )
                     }

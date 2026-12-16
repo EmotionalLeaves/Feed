@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -197,8 +199,8 @@ fun SceneStrip(
             val playing = current != null && current >= at && current < (starts.getOrNull(i + 1) ?: Long.MAX_VALUE)
             androidx.compose.foundation.layout.Box(
                 androidx.compose.ui.Modifier.size(112.dp, 63.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                    .then(if (playing) androidx.compose.ui.Modifier.border(2.dp, androidx.compose.ui.graphics.Color.White, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)) else androidx.compose.ui.Modifier)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.S))
+                    .then(if (playing) androidx.compose.ui.Modifier.border(2.dp, androidx.compose.ui.graphics.Color.White, androidx.compose.foundation.shape.RoundedCornerShape(Radius.S)) else androidx.compose.ui.Modifier)
                     .clickable { onPick(at) },
             ) {
                 // A moment in: the cut itself is often a blend of both scenes.
@@ -208,7 +210,7 @@ fun SceneStrip(
                     color = androidx.compose.ui.graphics.Color.White,
                     style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
                     modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(4.dp)
-                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(Radius.XS))
                         .padding(horizontal = 4.dp, vertical = 1.dp),
                 )
             }

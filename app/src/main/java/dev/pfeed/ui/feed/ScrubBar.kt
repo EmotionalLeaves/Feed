@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -175,7 +177,7 @@ fun ScrubBar(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .offset(y = (-36).dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(Radius.S))
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
@@ -255,7 +257,7 @@ internal fun ScrubPreview(sheet: Triple<String, Int, Int>, timeline: dev.pfeed.d
         if (bmp != null) { image = bmp.asImageBitmap(); loaded = sheet.first }
     }
     val img = image ?: return
-    androidx.compose.foundation.Canvas(modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
+    androidx.compose.foundation.Canvas(modifier.clip(RoundedCornerShape(Radius.S)).background(Color.Black)) {
         val cw = img.width / timeline.cols; val ch = img.height / timeline.rows
         drawImage(
             img,

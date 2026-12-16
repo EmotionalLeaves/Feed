@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import dev.pfeed.ui.openTag
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -190,7 +192,7 @@ internal fun TagHeader(
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             // A big gradient tile with the hash in it, where a creator has their avatar.
             Box(
-                Modifier.size(84.dp).clip(RoundedCornerShape(22.dp)).background(dev.pfeed.ui.theme.BrandGradient),
+                Modifier.size(84.dp).clip(RoundedCornerShape(Radius.L)).background(dev.pfeed.ui.theme.BrandGradient),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("#", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.ExtraBold, color = Color.White)
@@ -396,7 +398,7 @@ internal fun PeopleRow(title: String, people: List<String>, onOpen: (String) -> 
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
         for (c in people) item(key = c) {
             Column(
-                Modifier.width(64.dp).clip(RoundedCornerShape(10.dp)).combinedClickable(onClick = { onOpen(c) }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onFollow(c.substringBefore('@')) }),
+                Modifier.width(64.dp).clip(RoundedCornerShape(Radius.S)).combinedClickable(onClick = { onOpen(c) }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onFollow(c.substringBefore('@')) }),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 dev.pfeed.ui.common.InitialAvatar(c.substringBefore('@'), 52.dp)

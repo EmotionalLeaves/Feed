@@ -1,5 +1,7 @@
 package dev.pfeed.ui.settings
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Autorenew
@@ -999,7 +1001,7 @@ private fun LibraryCard(counts: Triple<Int, Int, Int>, onOpen: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.L))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onOpen)
             .padding(vertical = 16.dp),
@@ -1069,7 +1071,7 @@ private fun UpdatesCard(updater: dev.pfeed.update.Updater) {
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(dev.pfeed.ui.theme.BrandGradient),
+                Modifier.size(40.dp).clip(RoundedCornerShape(Radius.M)).background(dev.pfeed.ui.theme.BrandGradient),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.width(14.dp))

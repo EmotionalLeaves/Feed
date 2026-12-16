@@ -1,5 +1,7 @@
 package dev.pfeed.update
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -91,12 +93,12 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
         val r = ready ?: return@AnimatedVisibility
         Row(
             Modifier.padding(horizontal = 12.dp).widthIn(max = 520.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .clip(RoundedCornerShape(Radius.L)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(dev.pfeed.ui.theme.BrandGradient),
+                Modifier.size(34.dp).clip(RoundedCornerShape(Radius.S)).background(dev.pfeed.ui.theme.BrandGradient),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp)) }
             Spacer(Modifier.width(12.dp))

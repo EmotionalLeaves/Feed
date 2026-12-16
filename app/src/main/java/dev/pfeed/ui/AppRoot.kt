@@ -442,7 +442,7 @@ private fun SlimNavBar(current: Tab?, immersive: Boolean, onSelect: (Tab) -> Uni
                     }
                     .width(14.dp)
                     .height(2.dp)
-                    .background(Accent, RoundedCornerShape(1.dp)),
+                    .background(Accent, dev.pfeed.ui.theme.BarShape),
             )
         }
     }

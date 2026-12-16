@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
@@ -241,7 +243,7 @@ fun ItemMenuSheet(
 
             // What you're acting on.
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))) { Thumbnail(item); dev.pfeed.ui.common.MediaMask() }
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(Radius.S))) { Thumbnail(item); dev.pfeed.ui.common.MediaMask() }
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(creator?.let { "@$it" } ?: source, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -524,7 +526,7 @@ private fun MenuGroup(title: String, visible: Boolean = true, content: @Composab
 @Composable
 private fun QuickAction(icon: ImageVector, label: String, lit: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     androidx.compose.foundation.layout.Column(
-        modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
+        modifier.clip(RoundedCornerShape(Radius.M)).clickable(onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -588,7 +590,7 @@ private fun CollectionPicker(item: MediaItem, vm: FeedViewModel, onBack: () -> U
             onValueChange = { newName = it.take(dev.pfeed.data.repo.LibraryRepository.MAX_COLLECTION_NAME) },
             placeholder = { Text(if (collections.isEmpty()) "Name your first collection" else "New collection (start with . to hide it)") },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(Radius.M),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                 capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,
                 imeAction = androidx.compose.ui.text.input.ImeAction.Done,

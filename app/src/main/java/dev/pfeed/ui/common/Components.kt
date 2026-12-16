@@ -1,5 +1,7 @@
 package dev.pfeed.ui.common
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -141,7 +143,7 @@ fun RowDivider(indent: Boolean = true) {
 @Composable
 fun IconTile(icon: ImageVector, tint: Color = Accent, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = 0.16f)),
+        modifier.size(34.dp).clip(RoundedCornerShape(Radius.S)).background(tint.copy(alpha = 0.16f)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
@@ -396,7 +398,7 @@ fun AppSnackbarHost(state: androidx.compose.material3.SnackbarHostState, modifie
                     color = dev.pfeed.ui.theme.Accent,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).clickable { data.performAction() }.padding(4.dp),
+                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.XS)).clickable { data.performAction() }.padding(4.dp),
                 )
             }
         }

@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import dev.pfeed.ui.openTag
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -181,7 +183,7 @@ internal fun ComingUpSheet(vm: FeedViewModel, onDismiss: () -> Unit) {
                             model = item.thumbnailUrl,
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.size(88.dp, 50.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.08f)),
+                            modifier = Modifier.size(88.dp, 50.dp).clip(RoundedCornerShape(Radius.S)).background(Color.White.copy(alpha = 0.08f)),
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -225,9 +227,9 @@ internal fun LoadingPost(modifier: Modifier = Modifier) {
     Box(modifier.background(Color(0xFF0C0C0F))) {
         Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 40.dp, end = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.width(84.dp).height(20.dp).clip(RoundedCornerShape(50)).background(shine))
-            Box(Modifier.width(150.dp).height(18.dp).clip(RoundedCornerShape(6.dp)).background(shine))
-            Box(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(shine))
-            Box(Modifier.fillMaxWidth(0.7f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(shine))
+            Box(Modifier.width(150.dp).height(18.dp).clip(RoundedCornerShape(Radius.XS)).background(shine))
+            Box(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(Radius.XS)).background(shine))
+            Box(Modifier.fillMaxWidth(0.7f).height(12.dp).clip(RoundedCornerShape(Radius.XS)).background(shine))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 repeat(3) { Box(Modifier.width(56.dp).height(26.dp).clip(RoundedCornerShape(50)).background(shine)) }
             }

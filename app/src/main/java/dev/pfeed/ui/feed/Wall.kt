@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import android.graphics.Color as AndroidColor
 import android.view.ViewGroup
 import androidx.annotation.OptIn
@@ -74,7 +76,7 @@ fun Wall(items: List<MediaItem>, vm: FeedViewModel, active: Boolean, onPick: (In
                         for (col in 0 until 2) {
                             val index = page * PER_PAGE + row * 2 + col
                             val item = items.getOrNull(index)
-                            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(Color(0xFF16161A))) {
+                            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(Radius.S)).background(Color(0xFF16161A))) {
                                 if (item != null) WallTile(item, vm, playing = active && page == pager.settledPage) { onPick(index) }
                             }
                         }

@@ -1,5 +1,7 @@
 package dev.pfeed.ui.settings
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -108,19 +110,19 @@ fun NetworkScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) {
                     val changed = host != s.proxyHost || port != (s.proxyPort.takeIf { it > 0 }?.toString().orEmpty()) || user != s.proxyUser || pass != s.proxyPassword
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(host, { host = it.trim() }, label = { Text("Address") }, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(host, { host = it.trim() }, label = { Text("Address") }, singleLine = true, shape = RoundedCornerShape(Radius.M), modifier = Modifier.weight(1f))
                             OutlinedTextField(
                                 port, { port = it.filter(Char::isDigit).take(5) }, label = { Text("Port") }, singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(Radius.M),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(0.45f),
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(user, { user = it }, label = { Text("Username (optional)") }, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(user, { user = it }, label = { Text("Username (optional)") }, singleLine = true, shape = RoundedCornerShape(Radius.M), modifier = Modifier.weight(1f))
                             OutlinedTextField(
                                 pass, { pass = it }, label = { Text("Password") }, singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(Radius.M),
                                 visualTransformation = PasswordVisualTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                                 modifier = Modifier.weight(1f),

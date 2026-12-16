@@ -136,12 +136,28 @@ private val Type = Typography(
 /** Small caps-style label above a group of settings. */
 val SectionLabel = TextStyle(fontFamily = Jakarta, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
 
+/**
+ * The app's corner radii. Every rounded corner uses one of these, so cards, chips and sheets
+ * share one family of curves (they match the Material shapes below).
+ */
+object Radius {
+    val Hair = 3.dp
+    val XS = 6.dp
+    val S = 10.dp
+    val M = 14.dp
+    val L = 20.dp
+    val XL = 28.dp
+}
+
+/** Thin bars and indicators (progress, tab underline): fully round ends. */
+val BarShape = RoundedCornerShape(50)
+
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(Radius.XS),
+    small = RoundedCornerShape(Radius.S),
+    medium = RoundedCornerShape(Radius.M),
+    large = RoundedCornerShape(Radius.L),
+    extraLarge = RoundedCornerShape(Radius.XL),
 )
 
 @Composable

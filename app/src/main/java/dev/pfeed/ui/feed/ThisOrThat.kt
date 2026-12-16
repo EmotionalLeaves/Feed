@@ -1,5 +1,7 @@
 package dev.pfeed.ui.feed
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -75,7 +77,7 @@ fun ThisOrThat(vm: FeedViewModel, onDone: (choices: Int) -> Unit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(total) { i ->
                     Box(
-                        Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp))
+                        Modifier.weight(1f).height(4.dp).clip(dev.pfeed.ui.theme.BarShape)
                             .background(if (i < round) dev.pfeed.ui.theme.BrandGradient else androidx.compose.ui.graphics.SolidColor(Color.White.copy(alpha = 0.15f))),
                     )
                 }
@@ -112,7 +114,7 @@ fun ThisOrThat(vm: FeedViewModel, onDone: (choices: Int) -> Unit) {
                     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf(a to b, b to a).forEach { (pick, other) ->
                             Box(
-                                Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.06f))
+                                Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(Radius.L)).background(Color.White.copy(alpha = 0.06f))
                                     .clickable { vm.preferred(pick, listOf(other)); picks += pick to other; chosen++; round++ },
                             ) {
                                 Thumbnail(pick, Modifier.fillMaxSize())

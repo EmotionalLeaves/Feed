@@ -1,5 +1,7 @@
 package dev.pfeed.ui.settings
 
+import dev.pfeed.ui.theme.Radius
+
 import androidx.compose.material.icons.filled.ThumbDown
 import dev.pfeed.ui.openTag
 import androidx.compose.material.icons.filled.Add
@@ -400,11 +402,11 @@ private fun InterestRow(feature: String, score: Double, positive: Boolean, onFor
             }
             Spacer(Modifier.height(6.dp))
             Box(
-                Modifier.fillMaxWidth(0.85f).height(4.dp).clip(RoundedCornerShape(2.dp))
+                Modifier.fillMaxWidth(0.85f).height(4.dp).clip(dev.pfeed.ui.theme.BarShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             ) {
                 Box(
-                    Modifier.fillMaxHeight().fillMaxWidth(strength).clip(RoundedCornerShape(2.dp))
+                    Modifier.fillMaxHeight().fillMaxWidth(strength).clip(dev.pfeed.ui.theme.BarShape)
                         .then(if (positive) Modifier.background(dev.pfeed.ui.theme.BrandGradient) else Modifier.background(Bad)),
                 )
             }
@@ -436,12 +438,12 @@ private fun InterestGroupRow(g: dev.pfeed.domain.reco.TasteEngine.View, onOpen: 
             } else {
                 androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     androidx.compose.foundation.layout.Box(
-                        Modifier.weight(1f).height(6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
+                        Modifier.weight(1f).height(6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.Hair))
                             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
                     ) {
                         androidx.compose.foundation.layout.Box(
                             Modifier.fillMaxWidth(g.share.toFloat().coerceIn(0.02f, 1f)).height(6.dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.Hair))
                                 .background(dev.pfeed.ui.theme.BrandGradient),
                         )
                     }
@@ -529,7 +531,7 @@ private fun TasteOverTime(h: SettingsViewModel.TasteHistory) {
             verticalAlignment = Alignment.Bottom,
         ) {
             h.days.forEach { (_, shares) ->
-                Column(Modifier.weight(1f).fillMaxHeight().clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp))) {
+                Column(Modifier.weight(1f).fillMaxHeight().clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.Hair))) {
                     val total = shares.sumOf { it.second.toDouble() }.toFloat().coerceAtLeast(1e-6f)
                     shares.sortedBy { ids.indexOf(it.first) }.forEach { (id, share) ->
                         Box(Modifier.fillMaxWidth().weight((share / total).coerceAtLeast(0.001f)).background(color(id)))
