@@ -531,7 +531,7 @@ sealed class TubeSite(val host: String, val label: String) {
         override fun stream(pageHtml: String): TubeStream? {
             val sources = (initials(pageHtml)?.get("xplayerSettings") as? JsonObject)?.get("sources") as? JsonObject
             if (sources != null) {
-                (sources["hls"] as? JsonObject)?.values?.mapNotNull { (it as? JsonObject)?.get("url")?.jsonPrimitive?.contentOrNull?.let { u -> if (u.startsWith("http")) u else decipher(u) ?: decipherBase64(u) } }
+                (sources["hls"] as? JsonObject)?.values?.mapNotNull { (it as? JsonObject)?.get("url")?.jsonPrimitive?.contentOrNull?.let { u -> if (u.startsWith("http")) u else decipher(u) } }
                     ?.firstOrNull { it.startsWith("http") }?.let { return TubeStream(it, MediaTypes.HLS_MIME) }
                 (sources["standard"] as? JsonObject)?.get("mp4")?.let { it as? JsonArray }?.let { bestOf(it, host) }?.let { return it }
                 // Since 2025 the URLs come enciphered: standard.h264[] = {url: hex, quality: "auto"|"720p"…}.
@@ -571,7 +571,7 @@ sealed class TubeSite(val host: String, val label: String) {
         internal fun fromEnciphered(list: JsonArray): TubeStream? {
             val entries = list.mapNotNull { it as? JsonObject }.mapNotNull { o ->
                 val raw = o["url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                val url = if (raw.startsWith("http")) raw else decipher(raw) ?: decipherBase64(raw) ?: return@mapNotNull null
+                val url = if (raw.startsWith("http")) raw else decipher(raw) ?: return@mapNotNull null
                 if (!url.startsWith("http")) return@mapNotNull null
                 (o["quality"]?.jsonPrimitive?.contentOrNull ?: "") to url
             }
@@ -589,24 +589,6 @@ sealed class TubeSite(val host: String, val label: String) {
         internal fun decipher(hex: String): String? {
             if (hex.length < 12 || hex.length % 2 != 0 || !hex.all { it in '0'..'9' || it in 'a'..'f' }) return null
             return decipherBytes(ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() })
-        }
-
-        /**
-         * December 2026: the same cipher, but the bytes come base64url-encoded instead of as hex
-         * (seen live: a-z A-Z 0-9 - _ , ~230 characters per URL). Accepted only if it decodes to a link.
-         */
-        internal fun decipherBase64(text: String): String? {
-            if (text.length < 16 || !text.all { it.isLetterOrDigit() || it == '-' || it == '_' }) return null
-            val bytes = runCatching { java.util.Base64.getUrlDecoder().decode(text.trimEnd('=')) }.getOrNull() ?: return null
-            return decipherBytes(bytes)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
-        }
-
-        /** The inverse of [decipher], for tests: [url] enciphered with generator [algo] and [seed], as hex. */
-        internal fun encipherForTest(url: String, algo: Int, seed: Int): String {
-            val gen = ByteGenerator(algo, seed)
-            val head = listOf(algo, seed and 0xff, (seed ushr 8) and 0xff, (seed ushr 16) and 0xff, (seed ushr 24) and 0xff)
-            val body = url.map { (it.code xor gen.next()) and 0xff }
-            return (head + body).joinToString("") { "%02x".format(it) }
         }
 
         private fun decipherBytes(bytes: ByteArray): String? {

@@ -20,16 +20,3 @@ class RegexScanTest {
     }
 }
 
-class XhamsterBase64Test {
-    @Test fun `base64url cipher text decodes like the hex form`() {
-        // Build a cipher text the way the hex form is built (generator 1, a seed, XOR), then base64url it.
-        val url = "https://video.example.test/a/b/c.m3u8"
-        val hex = dev.pfeed.source.tube.TubeSite.Xhamster.encipherForTest(url, algo = 1, seed = 123456789)
-        val bytes = ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
-        val b64 = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
-        assertEquals(url, dev.pfeed.source.tube.TubeSite.Xhamster.decipher(hex))
-        assertEquals(url, dev.pfeed.source.tube.TubeSite.Xhamster.decipherBase64(b64))
-        // Anything that doesn't decode to a link is refused.
-        org.junit.Assert.assertNull(dev.pfeed.source.tube.TubeSite.Xhamster.decipherBase64("not-a-cipher_text-at-all"))
-    }
-}

@@ -13,14 +13,18 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 - Diagnostics: the log and dialog compile and unit tests pass, but nothing on a device checks the path end to end.
 - No crash reports or feedback from the phone since 7.0.
 
-## Now (cycle 3 → 7.3)
+## Now (cycle 4 → 7.4)
+
+To be set by cycle 4's audit.
+
+## Cycle 3 outcome (7.3)
 
 Audit of 7.2: CI green on `main`; v7.2 has `PrivateFeed-7.2.apk`, versionCode 889 (> 885), same signer. Release run: monkey 0 ANRs, process death restored the same post. Live check: Analdin answered on one run and 404'd on another; xHamster's small page turned out to be **Virginia's age-verification wall** (GitHub's runners are in Virginia), not a broken parser; on a run where it listed, its videos played only in the site's embed, not directly. HQPorner 403 on every run. Search peaked at 500–555 MB PSS on the emulator.
 
 1. **Regex scanning copied the whole page per match.** On Android, Kotlin's `findAll` makes a new matcher for each match, and each one copies the page into native memory (the ANR stack showed it). Replaced in every parser with a one-pass `scan`. *Done when:* parser tests pass and two emulator runs show search under 450 MB PSS with tube search faster than before. *First run:* 438 MB (native 171 MB, was 207–272); searches 8.3 / 8.3 / 15.2 s (were 11.6–22.9 s); For You first batch 5.7 s (was 9.2–10.1 s). *Second run:* 399 MB (native 111 MB); searches 10.1 / 6.9 / 15.9 s; first batch 4.8 s. ✅
-2. **xHamster videos play only in the embed.** The health report now lists what xHamster's player offers (source kinds, qualities, cipher generator), without links. *Done when:* the report shows the format and the stream is read directly again, or the format is recorded here if it can't be. *So far:* `standard.h264` holds auto / 2160p / 1080p / 720p entries whose `url` is neither a link nor the lowercase-hex cipher the app knows; `hls.h264` is an object. A richer hint (length, first characters, character classes) is in the next run.
-3. **Age-verification walls named honestly.** The health report says when a site shows a state age-verification wall instead of calling it broken. The app doesn't try to get around such walls. *Done when:* a run served the wall reports it that way.
-4. **Live cams search** timed out once (11–14 s). *Done when:* two runs without it, or its search gets a shorter internal deadline that returns rooms already fetched.
+2. **xHamster videos play only in the embed.** The health report now lists what xHamster's player offers (source kinds, qualities, the shape of each value), without links. *Outcome:* since December 2026 the stream values are ~270 characters of base64url whose first byte (173) is none of the old cipher's generators. A test decode as the old cipher came out as noise. It's a new scheme the site's own player decodes, and the app won't reverse-engineer a site's deliberate protection. xHamster videos keep playing in the site's embedded player (sound, seeking and full screen work there; the app's own player features like smart volume, loops and clips don't). Closed as recorded.
+3. **Age-verification walls named honestly.** The health report says when a site shows a state age-verification wall instead of calling it broken. The app doesn't try to get around such walls. *Done when:* a run served the wall reports it that way. ✅ (run e129cd1: "asks for age verification in Texas (a state law)")
+4. **Live cams search** timed out once (11–14 s). The three cam sites are now fetched in parallel. *Done when:* two runs without it. ✅ (runs 5930bb5 and e129cd1: no Live cams timeout; health check 1.2 s, was 2.7 s)
 
 ## Cycle 2 outcome (7.2)
 
@@ -54,6 +58,9 @@ Audit of 7.1: CI green on `main`; v7.1 has `PrivateFeed-7.1.apk`, versionCode 88
 
 | Date | Version | Item |
 |---|---|---|
+| 2026-12-16 | 7.3 | Parsers scan each page once (Kotlin's findAll copied the whole page per match on Android): search ~380–440 MB on the emulator (was 500–555), searches and the first batch faster. |
+| 2026-12-16 | 7.3 | Live cam sites fetched in parallel (health check 1.2 s, was 2.7 s). |
+| 2026-12-16 | 7.3 | Health report names state age-verification walls, and shows what xHamster's player offers when a video won't play directly. |
 | 2026-12-16 | 7.2 | Web pages are parsed off the main thread everywhere a screen asks a source directly (fixes a freeze/ANR caught by the monkey test). |
 | 2026-12-16 | 7.2 | Process-death restore checked on the emulator each run (CI summary: same post). |
 | 2026-12-16 | 7.2 | Photo-set search returns what opened in time when BabeSource is slow, instead of nothing. |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.3 — 2026-12-16
+
+Lighter and quicker
+
+- **Pages are read in one pass.** The way the app searched each web page for videos copied the whole page once for every video it found. Now it reads each page once, so search uses about a quarter less memory, finishes sooner, and the first fresh posts arrive in about 5 seconds instead of 10 on the test phone.
+- **Live cams load faster:** the three cam sites are asked at the same time instead of one after another.
+- **Sources → Check sources is more honest:** a site that shows a state age-verification page now says so instead of looking broken.
+
 ## 7.2 — 2026-12-16
 
 Smoother while things load
