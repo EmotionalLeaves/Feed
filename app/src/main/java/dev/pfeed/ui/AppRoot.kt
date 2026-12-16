@@ -417,6 +417,9 @@ private fun SlimNavBar(current: Tab?, immersive: Boolean, onSelect: (Tab) -> Uni
                         color = tint,
                         modifier = Modifier.graphicsLayer { alpha = labelAlpha },
                         fontSize = (10.5f * minOf(fontScale, 1.3f) / fontScale).sp,
+                        // Its own line height, capped the same way: the inherited one grows with the
+                        // system text size and pushed the label below the bar at 200%.
+                        lineHeight = (12.5f * minOf(fontScale, 1.3f) / fontScale).sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                     )
