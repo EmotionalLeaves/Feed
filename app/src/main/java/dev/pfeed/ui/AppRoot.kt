@@ -409,11 +409,14 @@ private fun SlimNavBar(current: Tab?, immersive: Boolean, onSelect: (Tab) -> Uni
                     androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
                     // Over the feed only the current tab is named: fewer words on top of the video.
                     val labelAlpha by androidx.compose.animation.core.animateFloatAsState(if (selected || !immersive) 1f else 0f, label = "tabLabel")
+                    // The bar has a fixed height, so its labels grow with the system text size only up
+                    // to 1.3×; past that they'd be cut off. TalkBack still reads every tab's name.
+                    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
                     Text(
                         tab.label,
                         color = tint,
                         modifier = Modifier.graphicsLayer { alpha = labelAlpha },
-                        fontSize = 10.5.sp,
+                        fontSize = (10.5f * minOf(fontScale, 1.3f) / fontScale).sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                     )

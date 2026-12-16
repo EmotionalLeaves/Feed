@@ -212,7 +212,8 @@ internal fun GestureTips(page: Int, modifier: Modifier = Modifier) {
                     Icon(icon, contentDescription = null, tint = Accent, modifier = Modifier.size(16.dp))
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                // Takes what's left, so the counter keeps its room at large text sizes.
+                Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 3, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(8.dp))
                 Text("${i + 1}/${tips.size}", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
             }

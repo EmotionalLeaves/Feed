@@ -1724,9 +1724,11 @@ private fun ResultsPane(
             }
         }
         if (visible.isNotEmpty()) {
-            Row(
+            // Wraps at large text sizes: the buttons go to their own line instead of being cut off.
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            FlowRow(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     // The bar above shows the search still going; this stays one short line beside the buttons.

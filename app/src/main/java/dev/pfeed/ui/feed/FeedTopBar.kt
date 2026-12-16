@@ -181,7 +181,7 @@ internal fun TopBar(
     /** Main feed: open the Wall (four clips at once). */
     onWall: (() -> Unit)? = null,
 ) {
-    Box(Modifier.fillMaxWidth().statusBarsPadding().height(52.dp)) {
+    Box(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 52.dp)) {
         if (onBack != null) {
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)

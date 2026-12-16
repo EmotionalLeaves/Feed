@@ -1012,7 +1012,15 @@ private fun LibraryCard(counts: Triple<Int, Int, Int>, onOpen: () -> Unit) {
                     style = MaterialTheme.typography.titleLarge.copy(brush = dev.pfeed.ui.theme.BrandGradient),
                     fontWeight = FontWeight.ExtraBold,
                 )
-                Text(label, style = MaterialTheme.typography.labelMedium, color = TextLow)
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontSize = dev.pfeed.ui.common.cappedFontSize(MaterialTheme.typography.labelMedium.fontSize),
+                    color = TextLow,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
             }
         }
     }

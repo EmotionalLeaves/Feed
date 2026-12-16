@@ -677,11 +677,18 @@ private fun Grid(items: List<MediaItem>, icon: ImageVector, title: String, hint:
     } else Column {
         header?.invoke()
         // How many, and the quickest way in: play the whole list as a feed.
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Wraps instead of squeezing: at large text sizes the buttons move to a line of their own
+        // rather than breaking "posts" into letters.
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 "${items.size} ${if (items.size == 1) "post" else "posts"}",
                 style = MaterialTheme.typography.labelLarge,
                 color = Color.White.copy(alpha = 0.6f),
+                maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
             if (onMoreLike != null && items.size >= 3) androidx.compose.material3.IconButton(onClick = onMoreLike) {
@@ -724,6 +731,8 @@ private fun LibraryTabs(selected: Int, onSelect: (Int) -> Unit) {
                         Text(
                             label,
                             style = MaterialTheme.typography.titleSmall,
+                            // Four tabs share the width: past 1.3× text size they'd run into each other.
+                            fontSize = dev.pfeed.ui.common.cappedFontSize(MaterialTheme.typography.titleSmall.fontSize),
                             fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                             color = tint,
                             maxLines = 1,

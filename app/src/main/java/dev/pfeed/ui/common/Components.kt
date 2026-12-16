@@ -486,3 +486,14 @@ fun WhatsNewDialog(onDismiss: () -> Unit) {
 object WhatsNew {
     var showing by androidx.compose.runtime.mutableStateOf(false)
 }
+
+/**
+ * [base] grown with the system text size only up to [cap]× (1.3× by default). For short labels in
+ * fixed-width slots (tabs, count labels), where full growth would run words together or cut them.
+ * Body text and anything that can wrap should scale fully instead.
+ */
+@Composable
+fun cappedFontSize(base: androidx.compose.ui.unit.TextUnit, cap: Float = 1.3f): androidx.compose.ui.unit.TextUnit {
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    return if (scale <= cap || !base.isSp) base else (base.value * cap / scale).sp
+}
