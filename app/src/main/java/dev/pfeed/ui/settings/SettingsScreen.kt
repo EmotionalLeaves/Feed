@@ -129,6 +129,7 @@ private sealed interface PendingDialog {
     data object PickHistory : PendingDialog
     data object PickCache : PendingDialog
     data object Gestures : PendingDialog
+    data object Diagnostics : PendingDialog
     data object EraseAll : PendingDialog
     data class ExportPassword(val uri: Uri) : PendingDialog
     data class AutoBackupPassword(val folder: Uri) : PendingDialog
@@ -641,19 +642,18 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                 SettingRow("Every version on GitHub", subtitle = "Release notes and APKs", icon = Icons.Filled.History, iconTint = TextLow, chevron = true, onClick = { runCatching { uri.openUri(dev.pfeed.update.Updater.RELEASES_PAGE) } })
             }
 
-            var crash by remember { mutableStateOf(dev.pfeed.CrashLog.read(context)) }
-            Section("Help", modifier = Modifier.anchor("Help"), footer = if (crash != null) "The app closed unexpectedly last time. The report has the app and Android versions and where it failed, nothing you were viewing." else null) {
+            val crashed = remember { dev.pfeed.CrashLog.read(context) != null }
+            Section("Help", modifier = Modifier.anchor("Help"), footer = if (crashed) "The app closed unexpectedly at some point. Diagnostics has the report; nothing you were viewing is in it." else null) {
                 SettingRow("Gestures", subtitle = "Everything you can do on a post", icon = Icons.Filled.TouchApp, iconTint = TextLow, chevron = true, onClick = { dialog = PendingDialog.Gestures })
-                if (crash != null) {
-                    RowDivider()
-                    SettingRow(
-                        "Copy crash report",
-                        icon = Icons.Filled.BugReport,
-                        iconTint = dev.pfeed.ui.theme.Bad,
-                        onClick = { dev.pfeed.ui.common.copySensitive(clipContext, "Crash report", crash!!) },
-                        trailing = { TextButton(onClick = { dev.pfeed.CrashLog.clear(context); crash = null }) { Text("Clear") } },
-                    )
-                }
+                RowDivider()
+                SettingRow(
+                    "Diagnostics",
+                    subtitle = "Crash and problem log to copy into a report",
+                    icon = Icons.Filled.BugReport,
+                    iconTint = if (crashed) dev.pfeed.ui.theme.Bad else TextLow,
+                    chevron = true,
+                    onClick = { dialog = PendingDialog.Diagnostics },
+                )
             }
 
             Section {
@@ -756,6 +756,7 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
         is PendingDialog.ImportPassword -> PasswordDialog("Decrypt import", confirmTwice = false, onDismiss = { dialog = null }) {
             vm.importSettings(d.uri, it); dialog = null
         }
+        PendingDialog.Diagnostics -> DiagnosticsDialog(onDismiss = { dialog = null })
         PendingDialog.Gestures -> AlertDialog(
             onDismissRequest = { dialog = null },
             properties = SecureDialog,

@@ -321,6 +321,18 @@ fun FeedScreen(nav: NavController, locked: Boolean, vm: FeedViewModel = hiltView
             }
         }
     }
+    // The app crashed last time: offer the report once, quietly, a tap from the clipboard.
+    if (vm.isMainFeed) {
+        val ctx = LocalContext.current
+        LaunchedEffect(Unit) {
+            if (dev.pfeed.CrashLog.takeCrashOffer(ctx)) {
+                kotlinx.coroutines.delay(1_800)
+                vm.offer("Feed closed unexpectedly last time", "Copy report") {
+                    dev.pfeed.ui.common.copySensitive(ctx, "Feed diagnostics", dev.pfeed.CrashLog.report(ctx))
+                }
+            }
+        }
+    }
     // Back after leaving a long video partway: offer to carry on from there.
     if (vm.isMainFeed) LaunchedEffect(Unit) {
         val (item, at, route) = vm.carryOn() ?: return@LaunchedEffect

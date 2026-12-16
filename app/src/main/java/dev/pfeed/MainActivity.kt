@@ -28,20 +28,8 @@ import javax.inject.Inject
 class MainActivity : FragmentActivity() {
 
     @Inject lateinit var lockManager: AppLockManager
-    @Inject lateinit var mediaHealth: dev.pfeed.data.repo.MediaHealth
     @Inject lateinit var playerPool: PlayerPool
-    /** For the on-device health test: the same check Settings → Sources runs. */
-    @Inject lateinit var sourceChecker: dev.pfeed.source.SourceChecker
-    @Inject lateinit var sourceRegistry: dev.pfeed.source.SourceRegistry
-    @Inject lateinit var tubeAdapter: dev.pfeed.source.tube.TubeAdapter
-    @Inject lateinit var httpJson: dev.pfeed.source.net.HttpJson
-    @Inject lateinit var searchRepository: dev.pfeed.data.repo.SearchRepository
-    @Inject lateinit var library: dev.pfeed.data.repo.LibraryRepository
-    @Inject lateinit var feedSessions: dev.pfeed.data.repo.FeedSessionFactory
     @Inject lateinit var settingsRepository: dev.pfeed.data.settings.SettingsRepository
-    @Inject lateinit var offlineStore: dev.pfeed.data.repo.OfflineStore
-    @Inject lateinit var settingsExporter: dev.pfeed.data.repo.SettingsExporter
-    @Inject lateinit var clipMaker: dev.pfeed.player.ClipMaker
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -88,7 +76,6 @@ class MainActivity : FragmentActivity() {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return
         if (lockManager.locked.value) return
         val playing = playerPool.anyPlaying() ?: return
-        val pipOn = kotlinx.coroutines.runBlocking { settingsRepository.get().pictureInPicture }
         if (!pipOn) return
         val ratio = playing.let { (w, h) ->
             if (w <= 0 || h <= 0) android.util.Rational(9, 16)
@@ -140,11 +127,13 @@ class MainActivity : FragmentActivity() {
     private val flip by lazy { dev.pfeed.security.FlipToHide(this) { runOnUiThread { panic() } } }
 
     @Volatile private var panicTo = "home"
+    /** Mirrors the picture-in-picture setting, so leaving the app never waits on a disk read. */
+    @Volatile private var pipOn = false
 
     /** "Hide from recent apps": the app's task stays out of the recents list (follows the setting). */
     private fun watchHideFromRecents() {
         lifecycleScope.launch {
-            settingsRepository.flow.map { panicTo = it.panicTo; it.hideFromRecents }.distinctUntilChanged().collect { hide ->
+            settingsRepository.flow.map { panicTo = it.panicTo; pipOn = it.pictureInPicture; it.hideFromRecents }.distinctUntilChanged().collect { hide ->
                 runCatching {
                     (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).appTasks.forEach { it.setExcludeFromRecents(hide) }
                 }

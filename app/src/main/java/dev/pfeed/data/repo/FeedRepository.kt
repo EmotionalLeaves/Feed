@@ -443,8 +443,10 @@ class FeedSession(
     } catch (e: CancellationException) {
         throw e
     } catch (e: SourceException) {
+        dev.pfeed.CrashLog.note("source", "${a.id}: ${e.message}")
         Result.failure(e)
     } catch (e: Exception) {
+        dev.pfeed.CrashLog.note("source", "${a.id}: ${e.javaClass.simpleName}: ${e.message}")
         Result.failure(Exception("couldn't load (${e.javaClass.simpleName}: ${e.message})", e))
     }
 

@@ -2,14 +2,15 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
+    branches: [main, rebuild]
   pull_request:
   workflow_dispatch:
 
+# On main every push is a release candidate, so runs queue instead of cancelling each other
+# (a cancelled run used to mean a version that never got published). Elsewhere, newest wins.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
@@ -70,17 +71,14 @@ jobs:
           fi
 
       - name: Unit tests
-        # --refresh-dependencies: ignore any cached "not found" so a plugin like KSP is re-fetched.
-        run: ./gradlew --no-daemon --refresh-dependencies testDebugUnitTest
+        run: ./gradlew --no-daemon testDebugUnitTest
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
-
-      - name: Build release APK (R8 + lintVital)
-        run: ./gradlew --no-daemon assembleRelease
-
-      - name: Build optimized sideload APK (R8, installs over the debug APK)
-        run: ./gradlew --no-daemon assembleSideload
+      - name: Build the APK you install (R8-optimized, lintVital)
+        # The release build type under the sideload id and key: what the phone runs. If signing
+        # secrets are ever added, the properly signed dev.pfeed release is built as well.
+        run: |
+          ./gradlew --no-daemon assembleSideload
+          if [ "$SIGNED" = "true" ]; then ./gradlew --no-daemon assembleRelease; fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v5
@@ -89,17 +87,6 @@ jobs:
           path: ${{ env.SIGNED == 'true' && 'app/build/outputs/apk/release/*.apk' || 'app/build/outputs/apk/sideload/*.apk' }}
           if-no-files-found: error
           retention-days: 14
-
-      - name: Upload debug APK (for comparison)
-        uses: actions/upload-artifact@v5
-        with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/*.apk
-          retention-days: 7
-
-      - name: Lint
-        if: always()
-        run: ./gradlew --no-daemon lintDebug
 
       - name: Upload reports
         if: always()
@@ -141,7 +128,7 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Build test APKs
-        run: ./gradlew --no-daemon --refresh-dependencies assembleDebug assembleDebugAndroidTest
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
 
       - name: Run smoke test on emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -202,4 +189,11 @@ jobs:
           cp "$APK" "PrivateFeed-$VER.apk"
           # This version's part of the changelog, as the release notes.
           awk -v v="## $VER" 'index($0, v) == 1 { on = 1; next } on && /^## / { exit } on { print }' CHANGELOG.md > notes.md
+          # No changelog entry for this version: list the commits since the last release instead.
+          if [ ! -s notes.md ]; then
+            PREV=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+            git fetch --quiet --tags --depth=200 origin || true
+            if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" > /dev/null; then RANGE="$PREV..HEAD"; else RANGE="-20"; fi
+            git log $RANGE --no-merges --format='- %s' | grep -v '\[skip ci\]' > notes.md || true
+          fi
           gh release create "v$VER" "PrivateFeed-$VER.apk" --title "$VER" --notes-file notes.md --target "$GITHUB_SHA" --latest

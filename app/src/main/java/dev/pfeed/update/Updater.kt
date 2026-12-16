@@ -123,6 +123,7 @@ class Updater @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            dev.pfeed.CrashLog.note("update", "check: ${e.javaClass.simpleName}: ${e.message}")
             _state.value = State.Failed("Couldn't reach GitHub")
             return
         }
@@ -198,6 +199,7 @@ class Updater @Inject constructor(
             throw e
         } catch (e: Exception) {
             part.delete()
+            dev.pfeed.CrashLog.note("update", "download: ${e.javaClass.simpleName}: ${e.message}")
             _state.value = State.Failed(e.message?.take(80) ?: "Download failed", r)
         }
     }
@@ -268,6 +270,7 @@ class Updater @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                dev.pfeed.CrashLog.note("update", "install: ${e.javaClass.simpleName}: ${e.message}")
                 _state.value = State.Failed(e.message?.take(80) ?: "Couldn't install", s.release)
             }
         }

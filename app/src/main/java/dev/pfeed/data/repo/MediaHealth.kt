@@ -47,6 +47,7 @@ class MediaHealth @Inject constructor() {
     fun failed(item: MediaItem, reason: String = ""): Boolean {
         val o = Spread.origin(item)
         note("failed $o ${item.type}: $reason")
+        dev.pfeed.CrashLog.note("play", "$o ${item.type}: $reason")
         val s = states.getOrPut(o) { State() }
         synchronized(s) {
             if (s.breaks == 0) s.firstBreakAt = now()

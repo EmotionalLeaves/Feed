@@ -50,6 +50,9 @@ class SmokeTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
+    private val hooks: dev.pfeed.di.TestHooks
+        get() = dagger.hilt.android.EntryPointAccessors.fromApplication(rule.activity.applicationContext, dev.pfeed.di.TestHooks::class.java)
+
     private val pin = listOf("1", "2", "3", "4")
 
     @get:Rule
@@ -151,13 +154,13 @@ class SmokeTest {
      */
     @Test
     fun feedShowsRealPostsAndKeepsScrolling() {
-        val shown = rule.activity.mediaHealth.shownCount
+        val shown = hooks.mediaHealth.shownCount
         val t0 = System.currentTimeMillis()
         try {
             poll(90_000, "a first post to display") { shown.get() >= 1 }
             android.util.Log.i("PFHEALTH", "feed: first post on screen ${System.currentTimeMillis() - t0} ms after launch (cold, no saved posts)")
         } catch (e: AssertionError) {
-            throw AssertionError("No post displayed in 90 s. What happened: ${rule.activity.mediaHealth.recentEvents()}")
+            throw AssertionError("No post displayed in 90 s. What happened: ${hooks.mediaHealth.recentEvents()}")
         }
         var swipes = 0
         try {
@@ -169,7 +172,7 @@ class SmokeTest {
                 shown.get() >= 3
             }
         } catch (e: AssertionError) {
-            throw AssertionError("Only ${shown.get()} posts displayed after $swipes swipes. What happened: ${rule.activity.mediaHealth.recentEvents()}")
+            throw AssertionError("Only ${shown.get()} posts displayed after $swipes swipes. What happened: ${hooks.mediaHealth.recentEvents()}")
         }
         // Keep scrolling a while and log what showed and what failed: the mix of sites and the
         // failure rate are what using the app feels like.
@@ -184,7 +187,7 @@ class SmokeTest {
         // After a collection: what's still held, against what was only waiting to be freed.
         Runtime.getRuntime().gc(); Thread.sleep(500); Runtime.getRuntime().gc()
         android.util.Log.i("PFHEALTH", "feed: memory after collecting: ${mem()}")
-        val events = rule.activity.mediaHealth.recentEvents()
+        val events = hooks.mediaHealth.recentEvents()
         events.forEach { android.util.Log.i("PFHEALTH", "  feed $it") }
         android.util.Log.i("PFHEALTH", "feed: ${shown.get()} shown after ${swipes + 45} swipes, " +
             "${events.count { it.startsWith("failed") }} of the last ${events.size} events failed, " +
@@ -207,12 +210,12 @@ class SmokeTest {
         if (!exists("Play all")) return
         tap("Play all")
         // Results must really display in the viewer.
-        val shown = rule.activity.mediaHealth.shownCount
+        val shown = hooks.mediaHealth.shownCount
         val before = shown.get()
         try {
             poll(90_000, "a search result to display") { shown.get() > before }
         } catch (e: AssertionError) {
-            throw AssertionError("No search result displayed in 90 s. What happened: ${rule.activity.mediaHealth.recentEvents()}")
+            throw AssertionError("No search result displayed in 90 s. What happened: ${hooks.mediaHealth.recentEvents()}")
         }
         assertTrue("viewer still alive after playing search results", !rule.activity.isFinishing && !rule.activity.isDestroyed)
     }
@@ -299,8 +302,8 @@ class SmokeTest {
      */
     @Test
     fun sourcesAnswerFromThisNetwork() {
-        val checker = rule.activity.sourceChecker
-        val adapters = runBlocking { rule.activity.sourceRegistry.enabledAdapters() }
+        val checker = hooks.sourceChecker
+        val adapters = runBlocking { hooks.sourceRegistry.enabledAdapters() }
         val gate = kotlinx.coroutines.sync.Semaphore(4)
         val results = runBlocking {
             kotlinx.coroutines.coroutineScope {
@@ -322,12 +325,12 @@ class SmokeTest {
         // Reddit, raw: one feed request through the app's client, and whether the source is resting.
         runBlocking {
             val t0 = System.currentTimeMillis()
-            val line = runCatching { rule.activity.httpJson.getRaw("reddit", "https://www.reddit.com/r/gonewild/new/.rss?limit=100").split("<entry>").size - 1 }
+            val line = runCatching { hooks.httpJson.getRaw("reddit", "https://www.reddit.com/r/gonewild/new/.rss?limit=100").split("<entry>").size - 1 }
                 .fold({ "$it posts" }, { "error: ${it.message}" })
-            val resting = (rule.activity.sourceRegistry.byId("reddit") as? dev.pfeed.source.net.CachingAdapter)?.restingGroups()
+            val resting = (hooks.sourceRegistry.byId("reddit") as? dev.pfeed.source.net.CachingAdapter)?.restingGroups()
             android.util.Log.i("PFHEALTH", "  reddit raw: $line in ${System.currentTimeMillis() - t0} ms; resting=$resting")
         }
-        runBlocking { rule.activity.tubeAdapter.siteReport() }.forEach { (site, line) -> android.util.Log.i("PFHEALTH", "  tube $site: $line") }
+        runBlocking { hooks.tubeAdapter.siteReport() }.forEach { (site, line) -> android.util.Log.i("PFHEALTH", "  tube $site: $line") }
         val working = results.count { it.second?.ok == true && it.second?.detail?.startsWith("Nothing added") != true }
         assertTrue("only $working sources working: " + results.joinToString { "${it.first}=${it.second?.detail}" }, working >= 3)
     }
@@ -335,7 +338,7 @@ class SmokeTest {
     /** Search across every source for a few common terms; logs results per site and timing. */
     @Test
     fun searchReachesManySources() {
-        val repo = rule.activity.searchRepository
+        val repo = hooks.searchRepository
         var total = 0
         for (q in listOf("milf", "cosplay", "hentai")) {
             val last = runBlocking { kotlinx.coroutines.withTimeoutOrNull(60_000) { repo.search(q).toList().lastOrNull() } }
@@ -379,7 +382,7 @@ class SmokeTest {
                 waitFor(what = "past the age gate") { !exists("Adults only") }
             }.onFailure { android.util.Log.i("PFHEALTH", "age gate: ${it.message?.take(120)}") }
             dev.pfeed.ui.AgeGate.required = false
-            val shown = rule.activity.mediaHealth.shownCount
+            val shown = hooks.mediaHealth.shownCount
             val before = shown.get()
             runCatching { poll(90_000, "a post on screen") { shown.get() > before } }
             Thread.sleep(1_500)
@@ -434,12 +437,12 @@ class SmokeTest {
             }
             // A few saved images, so the Saved grid (count, Play all, kept badges) is in the shot.
             val savedForShot = runBlocking {
-                rule.activity.searchRepository.search("cosplay").toList().lastOrNull()?.items.orEmpty()
+                hooks.searchRepository.search("cosplay").toList().lastOrNull()?.items.orEmpty()
                     .filter { it.type == dev.pfeed.domain.model.MediaType.IMAGE && !it.isGallery }.take(5)
             }
-            runBlocking { savedForShot.forEach { rule.activity.library.add(dev.pfeed.data.repo.LibraryKind.SAVED, it) } }
+            runBlocking { savedForShot.forEach { hooks.library.add(dev.pfeed.data.repo.LibraryKind.SAVED, it) } }
             // Two collections: one with three of them, one renamed after creation.
-            val lib = rule.activity.library
+            val lib = hooks.library
             runBlocking {
                 savedForShot.take(3).forEach { lib.addToCollection("Cosplay", it) }
                 savedForShot.lastOrNull()?.let { lib.addToCollection("temp name", it) }
@@ -450,9 +453,9 @@ class SmokeTest {
                 // Backup round trip: export, lose a collection, import, and it's back.
                 runCatching {
                     val out = java.io.ByteArrayOutputStream()
-                    rule.activity.settingsExporter.exportTo(out, "test-pass".toCharArray())
+                    hooks.settingsExporter.exportTo(out, "test-pass".toCharArray())
                     lib.deleteCollection("Cosplay")
-                    rule.activity.settingsExporter.importFrom(java.io.ByteArrayInputStream(out.toByteArray()), "test-pass".toCharArray())
+                    hooks.settingsExporter.importFrom(java.io.ByteArrayInputStream(out.toByteArray()), "test-pass".toCharArray())
                     "${out.size()} bytes; after import: ${lib.collections.first().joinToString { "${it.name}=${it.count}" }}"
                 }.let { android.util.Log.i("PFHEALTH", "backup: ${it.getOrElse { e -> "FAILED ${e.javaClass.simpleName}: ${e.message?.take(100)}" }}") }
             }
