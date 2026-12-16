@@ -13,13 +13,17 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 - Diagnostics: the log and dialog compile and unit tests pass, but nothing on a device checks the path end to end.
 - No crash reports or feedback from the phone since 7.0.
 
-## Now (cycle 6 → 7.6): player
+## Now
+
+Waiting on a direction from the owner (see "Cycle 6 outcome").
+
+## Cycle 6 outcome: player (no release; tooling only)
 
 Audit of 7.5: CI green on `main`; v7.5 has `PrivateFeed-7.5.apk`, versionCode 905 (> 902), same signer; monkey 0/0; process death restored the same post.
 
-1. **Measure how fast a video starts.** Each video logs the time from being on screen to its first frame (0 when it was ready ahead), on the CI summary. *Done when:* the summary reports it. ✅ First run (b10e1fe): 11 videos, 8 ready ahead (0 ms), the others 0.8–1.3 s; median 0 ms.
-2. **Measure it on a slow connection.** CI throttles the emulator to EDGE speed and delay and swipes 8 posts. *Done when:* the summary reports it, and any video that never starts there is understood.
-3. **Act on what the slow-connection numbers show.** *Done when:* set once item 2 has numbers (for example, starting at a lower quality on a slow link if videos stall, or preloading less so the current one isn't starved).
+1. **Measure how fast a video starts.** Each video logs the time from being on screen to its first frame (0 when it was ready ahead), on the CI summary. ✅ Runs b10e1fe and 7618969: 25 videos, 22 ready ahead (0 ms), the rest 0.45–1.3 s. Median 0 ms. Preloading already does its job; there's no start-up delay worth chasing on a normal connection.
+2. **Measure it on a slow connection.** Tried: CI throttled the emulator to EDGE and swiped 8 posts. One run showed 3 videos starting, the next showed no page changes at all during the throttled pass (the swipes didn't reach the feed), so the measurement wasn't reliable and was taken out of CI. Not done: a weak-connection check needs a real phone or a sturdier harness.
+3. **Act on the numbers.** Nothing to act on: item 1 shows fast starts, and item 2 gave no trustworthy data.
 
 ## Cycle 5 outcome (7.5): recommendations
 
