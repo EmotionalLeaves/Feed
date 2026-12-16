@@ -177,6 +177,14 @@ fun VideoPage(
     var firstFrame by remember(item.key) { mutableStateOf(false) }
     var error by remember(item.key) { mutableStateOf<String?>(null) }
     val stats = remember(item.key) { vm.statsFor(item.key) }
+    // CI only: how long a video takes to show its first frame once it's the one on screen
+    // (0 when it was ready before you got there). Reported on every build's summary.
+    var onScreenAt by remember(item.key) { mutableStateOf(0L) }
+    if (dev.pfeed.data.repo.ON_EMULATOR) LaunchedEffect(play) {
+        if (!play) return@LaunchedEffect
+        if (firstFrame) android.util.Log.i("PFHEALTH", "first frame 0 ms ${item.sourceId} (ready ahead)")
+        else onScreenAt = android.os.SystemClock.elapsedRealtime()
+    }
     val handsFree by HandsFree.on.collectAsState()
     val ended by androidx.compose.runtime.rememberUpdatedState(onEnded)
     // The last seconds of a full scene: what's next, and whether you'd rather stay.
@@ -233,7 +241,13 @@ fun VideoPage(
         val p = player
         var loops = 0
         val listener = object : Player.Listener {
-            override fun onRenderedFirstFrame() { firstFrame = true; vm.markShown(item) }
+            override fun onRenderedFirstFrame() {
+                firstFrame = true; vm.markShown(item)
+                if (onScreenAt > 0) {
+                    android.util.Log.i("PFHEALTH", "first frame ${android.os.SystemClock.elapsedRealtime() - onScreenAt} ms ${item.sourceId}")
+                    onScreenAt = 0
+                }
+            }
             override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
                 // A clip looping on its own only counts as a rewatch when it's long enough that
                 // sitting through it again is a choice. Short loops (most RedGIFs clips) repeat
