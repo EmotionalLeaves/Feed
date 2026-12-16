@@ -8,7 +8,7 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 ## Backlog
 
-1. **Ugly — scroll smoothness baseline.** First reading on the CI emulator: 52% janky frames, 32 ms median frame over 6 feed swipes. The emulator draws in software, so the number is a baseline to compare runs against, not a phone figure. Look for work done during scroll (recomposition of the page, image decode on the main thread) and cut it. *Done when:* the janky share drops clearly below the baseline over two runs.
+1. **Unreliable — scroll smoothness reading.** The first run measured 527 frames (52% janky, 32 ms median). The second measured only 12, so the swipes didn't scroll the feed that time, probably because something was covering it. Make sure the feed is showing before the swipes (wait for "posts shown", dismiss tips) and fail loudly if it renders under 100 frames. After that, work on the jank itself. The emulator draws in software, so compare runs with each other, not with a phone. *Done when:* two runs in a row each measure 300 or more frames.
 2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user

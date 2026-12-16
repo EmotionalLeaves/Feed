@@ -1,3 +1,10 @@
+## 7.7 — 2026-12-16
+Tablets, and quicker source checks
+
+- **Fits tablets and phones held sideways.** The calculator lock's keys no longer run off the bottom of a wide screen. On a tablet, Settings, Sources, Your taste, the age check and the topic picker sit in a centred column instead of stretching edge to edge, and Library shows more, smaller tiles per row.
+- **Check sources answers faster.** A site that's limiting requests (often Reddit) is reported as resting straight away instead of after a 30-second wait, and a slow photo-set site gives up after 10 seconds with "slow right now".
+- **Tidier corners.** Rounded corners across the app now come in a few matching sizes.
+
 ## 7.6 — 2026-12-16
 Easier to find things, easier to read
 
