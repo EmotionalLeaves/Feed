@@ -164,6 +164,7 @@ fun SourcesScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) {
             HealthCard(
                 sources = listed,
                 checks = checks,
+                tubeSites = vm.tubeSites.collectAsStateWithLifecycle().value,
                 skipped = remember(listed, healthTick) { listed.sumOf { vm.skippedFeeds(it.adapter.id) } },
                 onCheck = vm::checkSources,
                 onRetrySkipped = { vm.retrySkippedFeeds(); healthTick++ },
@@ -275,6 +276,7 @@ private fun SourceRow(
 private fun HealthCard(
     sources: List<RegisteredSource>,
     checks: Map<String, SourceChecker.Result?>,
+    tubeSites: List<Pair<String, String>>?,
     skipped: Int,
     onCheck: () -> Unit,
     onRetrySkipped: () -> Unit,
@@ -323,11 +325,33 @@ private fun HealthCard(
                         val report = sources.filter { it.adapter.id in checks }.joinToString("\n") { src ->
                             val r = checks[src.adapter.id]
                             "${if (r?.ok == true) "OK  " else "FAIL"} ${src.adapter.displayName}: ${r?.detail}"
-                        }
+                        } + tubeSites.orEmpty().joinToString("") { (site, r) -> "\n  ${if (isPlaying(r)) "OK  " else "FAIL"} $site: $r" }
                         dev.pfeed.ui.common.copySensitive(clipContext, "Source report", report)
                     }) { Text("Copy report") }
                 }
             }
+        }
+        if (done && tubeSites != null && tubeSites.isNotEmpty()) {
+            val failing = tubeSites.filterNot { isPlaying(it.second) }
+            var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+            RowDivider(indent = false)
+            SettingRow(
+                "Tube sites: ${tubeSites.size - failing.size} of ${tubeSites.size} work here",
+                subtitle = if (failing.isEmpty()) "Every site lists videos that play" else "Not working: " + failing.joinToString(", ") { it.first },
+                chevron = failing.isNotEmpty(),
+                onClick = if (failing.isEmpty()) null else ({ open = !open }),
+            )
+            if (open) failing.forEach { (site, r) ->
+                Text(
+                    "$site: $r",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMid,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                )
+            }
+        } else if (done && checks.containsKey("tube") && tubeSites == null) {
+            RowDivider(indent = false)
+            SettingRow("Checking each tube site…", subtitle = "About half a minute")
         }
         if (skipped > 0) {
             RowDivider(indent = false)

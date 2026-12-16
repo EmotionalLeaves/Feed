@@ -653,6 +653,21 @@ class SmokeTest {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
     }
 
+    /** Settings → Sources → Check sources tests every source and lists each tube site's result. */
+    @Test
+    fun checkSourcesListsTubeSites() {
+        rule.waitForIdle()
+        tab("Settings")
+        waitFor(what = "settings screen") { exists("Sources") && exists("App lock") }
+        rule.onNodeWithText("Sources").performClick()
+        waitFor(what = "sources screen") { exists("Check sources") }
+        tap("Check sources")
+        waitFor(timeoutMs = 180_000, what = "tube site results") { exists("work here", substring = true) }
+        val line = rule.onAllNodes(hasText("work here", substring = true), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?.let { n -> val key = androidx.compose.ui.semantics.SemanticsProperties.Text; if (key in n.config) n.config[key].joinToString { t -> t.text } else null }
+        android.util.Log.i("PFHEALTH", "check sources on screen: $line")
+    }
+
     /** A link shared into the app opens in the viewer. */
     @Test
     fun sharedLinkOpensInViewer() {

@@ -111,6 +111,10 @@ class SettingsViewModel @Inject constructor(
     /** Results of "Check sources", by source id; null value = being checked right now. */
     private val _checks = MutableStateFlow<Map<String, dev.pfeed.source.SourceChecker.Result?>>(emptyMap())
     val checks: StateFlow<Map<String, dev.pfeed.source.SourceChecker.Result?>> = _checks
+
+    /** Each tube site from this phone (site → what happened), from the last Check sources; null while checking or never run. */
+    private val _tubeSites = MutableStateFlow<List<Pair<String, String>>?>(null)
+    val tubeSites: StateFlow<List<Pair<String, String>>?> = _tubeSites
     private var checkJob: kotlinx.coroutines.Job? = null
 
     /** Tests every enabled source from this phone, a few at a time, filling [checks] as they finish. */
@@ -118,6 +122,13 @@ class SettingsViewModel @Inject constructor(
         checkJob?.cancel()
         checkJob = viewModelScope.launch {
             val enabled = sources.value.filter { it.enabled }.map { it.adapter }
+            // The tube sites one by one too: which of the 49 work on this phone's network.
+            _tubeSites.value = null
+            if (enabled.any { it.id == tube.id }) launch(kotlinx.coroutines.Dispatchers.Default) {
+                val report = runCatching { tube.siteReport() }.getOrDefault(emptyList())
+                report.filterNot { (_, r) -> isPlaying(r) }.forEach { (site, r) -> dev.pfeed.CrashLog.note("check", "$site: $r") }
+                _tubeSites.value = report
+            }
             _checks.value = enabled.associate { it.id to null }
             val gate = kotlinx.coroutines.sync.Semaphore(3)
             kotlinx.coroutines.coroutineScope {
@@ -555,3 +566,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 }
+
+/** A tube site's health line that means its videos play (directly, or in the site's own player). */
+internal fun isPlaying(line: String): Boolean = "plays directly" in line || "plays in embed" in line
