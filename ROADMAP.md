@@ -13,7 +13,11 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 - Diagnostics: the log and dialog compile and unit tests pass, but nothing on a device checks the path end to end.
 - No crash reports or feedback from the phone since 7.0.
 
-## Now (cycle 5 → 7.5): recommendations
+## Now (cycle 6)
+
+Set by cycle 6's audit.
+
+## Cycle 5 outcome (7.5): recommendations
 
 Audit of 7.4: CI green on `main`; v7.4 has `PrivateFeed-7.4.apk`, versionCode 902 (> 896), same signer. Release run: monkey 0 ANRs, process death restored the same post, Check sources on screen "47 of 49 work here". Live failures: HQPorner 403, Reddit and Photo sets timed out at 30 s in the health check. No feedback from the phone since the last cycle; the owner re-sent the loop instructions without picking a direction, so this cycle takes the recommended one (recommendations).
 
@@ -31,6 +35,7 @@ Measured with `RecoBenchmark` (the simulated world and people the engine was tun
 1. **A benchmark for For You.** Repetition metrics in the simulation (same-theme run, creator repeats) and a benchmark that prints all of the above. *Done when:* it runs in the unit suite on request and its numbers are recorded here. ✅
 2. **Keep looking for a third taste.** Once two tastes are found, exploration stays up for a 20-look budget of its own (it fell straight back to the base rate, so a third taste was often never found). *Done when:* three-taste users find more of their tastes without lower enjoyment. ✅ Three tastes: found 0.73 → 0.79, same-theme repeats 2.59 → 2.35, enjoyment 0.691 → 0.692, late hits 0.949 → 0.945. Six tastes: found 0.61 → 0.66, repeats 1.63 → 1.50, enjoyment 0.664 → 0.663, late hits 0.960 → 0.950. A unit test holds the three-taste result at ≥ 0.77.
 3. **Look around at the full rate when every taste has gone sour.** The look-around budget used up finding the old taste kept exploration low after you stopped liking it. *Done when:* a change of taste is followed sooner. ✅ After a change: 0.163 → 0.178 (batches 13–16), 0.634 → 0.670 (batches 17–22); one taste, mid hits 0.835 → 0.849.
+- Checked on run fb8aee3: all emulator tests green, monkey 0 crashes / 0 ANRs, process death restored the same post.
 
 ## Cycle 4 outcome (7.4)
 
@@ -81,6 +86,9 @@ Audit of 7.1: CI green on `main`; v7.1 has `PrivateFeed-7.1.apk`, versionCode 88
 
 | Date | Version | Item |
 |---|---|---|
+| 2026-12-16 | 7.5 | For You keeps looking for a third taste once two are found (three-taste users: 73% → 79% of their tastes served; repeats of one theme down 9%). |
+| 2026-12-16 | 7.5 | For You looks around at the full rate once every taste you had has gone sour (follows a change of taste sooner). |
+| 2026-12-16 | 7.5 | Recommendation benchmark with repetition metrics (`-Preco.bench=true`). |
 | 2026-12-16 | 7.4 | Check sources lists each tube site from the phone ("N of 49 work here", what fails and why), in Copy report and Diagnostics. |
 | 2026-12-16 | 7.3 | Parsers scan each page once (Kotlin's findAll copied the whole page per match on Android): search ~380–440 MB on the emulator (was 500–555), searches and the first batch faster. |
 | 2026-12-16 | 7.3 | Live cam sites fetched in parallel (health check 1.2 s, was 2.7 s). |

@@ -1,5 +1,12 @@
 # Changelog
 
+## 7.5 — 2026-12-16
+
+For You finds more of what you like
+
+- **More of your tastes, less of the same thing.** Once For You has found two things you like, it keeps looking for a third for a while instead of settling. On the test simulation, people with three tastes got all three served noticeably more often, and the feed repeated one theme less, with no drop in how much they enjoyed it.
+- **Moving on is noticed sooner.** If you stop liking everything For You had learned, it starts looking around properly right away instead of slowly.
+
 ## 7.4 — 2026-12-16
 
 See which sites work on your phone
