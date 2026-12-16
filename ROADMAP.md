@@ -4,11 +4,12 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 ## Now
 
-**Audit at tablet width.** CI screenshots are taken at 320 dp only. Add a pass with the emulator's screen set to a tablet size (about 800 dp wide) to check the ~600 dp content cap and centring on every screen, then fix what it shows. *Done when:* `tablet_*` screenshots are on the CI artifact and every problem they show is fixed or listed in the backlog.
+**Check the tablet fixes and release 7.7.** *Done when:* the `tablet_*` screenshots show the calculator keypad whole, settings-type screens centred at 640 dp, and the library grid with more columns; then 7.7 is published from main after the full gate.
 
 ## Backlog
 
-1. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
+1. **Ugly — scroll smoothness baseline.** First reading on the CI emulator: 52% janky frames, 32 ms median frame over 6 feed swipes. The emulator draws in software, so the number is a baseline to compare runs against, not a phone figure. Look for work done during scroll (recomposition of the page, image decode on the main thread) and cut it. *Done when:* the janky share drops clearly below the baseline over two runs.
+2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
 
@@ -22,6 +23,7 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | next release | 2399e08 | Tablet audit (new tablet_* CI screenshots at 800 dp): the calculator lock's keypad ran off the bottom of wide screens and now fits; settings, sources, taste, blocked, network, age gate and the topic picker are capped at 640 dp and centred; library grids add columns on wide screens instead of three giant tiles. Phones unchanged. |
 | 2026-12-16 | — (CI only) | 9874474 | Scroll smoothness is now measured: janky frames and frame-time percentiles over 6 feed swipes on the release build, in every run summary (the old reading came after the monkey and was always blank). |
 | 2026-12-16 | next release | c54e881 | Corner radii: every rounded corner now uses one of six sizes (3, 6, 10, 14, 20, 28 dp) or a round-ended bar, instead of 14 different values. |
 | 2026-12-16 | next release | 656e302 | Photo sets: a slow BabeSource fails in 10 s with "slow right now" instead of a 30 s timeout; sets get 12 s to open and the ones that did are shown. Emulator check pending (two runs without a 30 s timeout). |
