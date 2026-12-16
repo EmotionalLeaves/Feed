@@ -15,7 +15,9 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 
 ## Now (cycle 4 → 7.4)
 
-To be set by cycle 4's audit.
+Audit: the open problems (xHamster, Analdin, HQPorner, Reddit) all depend on the network the app runs on, and GitHub's runners sit in states with age-verification laws or behind blocks. The phone is the only place to check them, and today Check sources there only says "Tube sites: working" for all 49 at once.
+
+1. **Check sources lists each tube site from the phone.** After the check: "Tube sites: N of 49 work here", the ones that don't with what went wrong, in Copy report, and in Diagnostics. *Done when:* the emulator test runs Check sources and finds the per-site line on screen.
 
 ## Cycle 3 outcome (7.3)
 
