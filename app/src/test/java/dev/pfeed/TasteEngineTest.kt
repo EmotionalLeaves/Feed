@@ -27,6 +27,18 @@ class TasteEngineTest {
         seeds.map { simulate(make, user(), it, rounds = 6).hits.take(5).average() }.average()
 
     @Test
+    fun `someone with three tastes gets all three, not just the first two found`() {
+        // Cycle 5 (7.5): exploration stays up for a while once two tastes are known. Before it,
+        // 73% of these users' tastes reached 5% of the late feed; with it, 79% (40 fixed seeds).
+        val user = { dev.pfeed.sim.User(mapOf(3 to 1.0, 11 to 0.85, 19 to 0.7), 7) }
+        val found = (1..40).map { seed ->
+            val r = dev.pfeed.sim.simulate({ dev.pfeed.sim.EngineRec(it) }, user(), seed)
+            r.shares.values.count { it >= 0.05 } / 3.0
+        }.average()
+        assertTrue("tastes found $found", found >= 0.77)
+    }
+
+    @Test
     fun `finds what you like sooner`() {
         val user = { User(mapOf(3 to 1.0, 11 to 0.8), dislike = 7) }
         val old = early({ Baseline(it) }, user)

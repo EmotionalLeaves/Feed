@@ -13,9 +13,24 @@ How this works: each cycle audits what's on `main`, ships 3–6 items as one rel
 - Diagnostics: the log and dialog compile and unit tests pass, but nothing on a device checks the path end to end.
 - No crash reports or feedback from the phone since 7.0.
 
-## Now (cycle 5)
+## Now (cycle 5 → 7.5): recommendations
 
-Waiting on a direction from the owner. Options offered: recommendations that learn faster and repeat less (recommended), player polish, or fixing what fails in a Check sources report from the phone.
+Audit of 7.4: CI green on `main`; v7.4 has `PrivateFeed-7.4.apk`, versionCode 902 (> 896), same signer. Release run: monkey 0 ANRs, process death restored the same post, Check sources on screen "47 of 49 work here". Live failures: HQPorner 403, Reddit and Photo sets timed out at 30 s in the health check. No feedback from the phone since the last cycle; the owner re-sent the loop instructions without picking a direction, so this cycle takes the recommended one (recommendations).
+
+Measured with `RecoBenchmark` (the simulated world and people the engine was tuned with; 40 fixed seeds; run with `-Preco.bench=true -Preco.seeds=40`). Baseline, the engine as of 7.4:
+
+| User | Hits early / mid / late | Enjoyment | Tastes found* | Same-theme repeats** |
+|---|---|---|---|---|
+| One taste | 0.374 / 0.835 / 0.942 | 0.581 | 1.00 | 4.52 |
+| Three tastes | 0.652 / 0.924 / 0.949 | 0.691 | 0.73 | 2.59 |
+| Six tastes | 0.751 / 0.954 / 0.960 | 0.664 | 0.61 | 1.63 |
+| Taste changes at batch 12 | after: 0.163 (b13–16), 0.634 (b17–22) | | | |
+
+\* share of a person's tastes that reach 5% of the late feed. \*\* of the previous 6 posts, how many were the same theme.
+
+1. **A benchmark for For You.** Repetition metrics in the simulation (same-theme run, creator repeats) and a benchmark that prints all of the above. *Done when:* it runs in the unit suite on request and its numbers are recorded here. ✅
+2. **Keep looking for a third taste.** Once two tastes are found, exploration stays up for a 20-look budget of its own (it fell straight back to the base rate, so a third taste was often never found). *Done when:* three-taste users find more of their tastes without lower enjoyment. ✅ Three tastes: found 0.73 → 0.79, same-theme repeats 2.59 → 2.35, enjoyment 0.691 → 0.692, late hits 0.949 → 0.945. Six tastes: found 0.61 → 0.66, repeats 1.63 → 1.50, enjoyment 0.664 → 0.663, late hits 0.960 → 0.950. A unit test holds the three-taste result at ≥ 0.77.
+3. **Look around at the full rate when every taste has gone sour.** The look-around budget used up finding the old taste kept exploration low after you stopped liking it. *Done when:* a change of taste is followed sooner. ✅ After a change: 0.163 → 0.178 (batches 13–16), 0.634 → 0.670 (batches 17–22); one taste, mid hits 0.835 → 0.849.
 
 ## Cycle 4 outcome (7.4)
 

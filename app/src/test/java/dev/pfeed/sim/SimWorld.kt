@@ -122,7 +122,13 @@ internal class Baseline(seed: Int) : Recommender {
     override fun interests(): List<String> = aff.entries.filter { it.value >= 0.6 && !Features.isMeta(it.key) }.sortedByDescending { it.value }.take(2).map { it.key }
 }
 
-internal data class Run(val enjoy: List<Double>, val hits: List<Double>, val coverage: Double, val shares: Map<Int, Double>)
+internal data class Run(
+    val enjoy: List<Double>, val hits: List<Double>, val coverage: Double, val shares: Map<Int, Double>,
+    /** Average number of the previous 6 shown posts with the same theme (how samey the feed feels). */
+    val themeRepeat: Double = 0.0,
+    /** Share of shown posts whose creator appeared in the previous 30. */
+    val creatorRepeat: Double = 0.0,
+)
 
 internal fun simulate(make: (Int) -> Recommender, user: User, seed: Int, rounds: Int = 30, batch: Int = 12, shiftAt: Int? = null, shiftTo: User? = null): Run {
     val rng = Random(seed * 7919 + 1)
@@ -136,6 +142,8 @@ internal fun simulate(make: (Int) -> Recommender, user: User, seed: Int, rounds:
     var u = user
     val enjoyPerRound = ArrayList<Double>(); val hitsPerRound = ArrayList<Double>()
     val themeCount = HashMap<Int, Int>()
+    val shownThemes = ArrayList<Int>(); val shownCreators = ArrayList<String?>()
+    var themeRep = 0.0; var creatorRep = 0
     var logTypical = ln(Engagement.DEFAULT_IMAGE_MS)
     for (round in 0 until rounds) {
         if (shiftAt != null && round == shiftAt && shiftTo != null) u = shiftTo
@@ -148,6 +156,9 @@ internal fun simulate(make: (Int) -> Recommender, user: User, seed: Int, rounds:
         pool.removeAll(picked.toSet())
         var e = 0.0; var h = 0
         for (p in picked) {
+            themeRep += shownThemes.takeLast(6).count { it == p.theme }
+            if (p.item.creator != null && p.item.creator in shownCreators.takeLast(30)) creatorRep++
+            shownThemes += p.theme; shownCreators += p.item.creator
             val joy = u.enjoy(p)
             u.saw(p)
             e += joy
@@ -178,7 +189,8 @@ internal fun simulate(make: (Int) -> Recommender, user: User, seed: Int, rounds:
     val shares = u.likes.keys.associateWith { (themeCount[it] ?: 0) / total }
     val wsum = u.likes.values.sum()
     val coverage = 1.0 - 0.5 * u.likes.entries.sumOf { (t, w) -> abs(w / wsum - (shares[t] ?: 0.0)) }
-    return Run(enjoyPerRound, hitsPerRound, coverage, shares)
+    val shown = shownThemes.size.coerceAtLeast(1)
+    return Run(enjoyPerRound, hitsPerRound, coverage, shares, themeRep / shown, creatorRep.toDouble() / shown)
 }
 
 

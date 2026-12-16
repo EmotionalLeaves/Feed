@@ -103,6 +103,11 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // RecoBenchmark prints For You's numbers only when asked: ./gradlew testDebugUnitTest -Preco.bench=true
+        unitTests.all {
+            it.systemProperty("reco.bench", project.findProperty("reco.bench") ?: "false")
+            it.systemProperty("reco.seeds", project.findProperty("reco.seeds") ?: "16")
+        }
     }
     // MigrationTest reads the exported schemas (app/schemas, committed) to build old databases.
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
