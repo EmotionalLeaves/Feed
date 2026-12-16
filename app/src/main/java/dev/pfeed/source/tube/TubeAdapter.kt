@@ -188,6 +188,11 @@ class TubeAdapter @Inject constructor(
                             val title = Regex("<title[^>]*>([^<]{0,60})", RegexOption.IGNORE_CASE).find(raw)?.groupValues?.get(1)?.trim()
                             val text = raw.replace(Regex("<(script|style)[^>]*>.*?</\\1>", RegexOption.DOT_MATCHES_ALL), " ")
                                 .replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ").trim().take(160)
+                            // A state age-verification law (xHamster in Virginia, for one): the site shows
+                            // its verification wall instead of a list. Say so; it isn't a broken parser.
+                            Regex("\"ageVerificationRegion\":\"([^\"]+)\"").find(raw)?.let { av ->
+                                return@attempt "lists nothing here: the site asks for age verification in ${av.groupValues[1]} (a state law)"
+                            }
                             // xHamster answers some regions with an empty shell (no list at all): say so plainly.
                             if (site.isShell(raw)) return@attempt "lists nothing here: the site sends this network an empty page (regional block); works elsewhere"
                             return@attempt "lists nothing (page ${raw.length / 1024} KB, \"$title\": $text)"
@@ -199,7 +204,7 @@ class TubeAdapter @Inject constructor(
                             is StreamInfo.Embed -> {
                                 val page = attempt { http.getRaw(id, first.pageUrl) }.getOrNull()
                                 val hint = page?.let { p -> listOf("setVideoHLS", "mediaDefinitions", "<source", "flashvars").firstOrNull { p.contains(it) }?.let { k -> " has $k: " + p.substring(p.indexOf(k), minOf(p.length, p.indexOf(k) + 110)).replace(Regex("\\s+"), " ") } }
-                                "plays in embed (video page ${page?.length?.div(1024) ?: "?"} KB, \"${page?.let { Regex("<title[^>]*>([^<]{0,50})", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1)?.trim() }}\"${hint.orEmpty()})"
+                                "plays in embed (video page ${page?.length?.div(1024) ?: "?"} KB, \"${page?.let { Regex("<title[^>]*>([^<]{0,50})", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1)?.trim() }}\"${hint.orEmpty()}${page?.let { p -> site.streamHint(p)?.let { " $it" } }.orEmpty()})"
                             }
                         }
                         "${items.size} videos, $how"

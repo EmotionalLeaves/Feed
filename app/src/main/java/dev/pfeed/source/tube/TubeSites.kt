@@ -77,6 +77,9 @@ sealed class TubeSite(val host: String, val label: String) {
     /** Tags (and categories) named on a video page, for [checkTagsFirst] sites. */
     open fun pageTags(pageHtml: String): List<String> = emptyList()
 
+    /** For the health report when a video won't play directly: what the page offers, no links. */
+    open fun streamHint(pageHtml: String): String? = null
+
     /** The performers the video page credits (its own, not the site's menus), as the site writes them. */
     open fun pagePeople(pageHtml: String): List<String> = emptyList()
     open fun streamFromIndex(indexJson: JsonElement): TubeStream? = null
@@ -541,6 +544,24 @@ sealed class TubeSite(val host: String, val label: String) {
         override fun embedUrl(id: String) = "https://xhamster.com/embed/$id"
 
         /** The "auto" entry is the adaptive HLS playlist; otherwise the best MP4 up to 1080p. */
+        override fun streamHint(pageHtml: String): String? {
+            val sources = (initials(pageHtml)?.get("xplayerSettings") as? JsonObject)?.get("sources") as? JsonObject ?: return "no xplayerSettings.sources"
+            return "sources: " + sources.entries.joinToString("; ") { (k, v) ->
+                k + "{" + ((v as? JsonObject)?.entries?.joinToString(",") { (k2, v2) ->
+                    val list = v2 as? JsonArray
+                    if (list == null) k2 else k2 + "[" + list.mapNotNull { it as? JsonObject }.take(4).joinToString(" ") { o ->
+                        val u = o["url"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                        val form = when {
+                            u.startsWith("http") -> "url"
+                            u.length >= 2 && u.all { it in '0'..'9' || it in 'a'..'f' } -> "hex:gen" + u.take(2) + (if (ByteGenerator(u.take(2).toInt(16), 0).known) "" else "?")
+                            else -> "other"
+                        }
+                        (o["quality"]?.jsonPrimitive?.contentOrNull ?: "?") + "=" + form
+                    } + "]"
+                } ?: v.javaClass.simpleName) + "}"
+            }.take(300)
+        }
+
         internal fun fromEnciphered(list: JsonArray): TubeStream? {
             val entries = list.mapNotNull { it as? JsonObject }.mapNotNull { o ->
                 val raw = o["url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
