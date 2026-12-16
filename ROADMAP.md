@@ -111,8 +111,8 @@ Audit of 7.1: CI green on `main`; v7.1 has `PrivateFeed-7.1.apk`, versionCode 88
 
 | Date | Version | Item |
 |---|---|---|
-| 2026-12-17 | 7.6 | Search in Settings: jumps to the row, opens folded options. |
-| 2026-12-17 | 7.6 | Large text (200%): tab labels fit, feed bar grows, Library and search rows wrap, Wall title keeps its room. CI screenshots every screen at 200% too. |
+| 2026-12-16 | 7.6 | Search in Settings: jumps to the row, opens folded options. |
+| 2026-12-16 | 7.6 | Large text (200%): tab labels fit, feed bar grows, Library and search rows wrap, Wall title keeps its room. CI screenshots every screen at 200% too. |
 | 2026-12-16 | 7.5 | For You keeps looking for a third taste once two are found (three-taste users: 73% → 79% of their tastes served; repeats of one theme down 9%). |
 | 2026-12-16 | 7.5 | For You looks around at the full rate once every taste you had has gone sour (follows a change of taste sooner). |
 | 2026-12-16 | 7.5 | Recommendation benchmark with repetition metrics (`-Preco.bench=true`). |

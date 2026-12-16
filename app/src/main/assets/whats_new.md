@@ -1,4 +1,4 @@
-## 7.6 — 2026-12-17
+## 7.6 — 2026-12-16
 Easier to find things, easier to read
 
 - **Search in Settings.** Tap the magnifier at the top of Settings and type: matching options show up with their section, and tapping one takes you straight to it (it glows for a moment). Options folded under "More playback options" are found too.

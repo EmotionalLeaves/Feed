@@ -1,6 +1,6 @@
 # Changelog
 
-## 7.6 — 2026-12-17
+## 7.6 — 2026-12-16
 
 Easier to find things, easier to read
 
