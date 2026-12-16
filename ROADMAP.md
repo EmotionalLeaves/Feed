@@ -25,7 +25,7 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | 2026-12-16 | — (CI only) | 9874474 | Scroll smoothness is now measured: janky frames and frame-time percentiles over 6 feed swipes on the release build, in every run summary (the old reading came after the monkey and was always blank). |
 | 2026-12-16 | next release | c54e881 | Corner radii: every rounded corner now uses one of six sizes (3, 6, 10, 14, 20, 28 dp) or a round-ended bar, instead of 14 different values. |
 | 2026-12-16 | next release | 656e302 | Photo sets: a slow BabeSource fails in 10 s with "slow right now" instead of a 30 s timeout; sets get 12 s to open and the ones that did are shown. Emulator check pending (two runs without a 30 s timeout). |
-| 2026-12-16 | next release | d7df6ef | Check sources says "Resting" at once for a source that's already rate-limited (Reddit), instead of waiting 30 s. Emulator check pending. |
+| 2026-12-16 | next release | d7df6ef | Check sources says "Resting" at once for a source that's already rate-limited (Reddit), instead of waiting 30 s. Checked on the emulator: Reddit now reports "Resting" in 1 ms (was 17.8 s). |
 | 2026-12-16 | — | — | Closed the "rare crash while drawing" watch: not seen in the 10 emulator runs since 7.4's first release run. |
 | 2026-12-16 | 7.6 | 31bf02c | Search in Settings: jumps to the row, opens folded options. |
 | 2026-12-16 | 7.6 | 31bf02c | Large text (200%): tab labels fit, feed bar grows, Library and search rows wrap, Wall title keeps its room. CI screenshots every screen at 200% too. |
