@@ -266,7 +266,7 @@ class CatalogBuild {
                         val recent = now - 14L * 24 * 3600
                         val here = fresh.values.filter { it.host == host }.mapTo(HashSet()) { it.name.lowercase() } +
                             candidates.map { it.name.lowercase() } +
-                            previous.values.filter { it.host == host && it.checked >= recent }.map { it.name.lowercase() }
+                            previous.values.filter { it.host == host && it.checked >= recent && it.checked >= NAME_MATCH_SINCE }.map { it.name.lowercase() }
                         // Performers from every tube site: this run's and the catalog's.
                         val cross = (fresh.values.asSequence() + previous.values.asSequence())
                             .filter { it.source == "tube" && it.host != host && it.kind == dev.pfeed.domain.catalog.FeedKind.PERFORMER.code }
@@ -274,7 +274,7 @@ class CatalogBuild {
                             .map { it.name }.distinctBy { it.lowercase() }
                             .filter { it.lowercase() !in here }
                             .take(perHostLimit)
-                            .map { Candidate("tube", host, "$host|$it", it, dev.pfeed.domain.catalog.FeedKind.PERFORMER, 0, drawn = false) }
+                            .map { Candidate("tube", host, "$host|$it", it, dev.pfeed.domain.catalog.FeedKind.PERFORMER, 0, drawn = false, matchName = true) }
                             .toList()
                         println("CATALOG $host: ${cross.size} performers from the other tube sites")
                         runChecks(cross)
@@ -383,6 +383,7 @@ class CatalogBuild {
         }
         val ok = items.filter { blocklist.allows(it) }
         if (ok.size < MIN_ITEMS) return Outcome(null, emptyList(), error = false, why = "${items.size} items, ${ok.size} after the content rules")
+        if (c.matchName && !NameMatch.about(c.name, ok)) return Outcome(null, emptyList(), error = false, why = "search results aren't about ${c.name}")
         val newest = ok.mapNotNull { it.publishedAt?.epochSecond }.maxOrNull()
         if (newest != null && now - newest > 30 * 86_400) return Outcome(null, emptyList(), error = false, why = "newest item ${(now - newest) / 86_400} days old")
         val streak = (prev?.okStreak ?: 0) + 1
@@ -436,5 +437,8 @@ class CatalogBuild {
     companion object {
         /** Fewer items than this after the content rules: not a working feed. */
         const val MIN_ITEMS = 3
+
+        /** Name searches checked before this (epoch seconds) predate the name-match rule and are checked again. */
+        const val NAME_MATCH_SINCE = 1_797_517_800L
     }
 }

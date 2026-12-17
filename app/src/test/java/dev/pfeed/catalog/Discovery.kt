@@ -24,6 +24,8 @@ data class Candidate(
     /** How big the site says it is (posts, videos), for ordering and scoring. */
     val siteCount: Int,
     val drawn: Boolean,
+    /** A site search for this name: the results must actually be about it (see CatalogBuild.check). */
+    val matchName: Boolean = false,
 )
 
 /** Walks one site's own indexes (tag lists, category pages) for feeds. */
