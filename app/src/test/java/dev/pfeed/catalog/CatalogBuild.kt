@@ -51,6 +51,8 @@ class CatalogBuild {
     @Serializable
     data class Stats(
         val version: Long,
+        /** The build this one's delta starts from (0: none). */
+        val fromVersion: Long = 0,
         val feeds: Int,
         val unchecked: Int = 0,
         val sources: Int,
@@ -288,6 +290,7 @@ class CatalogBuild {
         for (f in working) f.categories.mapNotNull { Taxonomy.byId(it)?.parent }.toSet().forEach { perTop[it] = (perTop[it] ?: 0) + 1 }
         val stats = Stats(
             version = version,
+            fromVersion = prevVersion,
             feeds = working.size,
             unchecked = merged.size - working.size,
             sources = perHost.size,

@@ -38,6 +38,20 @@ data class CatalogDelta(
     val removes: List<String>,
 )
 
+/**
+ * The chain of small updates: each catalog build adds one link (what changed since the build before).
+ * A phone applies the links from its own version up to [latest]; one that's older than the chain
+ * downloads the whole catalog instead.
+ */
+@Serializable
+data class CatalogDeltaManifest(
+    val latest: Long,
+    val links: List<Link> = emptyList(),
+) {
+    @Serializable
+    data class Link(val from: Long, val to: Long, val file: String)
+}
+
 /** The catalog's download locations (the "catalog" pre-release, rebuilt by catalog.yml). */
 object CatalogUrls {
     private const val BASE = "https://github.com/EmotionalLeaves/feed/releases/download/catalog"
@@ -47,6 +61,9 @@ object CatalogUrls {
     const val FULL = "$BASE/catalog-v$SCHEMA.db.gz"
     const val DELTA = "$BASE/delta-v$SCHEMA.json.gz"
     const val STATS = "$BASE/stats.json"
+    /** The chain of deltas ([CatalogDeltaManifest]); each link's file sits beside it. */
+    const val MANIFEST = "$BASE/deltas-v$SCHEMA.json"
+    fun asset(name: String) = "$BASE/$name"
     /** The first layout (7.8) used these names; the builder keeps writing them for that version. */
     const val LEGACY_SCHEMA = 1
 }

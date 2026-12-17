@@ -15,8 +15,9 @@ import dev.pfeed.data.catalog.CatalogRepository
 import java.util.concurrent.TimeUnit
 
 /**
- * Keeps the feed catalog current in the background: every few hours, on Wi-Fi, it applies the
- * latest delta (or downloads the whole catalog when this phone's copy is too old for the delta).
+ * Keeps the feed catalog current in the background: every hour it applies the chain of small updates
+ * since this phone's version (on any connection), or downloads the whole catalog when the phone is
+ * older than the chain (only on an unmetered one).
  */
 @HiltWorker
 class CatalogWorker @AssistedInject constructor(
@@ -25,7 +26,12 @@ class CatalogWorker @AssistedInject constructor(
     private val catalog: CatalogRepository,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = if (catalog.refresh()) Result.success() else Result.retry()
+    override suspend fun doWork(): Result {
+        // Deltas are small, so any connection; a whole new catalog only when it isn't metered.
+        val cm = applicationContext.getSystemService(android.net.ConnectivityManager::class.java)
+        val unmetered = cm?.isActiveNetworkMetered == false
+        return if (catalog.refresh(allowFull = unmetered)) Result.success() else Result.retry()
+    }
 
     companion object {
         private const val NAME = "catalog"
@@ -33,9 +39,9 @@ class CatalogWorker @AssistedInject constructor(
         fun schedule(context: Context) {
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<CatalogWorker>(6, TimeUnit.HOURS)
-                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build())
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<CatalogWorker>(1, TimeUnit.HOURS)
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build(),
             )
         }

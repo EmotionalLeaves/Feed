@@ -73,16 +73,50 @@ class CatalogRepository @Inject constructor(
     /** First launch: the whole catalog, unless one is already installed. */
     suspend fun ensureInstalled(): Boolean = if (feedCount() > 0) true else downloadFull()
 
-    /** Background refresh: a delta when it follows on from this version, otherwise the full catalog. */
-    suspend fun refresh(): Boolean = lock.withLock {
+    @Volatile private var lastRefreshAt = 0L
+
+    /**
+     * Brings the catalog up to the latest build: the chain of small updates from this phone's version,
+     * one after another. Only when the phone is older than the chain (or has no catalog) is the whole
+     * file downloaded, and then only if [allowFull] (on Wi-Fi, or with no catalog at all).
+     */
+    suspend fun refresh(allowFull: Boolean = true): Boolean = lock.withLock {
+        lastRefreshAt = System.currentTimeMillis()
         val have = version()
         if (have == 0L) return@withLock downloadFullLocked()
-        val delta = runCatching { fetchDelta() }.getOrElse { return@withLock false }
-        when {
-            delta.toVersion <= have -> true
-            delta.fromVersion == have -> applyDelta(delta)
-            else -> downloadFullLocked()
+        val manifest = runCatching { fetchManifest() }.getOrNull()
+        if (manifest == null) {
+            // No chain published yet: the single latest delta, as before.
+            val delta = runCatching { fetchDelta(CatalogUrls.DELTA) }.getOrElse { return@withLock false }
+            return@withLock when {
+                delta.toVersion <= have -> true
+                delta.fromVersion == have -> applyDelta(delta)
+                allowFull -> downloadFullLocked()
+                else -> false
+            }
         }
+        if (manifest.latest <= have) return@withLock true
+        val byFrom = manifest.links.associateBy { it.from }
+        var cur = have
+        var steps = 0
+        while (cur < manifest.latest && steps < 200) {
+            val link = byFrom[cur] ?: break
+            val delta = runCatching { fetchDelta(CatalogUrls.asset(link.file)) }.getOrNull() ?: break
+            if (!applyDelta(delta)) break
+            cur = delta.toVersion
+            steps++
+        }
+        when {
+            cur >= manifest.latest -> true
+            allowFull -> downloadFullLocked()
+            else -> false
+        }
+    }
+
+    /** On opening the app: catch up with the latest build (at most every few minutes). */
+    suspend fun refreshOnOpen(unmetered: Boolean) {
+        if (System.currentTimeMillis() - lastRefreshAt < OPEN_REFRESH_GAP_MS) return
+        if (feedCount() == 0) ensureInstalled() else refresh(allowFull = unmetered)
     }
 
     suspend fun downloadFull(): Boolean = lock.withLock { downloadFullLocked() }
@@ -195,8 +229,15 @@ class CatalogRepository @Inject constructor(
         _generation.value = _generation.value + 1
     }
 
-    private suspend fun fetchDelta(): CatalogDelta = withContext(Dispatchers.IO) {
-        http.newCall(Request.Builder().url(CatalogUrls.DELTA).build()).execute().use { resp ->
+    private suspend fun fetchManifest(): dev.pfeed.domain.catalog.CatalogDeltaManifest = withContext(Dispatchers.IO) {
+        http.newCall(Request.Builder().url(CatalogUrls.MANIFEST).build()).execute().use { resp ->
+            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+            json.decodeFromString(dev.pfeed.domain.catalog.CatalogDeltaManifest.serializer(), resp.body!!.string())
+        }
+    }
+
+    private suspend fun fetchDelta(url: String): CatalogDelta = withContext(Dispatchers.IO) {
+        http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
             val text = GZIPInputStream(resp.body!!.byteStream()).bufferedReader().readText()
             json.decodeFromString(CatalogDelta.serializer(), text)
@@ -261,6 +302,7 @@ class CatalogRepository @Inject constructor(
 
     companion object {
         const val DB_NAME = "catalog.db"
+        private const val OPEN_REFRESH_GAP_MS = 5 * 60_000L
         private const val PREF_PREFIX = "feedpref:"
     }
 }

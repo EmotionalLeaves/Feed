@@ -6,12 +6,13 @@ name: Feed catalog
 # "latest", so the app's updater ignores it). Runs every few hours.
 on:
   schedule:
-    - cron: "23 */4 * * *"
+    # Hourly: each build carries over what was checked recently, checks what's due and adds what's new.
+    - cron: "23 * * * *"
   workflow_dispatch:
     inputs:
       minutes:
         description: Time budget per shard for health checks (minutes)
-        default: "150"
+        default: "40"
       perHost:
         description: Most candidates per site (empty for each shard's own)
         default: ""
@@ -24,7 +25,7 @@ permissions:
   contents: write
 
 env:
-  MINUTES: ${{ github.event.inputs.minutes || '150' }}
+  MINUTES: ${{ github.event.inputs.minutes || '40' }}
 
 jobs:
   shard:
@@ -123,7 +124,14 @@ jobs:
           if [ "$FEEDS" -lt 1 ]; then echo "Empty catalog: not published"; exit 1; fi
           NOTES="Feed catalog for the app: $FEEDS working feeds. Rebuilt every few hours by catalog.yml. Not an app release."
           gh release view catalog > /dev/null 2>&1 || gh release create catalog --title "Feed catalog" --notes "$NOTES" --prerelease --latest=false
-          gh release upload catalog catalog-out/catalog-v2.db.gz catalog-out/delta-v2.json.gz catalog-out/catalog.db.gz catalog-out/delta.json.gz catalog-out/stats.json --clobber
+          # The chain of small updates: this build's delta joins it, the oldest links go.
+          curl -fsSL -o deltas-v2.json "https://github.com/${{ github.repository }}/releases/download/catalog/deltas-v2.json" || rm -f deltas-v2.json
+          python3 .github/scripts/catalog_chain.py catalog-out/stats.json deltas-v2.json catalog-out
+          LINK=$(ls catalog-out/delta-v2-*.json.gz 2>/dev/null || true)
+          gh release upload catalog catalog-out/catalog-v2.db.gz catalog-out/delta-v2.json.gz $LINK catalog-out/catalog.db.gz catalog-out/delta.json.gz catalog-out/stats.json --clobber
+          # The manifest last, so it never names a link that isn't up yet.
+          gh release upload catalog catalog-out/deltas-v2.json --clobber
+          while read -r old; do [ -n "$old" ] && gh release delete-asset catalog "$old" -y || true; done < catalog-out/drop.txt
           gh release edit catalog --notes "$NOTES" --prerelease --latest=false
       - name: Totals into ROADMAP.md
         run: |

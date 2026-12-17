@@ -95,6 +95,11 @@ class FeedApp : Application(), Configuration.Provider, ImageLoaderFactory {
         androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
                 updater.auto()
+                // New feeds from the latest catalog build, every time the app comes up (deltas are small;
+                // a whole new catalog only on an unmetered network).
+                val cm = getSystemService(android.net.ConnectivityManager::class.java)
+                val unmetered = cm?.isActiveNetworkMetered == false
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch { catalog.refreshOnOpen(unmetered) }
                 dev.pfeed.data.repo.FollowingNews.load(this@FeedApp)
             }
             override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
