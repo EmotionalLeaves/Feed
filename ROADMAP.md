@@ -4,12 +4,11 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 ## Now
 
-**Make the scroll smoothness reading reliable.** Cause found: on the fresh release install, the first-run topic picker covered the feed, so the swipes scrolled the picker instead. CI now logs what's on screen and taps Skip first; the first run after that measured 509 frames (62% janky, emulator software rendering). *Done when:* a second run in a row also measures 300 or more frames. After that, work on the jank itself.
+**Feed scroll jank.** Baseline on the CI emulator: 55–62% janky frames over 6 swipes (628 and 363 frames in two runs). CI now records a Perfetto trace of 6 more swipes and lists where the main thread and RenderThread spend their time. Use that to cut the biggest cost during a swipe. *Done when:* the janky share is clearly below the baseline over two runs.
 
 ## Backlog
 
-1. **Ugly — feed scroll jank.** Baseline on the CI emulator is about 52–62% janky frames over 6 swipes. Find work done during a swipe (page recomposition, image decoding, player setup on the main thread) and cut it. *Done when:* the janky share is clearly below the baseline over two runs.
-2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
+1. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
 
@@ -23,6 +22,7 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | — (CI only) | 117c768 | Scroll smoothness reading is reliable: CI skips the first-run topic picker before swiping (it was covering the feed). Two runs measured 628 and 363 frames. CI also traces the swipes with Perfetto now. |
 | 2026-12-16 | 7.7 | 3019f5b | Released 7.7 (versionCode 934): same signer, app id dev.pfeed.debug, monkey 0 crashes / 0 ANRs, process-death restore matched. |
 | 2026-12-16 | 7.7 | 2399e08 | Tablet audit (new tablet_* CI screenshots at 800 dp): the calculator lock's keypad ran off the bottom of wide screens and now fits; settings, sources, taste, blocked, network, age gate and the topic picker are capped at 640 dp and centred; library grids add columns on wide screens instead of three giant tiles. Phones unchanged. |
 | 2026-12-16 | — (CI only) | 9874474 | Scroll smoothness is now measured: janky frames and frame-time percentiles over 6 feed swipes on the release build, in every run summary (the old reading came after the monkey and was always blank). |
