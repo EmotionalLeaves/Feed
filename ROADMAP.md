@@ -98,7 +98,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 ## Backlog
 
 
-1. **Feeds: sources CI can't reach.** Done for Reddit, rule34.xxx, YouPorn, HQPorner and SleazyNeasy: they're listed unchecked, and the app checks each on first load. Left: SpankBang, which has no adapter yet.
+1. **Feeds: sources CI can't reach.** Done for Reddit, rule34.xxx, YouPorn, HQPorner and SleazyNeasy: they're listed unchecked, and the app checks each on first load. Left: SpankBang, which has no adapter yet. It answers both GitHub and this build workspace with HTTP 403, so its pages can't be read to write one. Re-check each audit.
 2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
