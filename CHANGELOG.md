@@ -1,5 +1,12 @@
 # Changelog
 
+## 7.12 — 2026-12-17
+
+Quicker search, more feeds
+
+- **Faster search in All feeds.** A search now stops as soon as it has a page of the best matches, instead of gathering every match first: common words like "lingerie" answer in a few hundredths of a second.
+- **100,000+ feeds.** Performers found on any tube site are now looked up on all of them, and each site's own listing for them is a feed of its own.
+
 ## 7.11 — 2026-12-17
 
 The catalog, ready faster
