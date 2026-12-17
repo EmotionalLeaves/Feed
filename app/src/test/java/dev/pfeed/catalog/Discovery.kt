@@ -154,8 +154,11 @@ class GelbooruTagDiscovery(
         val out = ArrayList<Candidate>()
         val seen = HashSet<String>()
         val first = runCatching { http.getRaw(source, "https://$host/index.php?page=tags&s=list&sort=desc&order_by=index_count&pid=0") }.getOrNull()
-        val stepGuess = first?.let { f -> pid.findAll(f).map { it.groupValues[1].toInt() }.filter { it > 0 }.minOrNull() } ?: 50
-        val totalPages = (limit / stepGuess).coerceAtLeast(1)
+        val pids = first?.let { f -> pid.findAll(f).map { it.groupValues[1].toInt() }.filter { it > 0 }.toList() }.orEmpty()
+        val stepGuess = pids.minOrNull() ?: 50
+        // The page links end with the last page: the list is no longer than that.
+        val lastPage = (pids.maxOrNull() ?: Int.MAX_VALUE) / stepGuess + 1
+        val totalPages = minOf(limit / stepGuess, lastPage).coerceAtLeast(1)
         val cycles = ((totalPages + WINDOW_PAGES - 1) / WINDOW_PAGES).coerceAtLeast(1)
         val window = ((System.currentTimeMillis() / BUILD_MS) % cycles).toInt()
         var offset = window * WINDOW_PAGES * stepGuess
