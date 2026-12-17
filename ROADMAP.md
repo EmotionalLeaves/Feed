@@ -70,6 +70,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | next release | 26900b4 | A catalog feed page keeps its name after the app is restarted. |
 | 2026-12-16 | 7.8 (building) | 98c8e56 | Feeds milestone 1 passed on the emulator: the catalog installed (1,126 feeds, 107 KB download), search median 3 ms and worst 13 ms, category page 23 ms, a catalog feed opened, cold start 1.1 s, monkey 0 crashes / 0 ANRs. |
 | 2026-12-16 | 7.8 (building) | b48d5c2 | e621 posts load again: its API now answers a bare list with "files" groups and flat tags (tested on a real answer). |
 | 2026-12-16 | 7.8 (building) | 298c914 | The main feed shows the catalog's first download as a small pill. |
