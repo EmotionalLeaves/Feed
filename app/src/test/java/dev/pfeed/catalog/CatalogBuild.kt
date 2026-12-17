@@ -76,6 +76,8 @@ class CatalogBuild {
         val broken: List<String>,
         val checked: Int,
         val passed: Int,
+        /** How long the shard took (the merge reports the longest). */
+        val minutes: Long = 0,
     )
 
     private class Outcome(val feed: CatalogFeed?, val keys: List<String>, val error: Boolean, val why: String? = null, val creators: List<String> = emptyList())
@@ -143,6 +145,7 @@ class CatalogBuild {
             .filter { onlySources == null || it.discovery.host in onlySources }
         println("CATALOG sites: " + sites.joinToString { it.discovery.host })
 
+        var shardMinutes = 0L
         val fresh = ConcurrentHashMap<String, CatalogFeed>()
         val erroredIds = ConcurrentHashMap.newKeySet<String>()
         val checkedIds = ConcurrentHashMap.newKeySet<String>()
@@ -162,6 +165,7 @@ class CatalogBuild {
                 checkedIds += part.checkedIds; erroredIds += part.erroredIds
                 perHostReport += part.perHostReport; broken += part.broken
                 checked.addAndGet(part.checked); passed.addAndGet(part.passed)
+                shardMinutes = maxOf(shardMinutes, part.minutes)
             }
         } else {
 
@@ -292,7 +296,7 @@ class CatalogBuild {
         }
 
         if (mode == "partial") {
-            val part = Partial(fresh.values.toList(), checkedIds.toList(), erroredIds.toList(), perHostReport.toMap(), broken.toList(), checked.get(), passed.get())
+            val part = Partial(fresh.values.toList(), checkedIds.toList(), erroredIds.toList(), perHostReport.toMap(), broken.toList(), checked.get(), passed.get(), (System.currentTimeMillis() - started) / 60_000)
             java.util.zip.GZIPOutputStream(File(out, "partial.json.gz").outputStream()).use { it.write(json.encodeToString(Partial.serializer(), part).toByteArray()) }
             tmp.deleteRecursively()
             println("CATALOG shard done: ${part.fresh.size} feeds kept, ${part.checked} checked, ${part.passed} passed")
@@ -368,7 +372,7 @@ class CatalogBuild {
             checked = checked.get(),
             passed = passed.get(),
             broken = broken.sorted(),
-            minutes = (System.currentTimeMillis() - started) / 60_000,
+            minutes = maxOf(shardMinutes, (System.currentTimeMillis() - started) / 60_000),
         )
         File(out, "stats.json").writeText(json.encodeToString(Stats.serializer(), stats))
         File(out, "summary.md").writeText(summary(stats, perHostReport, catalogFile, File(out, "catalog-v$schema.db.gz"), File(out, "delta-v2.json.gz")))
