@@ -64,6 +64,18 @@ class CatalogBuild {
         val minutes: Long,
     )
 
+    /** What one shard's checks found: merged by the merge job (or straight away in a single run). */
+    @Serializable
+    data class Partial(
+        val fresh: List<CatalogFeed>,
+        val checkedIds: List<String>,
+        val erroredIds: List<String>,
+        val perHostReport: Map<String, String>,
+        val broken: List<String>,
+        val checked: Int,
+        val passed: Int,
+    )
+
     private class Outcome(val feed: CatalogFeed?, val keys: List<String>, val error: Boolean, val why: String? = null)
 
     private object NoBlocks : dev.pfeed.data.db.BlockDao {
@@ -105,6 +117,9 @@ class CatalogBuild {
 
         val (prevVersion, previous) = CatalogStore.read(System.getProperty("catalog.previous")?.let(::File))
         println("CATALOG previous build: $prevVersion with ${previous.size} feeds")
+        // full: check and publish in one run. partial: check these sites and write partial.json.gz (a
+        // matrix shard). merge: read every shard's partial (catalog.partials) and publish.
+        val mode = System.getProperty("catalog.mode") ?: "full"
 
         data class Site(val discovery: Discovery, val adapter: CachingAdapter, val concurrency: Int, val spacingMs: Long)
         val sites = listOf<Site>(
@@ -133,6 +148,19 @@ class CatalogBuild {
         val broken = ConcurrentHashMap.newKeySet<String>()
         val perHostReport = ConcurrentHashMap<String, String>()
         val discovered = ConcurrentHashMap<String, List<Candidate>>()
+
+        if (mode == "merge") {
+            val dir = File(System.getProperty("catalog.partials") ?: error("catalog.partials not set"))
+            val files = dir.walkTopDown().filter { it.isFile && it.name == "partial.json.gz" }.toList()
+            println("CATALOG merging ${files.size} shards")
+            for (f in files) {
+                val part = json.decodeFromString(Partial.serializer(), java.util.zip.GZIPInputStream(f.inputStream()).bufferedReader().readText())
+                part.fresh.forEach { fresh[it.id] = it }
+                checkedIds += part.checkedIds; erroredIds += part.erroredIds
+                perHostReport += part.perHostReport; broken += part.broken
+                checked.addAndGet(part.checked); passed.addAndGet(part.passed)
+            }
+        } else {
 
         coroutineScope {
             sites.map { site ->
@@ -191,6 +219,15 @@ class CatalogBuild {
                 }
             }.awaitAll()
         }
+        }
+
+        if (mode == "partial") {
+            val part = Partial(fresh.values.toList(), checkedIds.toList(), erroredIds.toList(), perHostReport.toMap(), broken.toList(), checked.get(), passed.get())
+            java.util.zip.GZIPOutputStream(File(out, "partial.json.gz").outputStream()).use { it.write(json.encodeToString(Partial.serializer(), part).toByteArray()) }
+            tmp.deleteRecursively()
+            println("CATALOG shard done: ${part.fresh.size} feeds kept, ${part.checked} checked, ${part.passed} passed")
+            return@runBlocking
+        }
 
         // Sources CI can't reach (Reddit answers GitHub's network with 429): listed as unchecked, not
         // counted, and checked by the app itself the first time each one loads.
@@ -199,15 +236,16 @@ class CatalogBuild {
             .distinctBy { it.lowercase() }
         // rule34.xxx answers GitHub with 403 but works from phones; it uses Gelbooru's tag names, so
         // Gelbooru's tags that passed here are listed for it too, unchecked.
-        val gelbooruPassed = discovered["gelbooru.com"].orEmpty().filter { c -> fresh.containsKey(CatalogStore.idOf(c.source, c.entry)) }
+        val gelbooruPassed = fresh.values.filter { it.host == "gelbooru.com" && it.verified }.sortedByDescending { it.siteCount }
         for (c in gelbooruPassed.take(perHostLimit)) {
+            val kind = dev.pfeed.domain.catalog.FeedKind.of(c.kind)
             val tag = c.name.replace(' ', '_')
             val entry = json.encodeToString(dev.pfeed.data.settings.BooruFeed.serializer(), dev.pfeed.data.settings.BooruFeed("rule34.xxx", tag))
             val id = CatalogStore.idOf("booru", entry)
             if (fresh.containsKey(id)) continue
             fresh[id] = CatalogFeed(
-                id = id, source = "booru", host = "rule34.xxx", entry = entry, name = c.name, kind = c.kind.code,
-                categories = Taxonomy.label(c.name, c.kind, drawn = true), items = 0, siteCount = 0, newest = 0,
+                id = id, source = "booru", host = "rule34.xxx", entry = entry, name = c.name, kind = c.kind,
+                categories = Taxonomy.label(c.name, kind, drawn = true), items = 0, siteCount = 0, newest = 0,
                 checked = now, okStreak = 0, score = 0.25, thumb = null, verified = false,
             )
         }

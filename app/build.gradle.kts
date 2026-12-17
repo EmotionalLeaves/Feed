@@ -108,7 +108,7 @@ android {
             it.systemProperty("reco.bench", project.findProperty("reco.bench") ?: "false")
             it.systemProperty("reco.seeds", project.findProperty("reco.seeds") ?: "16")
             // The catalog builder runs only when given an output folder: -Pcatalog.out=/path (see CatalogBuild).
-            for (k in listOf("catalog.out", "catalog.previous", "catalog.minutes", "catalog.perHost", "catalog.sources")) {
+            for (k in listOf("catalog.out", "catalog.previous", "catalog.minutes", "catalog.perHost", "catalog.sources", "catalog.mode", "catalog.partials")) {
                 project.findProperty(k)?.let { v -> it.systemProperty(k, v) }
             }
             if (project.findProperty("catalog.out") != null) {
