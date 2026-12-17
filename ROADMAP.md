@@ -93,12 +93,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds milestone 4: 250,000.** The catalog is at 246,227 working feeds from 53 sites, plus about 15,000 unchecked ones, after the name-match re-check. Builds now run back to back: each one starts the next, as seven shards with a 40-minute budget. Next sources:
-- 35 tube sites that join through their own search, looking up performers the other sites list (two new shards, added in efd7d3e);
-- RedGIFs creators found through tag feeds;
-- the rest of the big boards' tag lists, read one window per build.
-
-Re-check on the emulator: the download installs, index build time, search under 300 ms. *Done when:* a published build has 250,000 or more working feeds, and the app stays fast.
+**Feeds: keep the catalog healthy and growing past 250,000, and the first download small.** Milestone 4 was reached at 261,028 working feeds (2026-12-17). Builds keep running back to back. Now: ship the catalog as .xz (7.14), and check on the emulator that it installs and how long unpacking takes. *Done when:* a published build installs the .xz catalog on the emulator, with setup still under about 10 s.
 
 ## Backlog
 
@@ -117,6 +112,8 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | 7.14 (building) | — | Smaller first download: the catalog also ships as .xz (16 MB dictionary), 12.1 MB instead of 21.3 MB as .gz at 261k feeds. The app tries .xz first and falls back to .gz. A unit test checks that the app reads the workflow's xz settings. |
+| 2026-12-17 | — (CI) | — | **Milestone 4 reached: 261,028 working feeds from 53 sites** (18:17 UTC build). 7.13 on the emulator at 259,724 rows: cold start 1.5 s, search median 11 ms. |
 | 2026-12-17 | — (CI) | 0653b96 build | First build with the name-match re-check: 48,109 of the checked name searches passed and 4,288 were removed. Catalog at 246,227 working feeds from 53 sites. |
 | 2026-12-17 | 7.13 (1014) | fed4445 | Settings → Sources shows the installed catalog's size, every feed and the number of sites (for example "244,440 feeds from 55 sites"), not just the sources you have turned on. The Sources screen header shows the same. Released with the same signer. Emulator at 259,724 catalog rows: cold start 1.5 s, search median 11 ms (worst 20 ms), category page 7 ms, 0 crashes, 0 ANRs. |
 | 2026-12-17 | — (CI) | 83c74af | Fix: name searches from before the name-match rule were carried over for 3 days without a re-check, so the 230,973 total included unchecked ones. They get checked again in the next build. Emulator at 169k feeds: cold start 1.8 s, search median 100 ms (worst 153 ms), category page 51 ms. |

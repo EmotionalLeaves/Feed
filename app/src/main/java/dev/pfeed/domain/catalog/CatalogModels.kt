@@ -59,6 +59,8 @@ object CatalogUrls {
     const val SCHEMA = 3
     /** Each layout has its own files, so an older app keeps getting the layout it reads. */
     const val FULL = "$BASE/catalog-v$SCHEMA.db.gz"
+    /** The same file as xz (16 MB dictionary): about 45% smaller. The app tries it first. */
+    const val FULL_XZ = "$BASE/catalog-v$SCHEMA.db.xz"
     /** Deltas carry feeds, not tables, so every layout shares them. */
     const val DELTA = "$BASE/delta-v2.json.gz"
     const val STATS = "$BASE/stats.json"

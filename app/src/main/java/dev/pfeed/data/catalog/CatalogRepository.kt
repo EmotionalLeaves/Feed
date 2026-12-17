@@ -135,10 +135,17 @@ class CatalogRepository @Inject constructor(
         val tmpDb = File(context.cacheDir, "catalog-download.db")
         try {
             _sync.value = Sync.Downloading(0, 0)
-            val req = Request.Builder().url(CatalogUrls.FULL).build()
             // A big file on a slow connection: no overall time limit, only a stall limit.
             val client = http.newBuilder().callTimeout(0, java.util.concurrent.TimeUnit.SECONDS).readTimeout(60, java.util.concurrent.TimeUnit.SECONDS).build()
-            client.newCall(req).execute().use { resp ->
+            // The smaller .xz first; the .gz if this release has no .xz yet.
+            var xz = true
+            var resp = client.newCall(Request.Builder().url(CatalogUrls.FULL_XZ).build()).execute()
+            if (resp.code == 404) {
+                resp.close()
+                xz = false
+                resp = client.newCall(Request.Builder().url(CatalogUrls.FULL).build()).execute()
+            }
+            resp.use { resp ->
                 if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
                 val body = resp.body ?: throw IOException("empty answer")
                 val total = body.contentLength()
@@ -157,7 +164,9 @@ class CatalogRepository @Inject constructor(
                 }
             }
             _sync.value = Sync.Installing
-            GZIPInputStream(tmpGz.inputStream().buffered(), 1 shl 16).use { input -> tmpDb.outputStream().buffered().use { input.copyTo(it) } }
+            val packed = tmpGz.inputStream().buffered(1 shl 16)
+            val unpacked = if (xz) org.tukaani.xz.XZInputStream(packed) else GZIPInputStream(packed, 1 shl 16)
+            unpacked.use { input -> tmpDb.outputStream().buffered(1 shl 16).use { input.copyTo(it, 1 shl 16) } }
             tmpGz.delete()
             if (!looksValid(tmpDb)) throw IOException("the downloaded catalog isn't readable")
             swapIn(tmpDb)
