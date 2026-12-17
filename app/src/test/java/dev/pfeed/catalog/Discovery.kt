@@ -145,16 +145,28 @@ class GelbooruTagDiscovery(
     private val cellCount = Regex("""<td>\s*(\d+)\s*</td>""")
     private val pid = Regex("""pid=(\d+)""")
 
+    /**
+     * These lists are long (50 tags a page) and slow to walk, so each build reads one window of
+     * [WINDOW_PAGES] pages, the window moving on with every build; feeds from the other windows are
+     * carried over until their window comes round again (well inside the 30 days a feed stays).
+     */
     override suspend fun discover(limit: Int): List<Candidate> {
         val out = ArrayList<Candidate>()
         val seen = HashSet<String>()
-        var offset = 0
+        val first = runCatching { http.getRaw(source, "https://$host/index.php?page=tags&s=list&sort=desc&order_by=index_count&pid=0") }.getOrNull()
+        val stepGuess = first?.let { f -> pid.findAll(f).map { it.groupValues[1].toInt() }.filter { it > 0 }.minOrNull() } ?: 50
+        val totalPages = (limit / stepGuess).coerceAtLeast(1)
+        val cycles = ((totalPages + WINDOW_PAGES - 1) / WINDOW_PAGES).coerceAtLeast(1)
+        val window = ((System.currentTimeMillis() / BUILD_MS) % cycles).toInt()
+        var offset = window * WINDOW_PAGES * stepGuess
+        println("CATALOG $host tag list: window ${window + 1} of $cycles (from tag ${offset + 1})")
         var step = 0
         var pages = 0
-        while (out.size < limit && pages < 1500) {
+        while (out.size < limit && pages < WINDOW_PAGES) {
             pages++
             val html = try {
-                http.getRaw(source, "https://$host/index.php?page=tags&s=list&sort=desc&order_by=index_count&pid=$offset")
+                if (offset == 0 && first != null) first
+                else http.getRaw(source, "https://$host/index.php?page=tags&s=list&sort=desc&order_by=index_count&pid=$offset")
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 println("CATALOG $host tag page at $offset failed: ${e.message ?: e.javaClass.simpleName}")
@@ -194,9 +206,14 @@ class GelbooruTagDiscovery(
             }
             if (rows == 0 || smallest < minPosts) break
             offset += step
-            delay(600)
+            delay(400)
         }
         return out
+    }
+
+    private companion object {
+        const val WINDOW_PAGES = 120
+        const val BUILD_MS = 45 * 60_000L
     }
 }
 
