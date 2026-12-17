@@ -13,8 +13,8 @@ on:
         description: Time budget per shard for health checks (minutes)
         default: "150"
       perHost:
-        description: Most candidates per site
-        default: "3000"
+        description: Most candidates per site (empty for each shard's own)
+        default: ""
 
 concurrency:
   group: catalog
@@ -25,7 +25,6 @@ permissions:
 
 env:
   MINUTES: ${{ github.event.inputs.minutes || '150' }}
-  PER_HOST: ${{ github.event.inputs.perHost || '3000' }}
 
 jobs:
   shard:
@@ -35,16 +34,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Boards have tens of thousands of tags each: go deep. Tube and clip indexes are smaller.
           - name: danbooru-e621
             sites: danbooru.donmai.us,aibooru.online,e621.net,e6ai.net
+            perHost: "15000"
           - name: moebooru-gelbooru
             sites: yande.re,konachan.com,gelbooru.com
+            perHost: "15000"
           - name: gelbooru-family
             sites: tbib.org,xbooru.com,realbooru.com,hypnohub.net
+            perHost: "15000"
           - name: tubes
             sites: xvideos.com,pornhub.com,eporner.com,redtube.com,tnaflix.com,porntrex.com
+            perHost: "5000"
           - name: clips-philomena
             sites: redgifs.com,derpibooru.org,furbooru.org
+            perHost: "5000"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -67,7 +72,7 @@ jobs:
         run: |
           ./gradlew --no-daemon testDebugUnitTest --tests dev.pfeed.catalog.CatalogBuild \
             -Pcatalog.mode=partial -Pcatalog.out="$PWD/catalog-out" -Pcatalog.sources="${{ matrix.sites }}" \
-            -Pcatalog.minutes="$MINUTES" -Pcatalog.perHost="$PER_HOST" $PREV
+            -Pcatalog.minutes="$MINUTES" -Pcatalog.perHost="${{ github.event.inputs.perHost || matrix.perHost }}" $PREV
       - uses: actions/upload-artifact@v5
         with:
           name: partial-${{ matrix.name }}
@@ -106,7 +111,7 @@ jobs:
       - name: Merge
         run: |
           ./gradlew --no-daemon testDebugUnitTest --tests dev.pfeed.catalog.CatalogBuild \
-            -Pcatalog.mode=merge -Pcatalog.partials="$PWD/partials" -Pcatalog.out="$PWD/catalog-out" -Pcatalog.perHost="$PER_HOST" $PREV
+            -Pcatalog.mode=merge -Pcatalog.partials="$PWD/partials" -Pcatalog.out="$PWD/catalog-out" -Pcatalog.perHost=15000 $PREV
           ls -la catalog-out
       - name: Report
         if: always()
