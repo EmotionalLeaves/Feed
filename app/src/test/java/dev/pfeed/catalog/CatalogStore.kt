@@ -59,11 +59,11 @@ object CatalogStore {
      * builder writes is exactly the database the app opens: same tables, indexes, full-text triggers
      * and identity hash. The phone just swaps the file in.
      */
-    private fun schemaStatements(): List<String> {
+    private fun schemaStatements(schema: Int): List<String> {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }
-            .map { File(it, "app/schemas/dev.pfeed.data.catalog.CatalogDatabase/$SCHEMA.json") to File(it, "schemas/dev.pfeed.data.catalog.CatalogDatabase/$SCHEMA.json") }
+            .map { File(it, "app/schemas/dev.pfeed.data.catalog.CatalogDatabase/$schema.json") to File(it, "schemas/dev.pfeed.data.catalog.CatalogDatabase/$schema.json") }
             .flatMap { sequenceOf(it.first, it.second) }
-            .firstOrNull { it.isFile } ?: error("Catalog schema $SCHEMA.json not found (compile the app first)")
+            .firstOrNull { it.isFile } ?: error("Catalog schema $schema.json not found (compile the app first)")
         val db = Json.parseToJsonElement(root.readText()).jsonObject["database"]!!.jsonObject
         val out = ArrayList<String>()
         for (e in db["entities"]!!.jsonArray) {
@@ -77,17 +77,24 @@ object CatalogStore {
         return out
     }
 
-    /** Writes the catalog database to [file] in the app's own layout, replacing it. */
-    fun write(file: File, version: Long, feeds: Collection<CatalogFeed>) {
+    /**
+     * Writes the catalog database to [file] in the app's layout [schema], replacing it. The current
+     * layout ships the feeds only ([light]): the phone builds the search and category indexes after
+     * the download, which keeps the file a fraction of the size. The first layout (7.8) expects them
+     * in the file.
+     */
+    fun write(file: File, version: Long, feeds: Collection<CatalogFeed>, schema: Int = SCHEMA, light: Boolean = true) {
         file.delete()
-        val statements = schemaStatements()
+        val statements = schemaStatements(schema)
+        val triggers = statements.filter { it.startsWith("CREATE TRIGGER") }
         open(file).use { c ->
             c.createStatement().use { s ->
                 s.executeUpdate("PRAGMA page_size = 4096")
-                s.executeUpdate("PRAGMA user_version = $SCHEMA")
+                s.executeUpdate("PRAGMA user_version = $schema")
             }
             c.autoCommit = false
-            c.createStatement().use { s -> for (sql in statements) s.executeUpdate(sql) }
+            // Light: the full-text triggers come after the rows, so the search index stays empty.
+            c.createStatement().use { s -> for (sql in statements) if (!light || sql !in triggers) s.executeUpdate(sql) }
             c.prepareStatement("INSERT INTO catalog_meta (k, v) VALUES (?, ?)").use { p ->
                 for ((k, v) in listOf("version" to version.toString(), "schema" to SCHEMA.toString(), "feeds" to feeds.size.toString())) {
                     p.setString(1, k); p.setString(2, v); p.addBatch()
@@ -101,7 +108,7 @@ object CatalogStore {
                     p.setString(1, f.id); p.setString(2, f.source); p.setString(3, f.host); p.setString(4, f.entry)
                     p.setString(5, f.name); p.setString(6, f.kind); p.setString(7, "," + f.categories.joinToString(",") + ",")
                     p.setInt(8, f.items); p.setInt(9, f.siteCount); p.setLong(10, f.newest); p.setLong(11, f.checked)
-                    p.setInt(12, f.okStreak); p.setDouble(13, f.score); p.setString(14, f.thumb); p.setInt(15, if (f.verified) 1 else 0)
+                    p.setInt(12, f.okStreak); p.setDouble(13, f.score); p.setString(14, if (light) null else f.thumb); p.setInt(15, if (f.verified) 1 else 0)
                     p.addBatch()
                 }
                 p.executeBatch()
@@ -112,11 +119,12 @@ object CatalogStore {
                     val cats = (f.categories + f.categories.mapNotNull { Taxonomy.byId(it)?.parent }).toSet()
                     for (cat in cats) {
                         perCategory[cat] = (perCategory[cat] ?: 0) + 1
+                        if (light) continue
                         p.setString(1, cat); p.setString(2, f.id); p.setDouble(3, f.score); p.setLong(4, f.newest); p.setInt(5, f.okStreak)
                         p.addBatch()
                     }
                 }
-                p.executeBatch()
+                if (!light) p.executeBatch()
             }
             c.prepareStatement("INSERT INTO catalog_category (id, name, parent, feeds) VALUES (?, ?, ?, ?)").use { p ->
                 for (cat in Taxonomy.all) {
@@ -125,6 +133,7 @@ object CatalogStore {
                 }
                 p.executeBatch()
             }
+            if (light) c.createStatement().use { s -> for (t in triggers) s.executeUpdate(t) }
             c.commit()
             c.autoCommit = true
             c.createStatement().use { it.executeUpdate("VACUUM") }
@@ -132,7 +141,10 @@ object CatalogStore {
     }
 
     fun gzip(src: File, dst: File) {
-        GZIPOutputStream(dst.outputStream().buffered(), 1 shl 16).use { out -> src.inputStream().use { it.copyTo(out) } }
+        val out = object : GZIPOutputStream(dst.outputStream().buffered(), 1 shl 16) {
+            init { def.setLevel(java.util.zip.Deflater.BEST_COMPRESSION) }
+        }
+        out.use { o -> src.inputStream().use { it.copyTo(o) } }
     }
 
     fun writeDelta(dst: File, json: Json, delta: CatalogDelta) {

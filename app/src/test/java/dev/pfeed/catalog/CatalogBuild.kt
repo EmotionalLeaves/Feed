@@ -270,10 +270,16 @@ class CatalogBuild {
             if (now - f.checked < 30 * 86_400) merged[id] = f
         }
 
-        val catalogFile = File(out, "catalog.db")
+        val schema = CatalogStore.SCHEMA
+        val catalogFile = File(out, "catalog-v$schema.db")
         CatalogStore.write(catalogFile, version, merged.values)
-        CatalogStore.gzip(catalogFile, File(out, "catalog.db.gz"))
+        CatalogStore.gzip(catalogFile, File(out, "catalog-v$schema.db.gz"))
         val delta = CatalogStore.delta(prevVersion, version, previous, merged)
+        CatalogStore.writeDelta(File(out, "delta-v$schema.json.gz"), json, delta)
+        // 7.8 reads the first layout under the first names; kept until it has updated itself away.
+        val legacy = File(out, "catalog.db")
+        CatalogStore.write(legacy, version, merged.values, schema = dev.pfeed.domain.catalog.CatalogUrls.LEGACY_SCHEMA, light = false)
+        CatalogStore.gzip(legacy, File(out, "catalog.db.gz"))
         CatalogStore.writeDelta(File(out, "delta.json.gz"), json, delta)
 
         val working = merged.values.filter { it.verified }
@@ -295,7 +301,7 @@ class CatalogBuild {
             minutes = (System.currentTimeMillis() - started) / 60_000,
         )
         File(out, "stats.json").writeText(json.encodeToString(Stats.serializer(), stats))
-        File(out, "summary.md").writeText(summary(stats, perHostReport, catalogFile, File(out, "catalog.db.gz"), File(out, "delta.json.gz")))
+        File(out, "summary.md").writeText(summary(stats, perHostReport, catalogFile, File(out, "catalog-v$schema.db.gz"), File(out, "delta-v$schema.json.gz")))
         tmp.deleteRecursively()
         println("CATALOG done: ${stats.feeds} feeds from ${stats.sources} sites (${stats.added} added, ${stats.removed} removed) in ${stats.minutes} min")
     }

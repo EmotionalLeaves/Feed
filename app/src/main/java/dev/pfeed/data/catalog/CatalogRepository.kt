@@ -118,6 +118,7 @@ class CatalogRepository @Inject constructor(
             tmpGz.delete()
             if (!looksValid(tmpDb)) throw IOException("the downloaded catalog isn't readable")
             swapIn(tmpDb)
+            finishInstall()
             mirrorPrefs()
             val n = dao().count()
             _sync.value = Sync.Done(n)
@@ -130,6 +131,44 @@ class CatalogRepository @Inject constructor(
             dev.pfeed.CrashLog.note("catalog", "download failed: ${e.message ?: e.javaClass.simpleName}")
             false
         }
+    }
+
+    /**
+     * The download carries only the feeds themselves (that keeps it small); the search index and
+     * the category index are built here, once per full download. Deltas keep both up to date after.
+     */
+    private fun finishInstall() {
+        val started = System.currentTimeMillis()
+        val database = synchronized(this) { db ?: open().also { db = it } }
+        val sql = database.openHelper.writableDatabase
+        val hasCategories = sql.query("SELECT 1 FROM catalog_feed_category LIMIT 1").use { it.moveToFirst() }
+        if (!hasCategories) {
+            val parentOf = dev.pfeed.domain.catalog.Taxonomy.all.associate { it.id to it.parent }
+            sql.beginTransaction()
+            try {
+                val insert = sql.compileStatement("INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak) VALUES (?, ?, ?, ?, ?)")
+                sql.query("SELECT id, categories, score, newest, ok_streak FROM catalog_feed").use { c ->
+                    while (c.moveToNext()) {
+                        val id = c.getString(0)
+                        val cats = c.getString(1).split(',').filter { it.isNotEmpty() }
+                        for (cat in (cats + cats.mapNotNull { parentOf[it] }).toSet()) {
+                            insert.bindString(1, cat); insert.bindString(2, id); insert.bindDouble(3, c.getDouble(2))
+                            insert.bindLong(4, c.getLong(3)); insert.bindLong(5, c.getLong(4))
+                            insert.executeInsert()
+                            insert.clearBindings()
+                        }
+                    }
+                }
+                sql.setTransactionSuccessful()
+            } finally {
+                sql.endTransaction()
+            }
+        }
+        val hasSearch = sql.query("SELECT 1 FROM catalog_fts LIMIT 1").use { it.moveToFirst() }
+        if (!hasSearch) sql.execSQL("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild')")
+        val ms = System.currentTimeMillis() - started
+        dev.pfeed.CrashLog.note("catalog", "indexes built in $ms ms")
+        if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog indexes built in $ms ms")
     }
 
     /** A real SQLite file of this layout version, with feeds in it. */

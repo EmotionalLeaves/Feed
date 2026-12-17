@@ -164,7 +164,7 @@ jobs:
             echo
             grep -E 'search "[^"]+": ' pfhealth.txt | sed -E 's/.*PFHEALTH: //; s/^/- /' || true
             grep -E 'diagnostics: ' pfhealth.txt | sed -E 's/.*PFHEALTH: //; s/^/- /' || true
-            grep -E 'PFHEALTH: catalog(:| speed| feed opened)' pfhealth.txt | sed -E 's/.*PFHEALTH: //; s/^/- /' || true
+            grep -E 'PFHEALTH: catalog(:| speed| feed opened| indexes)' pfhealth.txt | sed -E 's/.*PFHEALTH: //; s/^/- /' || true
             grep -E 'first batch: |(FOR_YOU|LATEST): [0-9]+ posts' pfhealth.txt | sed -E 's/.*PFHEALTH: //; s/^/- /' || true
             FF=$(grep -oE 'first frame [0-9]+ ms' pfhealth.txt | grep -oE '[0-9]+' | sort -n)
             if [ -n "$FF" ]; then

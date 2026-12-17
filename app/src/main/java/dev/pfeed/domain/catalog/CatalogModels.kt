@@ -41,9 +41,12 @@ data class CatalogDelta(
 /** The catalog's download locations (the "catalog" pre-release, rebuilt by catalog.yml). */
 object CatalogUrls {
     private const val BASE = "https://github.com/EmotionalLeaves/feed/releases/download/catalog"
-    const val FULL = "$BASE/catalog.db.gz"
-    const val DELTA = "$BASE/delta.json.gz"
+    /** Table layout of the downloaded file (CatalogDatabase's version); the builder writes this one. */
+    const val SCHEMA = 2
+    /** Each layout has its own files, so an older app keeps getting the layout it reads. */
+    const val FULL = "$BASE/catalog-v$SCHEMA.db.gz"
+    const val DELTA = "$BASE/delta-v$SCHEMA.json.gz"
     const val STATS = "$BASE/stats.json"
-    /** Table layout of the downloaded file; must match the builder's CatalogStore.SCHEMA. */
-    const val SCHEMA = 1
+    /** The first layout (7.8) used these names; the builder keeps writing them for that version. */
+    const val LEGACY_SCHEMA = 1
 }

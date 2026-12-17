@@ -149,7 +149,7 @@ object Taxonomy {
      * Every subcategory for a feed: from its own name (always), plus the ones that most of its first
      * items share ([itemTags]: one list per item), plus what its kind implies. At most [max].
      */
-    fun label(name: String, kind: FeedKind, itemTags: List<List<String>> = emptyList(), drawn: Boolean = false, max: Int = 6): List<String> {
+    fun label(name: String, kind: FeedKind, itemTags: List<List<String>> = emptyList(), drawn: Boolean = false, max: Int = 4): List<String> {
         val own = categoriesOf(name).toMutableList()
         when (kind) {
             FeedKind.ARTIST -> own += "drawn/artists"

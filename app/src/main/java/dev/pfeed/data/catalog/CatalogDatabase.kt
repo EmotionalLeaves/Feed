@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.Flow
  */
 @Database(
     entities = [CatalogFeedEntity::class, CatalogFts::class, FeedCategoryEntity::class, CatalogCategoryEntity::class, CatalogMetaEntity::class, FeedPrefEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class CatalogDatabase : RoomDatabase() {
@@ -81,7 +81,9 @@ data class CatalogFts(
 @Entity(
     tableName = "catalog_feed_category",
     primaryKeys = ["cat", "id"],
-    indices = [Index("cat", "score"), Index("cat", "newest"), Index("cat", "ok_streak"), Index("id")],
+    // Built on the phone after a download (it's most of the catalog's size). Popular is an index walk;
+    // fresh and reliable sort a category's rows in memory, which stays fast even for big categories.
+    indices = [Index("cat", "score"), Index("id")],
 )
 data class FeedCategoryEntity(
     val cat: String,
