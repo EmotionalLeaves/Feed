@@ -198,8 +198,9 @@ class CatalogRepository @Inject constructor(
                 sql.endTransaction()
             }
         }
-        val hasSearch = sql.query("SELECT 1 FROM catalog_fts LIMIT 1").use { it.moveToFirst() }
-        if (!hasSearch) sql.execSQL("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild')")
+        // Always: the full-text table reads through to catalog_feed, so a select from it can't tell an
+        // empty index from a built one (the download ships it empty).
+        sql.execSQL("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild')")
         val ms = System.currentTimeMillis() - started
         dev.pfeed.CrashLog.note("catalog", "indexes built in $ms ms")
         if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog indexes built in $ms ms")
