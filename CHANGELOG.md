@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.10 — 2026-12-17
+
+Keeps up with a big catalog
+
+- **Faster with tens of thousands of feeds.** Big categories open in a moment instead of most of a second, search stays well under a third of a second, and setting up a freshly downloaded catalog takes about a third of the time it did.
+- **80,000+ feeds and climbing.** The catalog now rebuilds back to back, adding about 20,000 feeds a build. Pornhub categories and many more performers are in.
+- The catalog is downloaded only once on first launch, even if several parts of the app ask for it at the same time.
+
 ## 7.9 — 2026-12-16
 
 Feeds that keep coming

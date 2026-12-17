@@ -71,7 +71,10 @@ class CatalogRepository @Inject constructor(
     suspend fun feedCount(): Int = withContext(Dispatchers.IO) { runCatching { dao().count() }.getOrDefault(0) }
 
     /** First launch: the whole catalog, unless one is already installed. */
-    suspend fun ensureInstalled(): Boolean = if (feedCount() > 0) true else downloadFull()
+    suspend fun ensureInstalled(): Boolean = if (feedCount() > 0) true else lock.withLock {
+        // Checked again under the lock: two callers at launch would otherwise both download it.
+        if (feedCount() > 0) true else downloadFullLocked()
+    }
 
     @Volatile private var lastRefreshAt = 0L
 
