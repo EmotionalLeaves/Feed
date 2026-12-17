@@ -231,6 +231,8 @@ fun FeedScreen(nav: NavController, locked: Boolean, vm: FeedViewModel = hiltView
         }
     }
 
+    // A catalog feed page: its name from the catalog (the in-memory name is lost if the app restarts).
+    val catalogName by androidx.compose.runtime.produceState<String?>(null, vm.tag) { value = vm.catalogName() }
     val pagerState = rememberPagerState(initialPage = vm.startIndex) { items.size }
     val pagerScope = rememberCoroutineScope()
     // Rebuilt after Android killed the app in the background: back to the post you were on.
@@ -540,7 +542,7 @@ fun FeedScreen(nav: NavController, locked: Boolean, vm: FeedViewModel = hiltView
                 when {
                     it.startsWith("@") -> it
                     // A catalog feed opened from Browse: its name.
-                    it.startsWith(dev.pfeed.domain.catalog.CatalogFeeds.PREFIX) -> dev.pfeed.domain.catalog.CatalogFeeds.titleOf(it) ?: it
+                    it.startsWith(dev.pfeed.domain.catalog.CatalogFeeds.PREFIX) -> catalogName ?: dev.pfeed.domain.catalog.CatalogFeeds.titleOf(it) ?: it
                     // A site's page: its name.
                     it.startsWith(dev.pfeed.source.tube.TubeAdapter.SITE_PREFIX) -> dev.pfeed.source.tube.TubeSite.byHost(it.removePrefix(dev.pfeed.source.tube.TubeAdapter.SITE_PREFIX))?.label ?: it
                     else -> "#" + it.replace('_', ' ')

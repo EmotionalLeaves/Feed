@@ -85,8 +85,16 @@ class FeedViewModel @Inject constructor(
     val livePreviews: dev.pfeed.ui.common.LivePreviews,
     private val clipLibrary: dev.pfeed.data.repo.ClipLibrary,
     private val position: dev.pfeed.data.repo.FeedPosition,
-    catalog: dev.pfeed.data.catalog.CatalogRepository,
+    private val catalog: dev.pfeed.data.catalog.CatalogRepository,
 ) : ViewModel() {
+    /** A catalog feed page's name, read from the catalog (so it survives the app being restarted). */
+    suspend fun catalogName(): String? {
+        val t = tag?.takeIf { it.startsWith(dev.pfeed.domain.catalog.CatalogFeeds.PREFIX) } ?: return null
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { catalog.dao().feed(t.removePrefix(dev.pfeed.domain.catalog.CatalogFeeds.PREFIX))?.name }.getOrNull()
+        }
+    }
+
     /** The feed catalog's first download, shown as a small pill on the main feed while it runs. */
     val catalogSync: kotlinx.coroutines.flow.StateFlow<dev.pfeed.data.catalog.CatalogRepository.Sync> = catalog.sync
 

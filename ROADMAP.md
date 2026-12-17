@@ -56,8 +56,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 1. **Feeds: sources CI can't reach.** rule34.xxx answers GitHub with HTTP 403, YouPorn and SpankBang too, and Reddit with 429. Plan: list their feeds as unchecked, built from the matching tag vocabulary (rule34 shares Gelbooru's), and let the app check each one when it first loads.
 2. **Feeds M3–M4: 50,000 → 250,000.** More tube sites (the TXXX family: txxx, hclips, upornia, hdzog, hotmovs, vxxx and tubepornclassic share one engine), RedGIFs niches and creators, Philomena boards, Mastodon hashtags and comics. Split the builder into matrix jobs once one job can't cover it. Re-check app speed at each milestone.
-3. **Feeds: show catalog feed titles after the app restarts.** A catalog feed page that comes back after process death shows "Feed" instead of its name, because names are only remembered in memory.
-4. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
+3. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
 
