@@ -708,6 +708,15 @@ class SmokeTest {
             android.util.Log.i("PFHEALTH", "catalog search \"$q\": ${rows.size} feeds in $ms ms")
             ms
         }
+        // The wider pool that search ranks by name in the background (CatalogViewModel.rankPool).
+        val poolTimes = listOf("anal", "blonde hair", "cosplay").map { q ->
+            val t0 = System.nanoTime()
+            val rows = kotlinx.coroutines.runBlocking { dao.search(dev.pfeed.domain.catalog.CatalogFeeds.ftsQuery(q)!!, dev.pfeed.ui.catalog.CatalogViewModel.RANK_POOL, 0) }
+            val ms = (System.nanoTime() - t0) / 1_000_000
+            android.util.Log.i("PFHEALTH", "catalog search pool \"$q\": ${rows.size} feeds in $ms ms")
+            ms
+        }
+        android.util.Log.i("PFHEALTH", "catalog search pool: worst ${poolTimes.max()} ms (in the background; the first page doesn't wait)")
         val pageMs = run {
             val t0 = System.nanoTime()
             kotlinx.coroutines.runBlocking { dao.page(dev.pfeed.data.catalog.CategoryPages.popular("drawn", 60, 0)) }

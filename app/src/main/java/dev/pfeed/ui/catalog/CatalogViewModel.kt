@@ -143,22 +143,17 @@ class CatalogViewModel @Inject constructor(
                         val scope = dev.pfeed.domain.filter.HardRules.queryScope(q)
                         val match = ftsQuery(q)
                         if (match == null || scope == dev.pfeed.domain.filter.HardRules.Scope.NONE) return@runCatching emptyList()
-                        // The first page is picked from a wider pool, ranked by how well each name answers
-                        // the search; later pages continue from that pool, then in catalog order.
-                        if (offset == 0) {
-                            val pool = dao.search(match, RANK_POOL, 0)
-                            searchPool = pool.withIndex()
-                                .sortedWith(compareBy({ dev.pfeed.domain.catalog.CatalogFeeds.nameTier(it.value.name, q) }, { it.index }))
-                                .map { it.value }
-                            searchPoolFull = pool.size == RANK_POOL
-                        }
+                        // The first page comes at once: the first matches in catalog order, ranked by how
+                        // well each name answers the search. A wider pool is then ranked the same way in the
+                        // background (rankPool) and replaces the first page if you haven't scrolled yet;
+                        // a query with few matches can take a second to collect, so nothing waits on it.
                         val found = when {
+                            offset == 0 -> { searchPool = emptyList(); rank(dao.search(match, PAGE, 0), q) }
                             offset < searchPool.size -> searchPool.subList(offset, minOf(searchPool.size, offset + PAGE)).let { p ->
-                                // At the pool's end, top the page up from the rest of the catalog.
                                 if (p.size < PAGE && searchPoolFull) p + dao.search(match, PAGE - p.size, searchPool.size) else p
                             }
-                            searchPoolFull -> dao.search(match, PAGE, offset)
-                            else -> emptyList()
+                            searchPool.isNotEmpty() && !searchPoolFull -> emptyList()
+                            else -> dao.search(match, PAGE, offset)
                         }
                         // Asked for something blocked only on real-people content: drawn feeds only.
                         if (scope == dev.pfeed.domain.filter.HardRules.Scope.DRAWN_ONLY) found.filterNot { dev.pfeed.domain.filter.HardRules.isRealSource(it.source, it.host) } else found
@@ -173,7 +168,35 @@ class CatalogViewModel @Inject constructor(
             if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog page ${page.size} rows in $lastQueryMs ms (${if (q.isNotEmpty()) "search" else "category"})")
             if (page.size < PAGE) end = true
             _rows.value = _rows.value + page
+            if (q.isNotEmpty() && offset == 0 && page.size == PAGE) rankPool(q)
             _loading.value = false
+        }
+    }
+
+    private fun rank(rows: List<CatalogRow>, q: String): List<CatalogRow> = rows.withIndex()
+        .sortedWith(compareBy({ dev.pfeed.domain.catalog.CatalogFeeds.nameTier(it.value.name, q) }, { it.index }))
+        .map { it.value }
+
+    /** Ranks the first [RANK_POOL] matches by name and shows the best of them, unless you've moved on. */
+    private fun rankPool(q: String) {
+        viewModelScope.launch {
+            val started = System.nanoTime()
+            val pool = withContext(Dispatchers.IO) {
+                runCatching {
+                    val match = ftsQuery(q) ?: return@runCatching emptyList()
+                    val rows = repo.dao().search(match, RANK_POOL, 0)
+                    val scope = dev.pfeed.domain.filter.HardRules.queryScope(q)
+                    if (scope == dev.pfeed.domain.filter.HardRules.Scope.DRAWN_ONLY) rows.filterNot { dev.pfeed.domain.filter.HardRules.isRealSource(it.source, it.host) } else rows
+                }.getOrDefault(emptyList())
+            }
+            if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog search pool ${pool.size} rows in ${(System.nanoTime() - started) / 1_000_000} ms")
+            // Only while the same search is showing just its first page.
+            if (_query.value.trim() != q || _rows.value.size > PAGE || pool.size <= PAGE) return@launch
+            val ranked = rank(pool, q)
+            searchPool = ranked
+            searchPoolFull = pool.size == RANK_POOL
+            _rows.value = ranked.take(PAGE)
+            end = false
         }
     }
 
