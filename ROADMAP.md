@@ -75,6 +75,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | 7.9 (building) | 284a21e | Caught by the emulator before release: after downloading the smaller catalog, search found nothing (the full-text index was never built, because checking it read through to the feeds). The index is now always rebuilt after a full download. |
 | 2026-12-17 | 7.9 (building) | a84df11 | Faster feed updates: the catalog is rebuilt hourly, and every build is published as a link in a chain of small deltas. The app applies the chain from its own version on every open (at most every 5 minutes) and hourly in the background on any connection; a whole new catalog downloads only on unmetered connections. |
 | 2026-12-17 | — (CI) | a601736 | Catalog builder: the time budget now holds (queued checks used to ignore it, so a shard could run for hours). Latest build: 30,561 working feeds from 15 sites, plus 3,428 unchecked (Reddit, rule34.xxx). |
 | 2026-12-17 | 7.8 | 0349f4b | Released 7.8 (versionCode 967): same signer and app id, monkey 0/0, restore matched. The first publish attempt got a temporary GitHub 403; the next run published it. |
