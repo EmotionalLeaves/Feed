@@ -82,6 +82,14 @@ class SettingsRepository @Inject constructor(
                 contentFilterVersion = LIBRARY_VERSION,
             )
         }
+        // Hard content rules, on every read: no feed named for assault, hidden cameras, bestiality or
+        // minors survives in saved settings, whoever added it (see HardRules).
+        val ok = dev.pfeed.domain.filter.HardRules::allowsText
+        out = out.copy(
+            redditSubs = out.redditSubs.filter(ok),
+            mastodonFeeds = out.mastodonFeeds.filter { ok(it.tag.orEmpty()) },
+            booruFeeds = out.booruFeeds.filter { ok(it.tags.orEmpty().replace("rating:explicit", "")) },
+        )
         return out
     }
 

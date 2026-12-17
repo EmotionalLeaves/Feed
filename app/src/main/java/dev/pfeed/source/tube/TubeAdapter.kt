@@ -82,7 +82,7 @@ class TubeAdapter @Inject constructor(
             attempt { http.getRaw(id, "https://www.xvideos.com/search-suggest/" + java.net.URLEncoder.encode(p, "UTF-8").replace("+", "%20"), mapOf("X-Requested-With" to "XMLHttpRequest")) }.getOrNull()
         } ?: return emptyList()
         return Regex(""""N"\s*:\s*"([^"]{2,60})"""").scan(body).map { it.groupValues[1].trim() }
-            .filter { it.isNotEmpty() && dev.pfeed.domain.filter.MinorsFilter.allowsText(it) }.distinct().take(SUGGEST_MAX).toList()
+            .filter { it.isNotEmpty() && dev.pfeed.domain.filter.HardRules.allowsText(it) }.distinct().take(SUGGEST_MAX).toList()
     }
 
     suspend fun topOf(hosts: List<String>): List<MediaItem> = coroutineScope {

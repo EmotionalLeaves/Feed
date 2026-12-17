@@ -17,6 +17,7 @@ data class Blocklist(
 ) {
     fun allows(item: MediaItem): Boolean {
         if (!MinorsFilter.allows(item)) return false
+        if (!HardRules.allows(item)) return false
         if (!ContentRating.isAdult(item)) return false
         if (hideAi && AiArt.isAi(item)) return false
         // Sites the app has dropped: nothing from them, even posts fetched before they went.

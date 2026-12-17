@@ -838,12 +838,16 @@ object DefaultSources {
     )
 
     /** Hand-picked feeds first, then the generated [SourceCatalog]; de-duplicated. */
-    val redditSubs: List<String> = (curatedRedditSubs + SourceCatalog.redditSubs).distinctBy { it.trim().lowercase() }
+    val redditSubs: List<String> = (curatedRedditSubs + SourceCatalog.redditSubs)
+        .filter { dev.pfeed.domain.filter.HardRules.allowsText(it) }
+        .distinctBy { it.trim().lowercase() }
     val mastodonFeeds: List<MastodonFeed> = (curatedMastodonFeeds + SourceCatalog.mastodonFeeds)
         .filterNot { MastodonExclusions.isExcluded(it.host) || isRetiredHost(it.host) }
+        .filter { dev.pfeed.domain.filter.HardRules.allowsText(it.tag.orEmpty()) }
         .distinctBy { it.host.trim().lowercase() + "|" + (it.tag?.trim()?.lowercase() ?: "") }
     val booruFeeds: List<BooruFeed> = (curatedBooruFeeds + SourceCatalog.booruFeeds)
         .filterNot { isRetiredHost(it.host) }
+        .filter { dev.pfeed.domain.filter.HardRules.allowsText(it.tags.orEmpty().replace("rating:explicit", "")) }
         .distinctBy { it.host.trim().lowercase() + "|" + (it.tags?.trim()?.lowercase() ?: "") }
 
     /**

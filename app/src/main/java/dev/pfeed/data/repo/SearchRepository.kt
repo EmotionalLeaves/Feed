@@ -51,6 +51,11 @@ class SearchRepository @Inject constructor(
 ) {
     fun search(query: String): Flow<SearchResult> = channelFlow {
         val started = System.currentTimeMillis()
+        // Hard content rules: a blocked query gets no results at all, not filtered ones.
+        if (!dev.pfeed.domain.filter.HardRules.allowsText(query)) {
+            send(SearchResult(emptyList(), emptyList(), 0))
+            return@channelFlow
+        }
         val adapters = registry.enabledAdapters()
         if (adapters.isEmpty()) {
             send(SearchResult(emptyList(), listOf("No sources enabled"), 0))
