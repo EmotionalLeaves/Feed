@@ -93,7 +93,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds: keep the catalog healthy and growing past 250,000, and the first download small.** Milestone 4 was reached at 261,028 working feeds (2026-12-17). Builds keep running back to back. Now: ship the catalog as .xz (7.14), and check on the emulator that it installs and how long unpacking takes. *Done when:* a published build installs the .xz catalog on the emulator, with setup (unpacking plus the search index) under about 15 s there. The emulator builds the search index in 11.7 s at 276k feeds; this build machine does it in 0.4 s, so a phone should take a few seconds.
+**Feeds: keep the catalog healthy and growing.** Milestone 4 was reached at 261,028 working feeds; the catalog is at 307,434 from 53 sites, and the first download is 13.9 MB as .xz. Builds keep running back to back. Watch each build's removed count and the emulator's speed numbers, and fix any slowdown before adding more sources. *Done when:* ongoing. Each audit checks that the 30-day, health, duplicate and name-match rules still hold.
 
 ## Backlog
 
@@ -112,7 +112,8 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
-| 2026-12-17 | 7.14 (building) | — | Smaller first download: the catalog also ships as .xz (16 MB dictionary), 12.1 MB instead of 21.3 MB as .gz at 261k feeds. The app tries .xz first and falls back to .gz. A unit test checks that the app reads the workflow's xz settings. |
+| 2026-12-17 | — (CI) | run 50144118896 | Emulator installed the .xz catalog: 322,718 rows (307,434 working plus 15,284 unchecked). The download is 13.9 MB instead of 24.5 MB as .gz. Search index built in 10.1 s on the emulator; search median 34 ms, worst 105 ms; category page 26 ms. |
+| 2026-12-17 | 7.14 (1015) | 2abebf1 | Smaller first download: the catalog also ships as .xz (16 MB dictionary), 12.1 MB instead of 21.3 MB as .gz at 261k feeds. The app tries .xz first and falls back to .gz. A unit test checks that the app reads the workflow's xz settings. |
 | 2026-12-17 | — (CI) | — | **Milestone 4 reached: 261,028 working feeds from 53 sites** (18:17 UTC build). 7.13 on the emulator at 259,724 rows: cold start 1.5 s, search median 11 ms. |
 | 2026-12-17 | — (CI) | 0653b96 build | First build with the name-match re-check: 48,109 of the checked name searches passed and 4,288 were removed. Catalog at 246,227 working feeds from 53 sites. |
 | 2026-12-17 | 7.13 (1014) | fed4445 | Settings → Sources shows the installed catalog's size, every feed and the number of sites (for example "244,440 feeds from 55 sites"), not just the sources you have turned on. The Sources screen header shows the same. Released with the same signer. Emulator at 259,724 catalog rows: cold start 1.5 s, search median 11 ms (worst 20 ms), category page 7 ms, 0 crashes, 0 ANRs. |
