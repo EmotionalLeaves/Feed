@@ -1,3 +1,12 @@
+## 7.9 — 2026-12-16
+Feeds that keep coming
+
+- **New feeds arrive within the hour.** The catalog is rebuilt every hour, and the app catches up each time you open it and hourly in the background, on any connection. Each update is small: only what changed. A phone that's been away applies the missed updates in order. A whole new catalog is downloaded only after more than four days away, and then only on Wi-Fi.
+- **Much smaller catalog download.** About 2 MB instead of 13 MB at 25,000 feeds; the phone builds its search index after downloading.
+- **25,000+ feeds and growing.** More image boards, six tube sites' tags, performers and categories, RedGIFs tags and Furbooru are in the catalog.
+- **Following, at the top of All feeds.** Feeds you follow are listed first. Settings → Sources links to All feeds too.
+- **Catalog feed pages keep their name** after the app has been closed in the background.
+
 ## 7.8 — 2026-12-16
 Every feed, in one place
 
