@@ -178,6 +178,7 @@ class CatalogRepository @Inject constructor(
         val started = System.currentTimeMillis()
         val database = synchronized(this) { db ?: open().also { db = it } }
         val sql = database.openHelper.writableDatabase
+        var splitMs = 0L
         val hasCategories = sql.query("SELECT 1 FROM catalog_feed_category LIMIT 1").use { it.moveToFirst() }
         if (!hasCategories) {
             // In SQL, not row by row from here: split each feed's ",a/b,c/d," into one row per category,
@@ -203,6 +204,7 @@ class CatalogRepository @Inject constructor(
                     SELECT substr(cat, 1, instr(cat, '/') - 1), id, score, newest, ok_streak
                     FROM catalog_feed_category WHERE instr(cat, '/') > 0""",
                 )
+                splitMs = System.currentTimeMillis() - started
                 sql.execSQL("CREATE INDEX IF NOT EXISTS `index_catalog_feed_category_cat_score` ON `catalog_feed_category` (`cat`, `score`)")
                 sql.execSQL("CREATE INDEX IF NOT EXISTS `index_catalog_feed_category_id` ON `catalog_feed_category` (`id`)")
                 sql.setTransactionSuccessful()
@@ -210,12 +212,14 @@ class CatalogRepository @Inject constructor(
                 sql.endTransaction()
             }
         }
+        val categoriesMs = System.currentTimeMillis() - started
         // Always: the full-text table reads through to catalog_feed, so a select from it can't tell an
         // empty index from a built one (the download ships it empty).
         sql.execSQL("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild')")
         val ms = System.currentTimeMillis() - started
-        dev.pfeed.CrashLog.note("catalog", "indexes built in $ms ms")
-        if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog indexes built in $ms ms")
+        val detail = "categories split ${splitMs} ms, category indexes ${categoriesMs - splitMs} ms, search index ${ms - categoriesMs} ms"
+        dev.pfeed.CrashLog.note("catalog", "indexes built in $ms ms ($detail)")
+        if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog indexes built in $ms ms ($detail)")
     }
 
     /** A real SQLite file of this layout version, with feeds in it. */
