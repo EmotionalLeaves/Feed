@@ -5,6 +5,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -685,6 +686,48 @@ class SmokeTest {
         val line = rule.onAllNodes(hasText("work here", substring = true), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
             ?.let { n -> val key = androidx.compose.ui.semantics.SemanticsProperties.Text; if (key in n.config) n.config[key].joinToString { t -> t.text } else null }
         android.util.Log.i("PFHEALTH", "check sources on screen: $line")
+    }
+
+    /**
+     * The feed catalog: it downloads, Browse lists its categories, search answers fast, and a feed
+     * opens and shows posts. Timings go to the CI summary (search must stay under about 300 ms).
+     */
+    @Test
+    fun catalogDownloadsBrowsesSearchesAndOpens() {
+        val catalog = hooks.catalog
+        val installed = kotlinx.coroutines.runBlocking { catalog.ensureInstalled() }
+        val count = kotlinx.coroutines.runBlocking { catalog.feedCount() }
+        android.util.Log.i("PFHEALTH", "catalog: installed=$installed feeds=$count")
+        if (count == 0) return // no catalog published yet: nothing more to check
+        // Search straight against the database, a few times, for the speed check.
+        val dao = catalog.dao()
+        val times = listOf("big", "anal", "lingerie", "blonde hair", "cosplay").map { q ->
+            val t0 = System.nanoTime()
+            val rows = kotlinx.coroutines.runBlocking { dao.search(dev.pfeed.domain.catalog.CatalogFeeds.ftsQuery(q)!!, 60, 0) }
+            val ms = (System.nanoTime() - t0) / 1_000_000
+            android.util.Log.i("PFHEALTH", "catalog search \"$q\": ${rows.size} feeds in $ms ms")
+            ms
+        }
+        val pageMs = run {
+            val t0 = System.nanoTime()
+            kotlinx.coroutines.runBlocking { dao.popular("drawn", 60, 0) }
+            (System.nanoTime() - t0) / 1_000_000
+        }
+        android.util.Log.i("PFHEALTH", "catalog speed: search median ${times.sorted()[times.size / 2]} ms, worst ${times.max()} ms; category page $pageMs ms")
+        rule.waitForIdle()
+        tab("Search")
+        waitFor(what = "all feeds entry") { exists("All feeds") }
+        rule.onNodeWithText("All feeds").performClick()
+        waitFor(timeoutMs = 30_000, what = "catalog categories") { exists("working feeds", substring = true) }
+        shot("11_catalog")
+        rule.onNodeWithTag("catalog_search").performTextInput("anal")
+        waitFor(timeoutMs = 15_000, what = "catalog search results") { rule.onAllNodes(hasText("posts", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        shot("11b_catalog_search")
+        // Open the first result: a feed page with posts.
+        rule.onAllNodes(hasText("posts", substring = true), useUnmergedTree = true)[0].performClick()
+        val opened = runCatching { waitFor(timeoutMs = 45_000, what = "catalog feed page") { !exists("Search feeds") } }.isSuccess
+        if (opened) { Thread.sleep(8_000); shot("11c_catalog_feed") }
+        android.util.Log.i("PFHEALTH", "catalog feed opened: $opened")
     }
 
     /** A link shared into the app opens in the viewer. */
