@@ -23,6 +23,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 env:
   MINUTES: ${{ github.event.inputs.minutes || '40' }}
@@ -142,6 +143,11 @@ jobs:
           git add ROADMAP.md
           git commit -m "Catalog totals [skip ci]"
           for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+      # Never-ending: each build starts the next one as it finishes (GitHub's schedule is only a backup;
+      # it often fires late or not at all). Set the repository variable CATALOG_LOOP to "off" to stop.
+      - name: Start the next build
+        if: always() && vars.CATALOG_LOOP != 'off'
+        run: gh workflow run catalog.yml --ref main -R "${{ github.repository }}"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
