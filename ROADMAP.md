@@ -82,6 +82,7 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | — (CI) | d90448f+ | Catalog builds now run back to back (each one starts the next as it finishes; GitHub's hourly schedule wasn't firing). Set the repository variable CATALOG_LOOP to "off" to stop them. Pornhub categories added, and Pornhub performers go to 200 pages. |
 | 2026-12-17 | 7.9 | 979d112 | Released 7.9 (versionCode 978): same signer and app id, monkey 0/0, restore matched, cold start 1.2 s. At 34k feeds the emulator measured index build 28–32 s, search median 118 ms (worst 313 ms) and a category page at 735 ms, which is too slow at this size; fixed in the next row. |
 | 2026-12-17 | next release | 6b760a8 | Catalog speed at scale: the category index is built in SQL with its indexes made afterwards (locally 3.0 s → 1.2 s for 417k rows), category pages walk the (cat, score) index (locally under 1 ms), and search reads matches in score order. |
 | 2026-12-17 | — (CI) | a601736 | Catalog: 60,204 working feeds from 18 sites (plus 7,333 unchecked). Milestone 3 passed. Download 5.6 MB; delta chain live. |
