@@ -265,7 +265,8 @@ class TubeIndexDiscovery(
                 Index("https://www.porntrex.com/models/{page}/", Regex("""href="https://www\.porntrex\.com/models/([a-z0-9-]+)/""""), FeedKind.PERFORMER, maxPages = 40),
             )),
             TubeIndexDiscovery("pornhub.com", http, listOf(
-                Index("https://www.pornhub.com/pornstars?page={page}", Regex("""href="/pornstar/([a-z0-9-]+)""""), FeedKind.PERFORMER, maxPages = 60),
+                Index("https://www.pornhub.com/categories", Regex("""<a href="/video\?c=\d+" alt="([^"]+)""""), FeedKind.CATEGORY),
+                Index("https://www.pornhub.com/pornstars?page={page}", Regex("""href="/pornstar/([a-z0-9-]+)""""), FeedKind.PERFORMER, maxPages = 200),
             )),
             TubeIndexDiscovery("eporner.com", http, listOf(Index("https://www.eporner.com/cats/", Regex("""href="/cat/([a-z0-9-]+)/""""), FeedKind.CATEGORY))),
             TubeIndexDiscovery("redtube.com", http, listOf(Index("https://www.redtube.com/categories", Regex("""href="/redtube/([a-z0-9-]+)""""), FeedKind.CATEGORY))),
