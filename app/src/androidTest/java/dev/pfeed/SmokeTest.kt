@@ -714,6 +714,9 @@ class SmokeTest {
             (System.nanoTime() - t0) / 1_000_000
         }
         android.util.Log.i("PFHEALTH", "catalog speed: search median ${times.sorted()[times.size / 2]} ms, worst ${times.max()} ms; category page $pageMs ms")
+        // Screenshots need the secure flag lifted (and posts masked), as in designScreenshots.
+        dev.pfeed.ui.common.MaskMedia.on = true
+        rule.runOnUiThread { rule.activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }
         rule.waitForIdle()
         tab("Search")
         waitFor(what = "all feeds entry") { exists("All feeds") }

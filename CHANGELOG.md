@@ -1,5 +1,15 @@
 # Changelog
 
+## 7.8 — 2026-12-16
+
+Every feed, in one place
+
+- **All feeds.** Search → "All feeds" lists every working feed the app knows, by category and subcategory, or search them all by name. Sort by popular, freshest or most reliable. Follow, mute or hide any feed, or hide a whole site; your choices stay through every update. Open a feed to scroll it on its own.
+- **For You draws from them.** It now picks from the whole catalog: the feeds you follow first, then the ones that match your tastes best.
+- **Kept up to date by itself.** The catalog downloads the first time you open the app (with a progress bar), then updates in the background on Wi-Fi. It's rebuilt every few hours on GitHub, and every feed in it has been checked to load and to have posts from the last 30 days. It starts at about 1,100 feeds and grows from here.
+- **e621 works again.** Its site changed how it answers; posts from it load again.
+- **Content rules narrowed** to real harm only: fantasy, role-play, kink and drawn content all stay, and search answers every adult term.
+
 ## 7.7 — 2026-12-16
 
 Tablets, and quicker source checks
