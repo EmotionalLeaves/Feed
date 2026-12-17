@@ -67,7 +67,7 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 ## Backlog
 
-1. **Feeds: first-install index build is slow at 100k feeds** (69 s on the emulator). Find out whether the category split, the category indexes or the search index is the cost, then cut it: fewer category rows per feed, or shipping part of the index in the download. *Done when:* under about 20 s on the emulator at the current size.
+1. **Feeds: search right after install** (worst 983 ms on the emulator in 7.11). Streaming fix pushed; next CI run confirms. *Done when:* the worst search is under 300 ms on the emulator.
 
 2. **Feeds: sources CI can't reach.** rule34.xxx answers GitHub with HTTP 403, YouPorn and SpankBang too, and Reddit with 429. Plan: list their feeds as unchecked, built from the matching tag vocabulary (rule34 shares Gelbooru's), and let the app check each one when it first loads.
 3. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
@@ -84,7 +84,9 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
-| 2026-12-17 | next release | fab2d3a | Catalog layout 3. The emulator showed setup taking 57 s at 105k feeds (37 s of it splitting categories), so the category index now ships ready-built in a compact table: 1.6 MB extra in the download (9.5 MB at 108k feeds). The phone only builds the search index (about 9 s on the emulator). Category pages walk that table with no sorting. Drawn feeds no longer land in ethnicity categories because of their posts' tags. |
+| 2026-12-17 | 7.11 | 0cc8d6e | Released 7.11 (versionCode 1003): same signer and app id, monkey 0/0, restore matched, cold start 1.4 s. First-install setup is now 5.8 s, down from 57 s. Search was still slow on the emulator just after install (lingerie 983 ms, anal 499 ms): too many matches collected before sorting. |
+| 2026-12-17 | next release | dd7ae9e | Search streams matches in the index's own order (row order is score order) and stops at a page. Locally 1.6 ms → 0.2 ms. |
+| 2026-12-17 | 7.11 | fab2d3a | Catalog layout 3. The emulator showed setup taking 57 s at 105k feeds (37 s of it splitting categories), so the category index now ships ready-built in a compact table: 1.6 MB extra in the download (9.5 MB at 108k feeds). The phone only builds the search index (about 9 s on the emulator). Category pages walk that table with no sorting. Drawn feeds no longer land in ethnicity categories because of their posts' tags. |
 | 2026-12-17 | — (CI) | 36cc6c5 | Catalog: RedGIFs creators and tube channels found in each site's own feeds become feeds of their own; Gelbooru-engine tag lists are read one moving 120-page window per build. |
 | 2026-12-17 | 7.10 | 08d6180 | Released 7.10 (versionCode 993): same signer and app id, monkey 0/0, restore matched, cold start 1.5 s. Emulator with about 103,000 catalog rows: search median 54 ms (worst 294), category page 123 ms, but the first-install index build took 69 s; that's being measured step by step to cut it. |
 | 2026-12-17 | 7.10 | 74e4f56 | Emulator, with about 93,000 catalog rows: the category page takes 57 ms (was 735), search has a 98 ms median and 183 ms worst (was 118 and 313), and the index build takes 11.7 s (was about 30 s at a third of the size). |
