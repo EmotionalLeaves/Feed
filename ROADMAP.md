@@ -58,10 +58,10 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds milestone 4: 250,000.** The catalog is at 60,204 working feeds from 18 sites, plus 7,333 unchecked ones (milestone 3 passed). The download is 5.6 MB, and builds run hourly as five shards with a 40-minute budget; each build adds roughly the next slice of each site's index. Next sources:
-- RedGIFs, which now gets a slower pace after rate limiting;
-- more tube indexes: Pornhub categories and channels, and the TXXX engine family;
-- the rest of the big boards' tag lists, through deeper per-site limits.
+**Feeds milestone 4: 250,000.** The catalog is at about 105,000 working feeds from 18 sites, plus about 15,000 unchecked ones. The download is 9.8 MB. Builds now run back to back: each one starts the next, as seven shards with a 40-minute budget. Next sources:
+- 35 tube sites that join through their own search, looking up performers the other sites list (two new shards, added in efd7d3e);
+- RedGIFs creators found through tag feeds;
+- the rest of the big boards' tag lists, read one window per build.
 
 Re-check on the emulator: the download installs, index build time, search under 300 ms. *Done when:* a published build has 250,000 or more working feeds, and the app stays fast.
 
@@ -77,7 +77,6 @@ Re-check on the emulator: the download installs, index build time, search under 
 - **Private signing key.** The installed app is signed with a key whose file and password are public in this repo. A new key can't be undone and needs one reinstall (back up in the app, install, restore). Needs: your go-ahead.
 - **Repository visibility.** The repo is public under your name; making it private can't be undone casually and needs a read-only update token so the updater keeps working. Needs: your decision, and the token if private.
 - **OAuth "API source".** The generic OAuth source adapter only appears when six signing secrets are set in the repo. Needs: the client ID/secret of a service you want, or the go-ahead to remove the dead adapter.
-- **Coomer/Kemono.** These mirror creators' paid posts without consent. Needs: your call on whether they stay on by default.
 
 ## Done
 
