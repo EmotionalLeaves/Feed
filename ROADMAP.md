@@ -93,7 +93,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds milestone 4: 250,000.** The catalog is at 153,930 working feeds from 51 sites, plus about 15,000 unchecked ones (the next build re-checks the name searches under the name-match rule). The download is 13.9 MB. Builds now run back to back: each one starts the next, as seven shards with a 40-minute budget. Next sources:
+**Feeds milestone 4: 250,000.** The catalog is at 246,227 working feeds from 53 sites, plus about 15,000 unchecked ones, after the name-match re-check. Builds now run back to back: each one starts the next, as seven shards with a 40-minute budget. Next sources:
 - 35 tube sites that join through their own search, looking up performers the other sites list (two new shards, added in efd7d3e);
 - RedGIFs creators found through tag feeds;
 - the rest of the big boards' tag lists, read one window per build.
@@ -117,6 +117,7 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | — (CI) | 0653b96 build | First build with the name-match re-check: 48,109 of the checked name searches passed and 4,288 were removed. Catalog at 246,227 working feeds from 53 sites. |
 | 2026-12-17 | 7.13 (building) | — | Settings → Sources shows the installed catalog's size, every feed and the number of sites (for example "244,440 feeds from 55 sites"), not just the sources you have turned on. The Sources screen header shows the same. |
 | 2026-12-17 | — (CI) | 83c74af | Fix: name searches from before the name-match rule were carried over for 3 days without a re-check, so the 230,973 total included unchecked ones. They get checked again in the next build. Emulator at 169k feeds: cold start 1.8 s, search median 100 ms (worst 153 ms), category page 51 ms. |
 | 2026-12-17 | — (CI) | 0f9e263, cb10c01 | Catalog at 153,930 working feeds from 51 sites after the 35 search-only tube sites joined. Name-match rule: a feed from a site's search counts only if 3 or more of its first 12 results, and at least a third of them, name the performer or term. Earlier name searches get checked again. Tube sites also search for each other's tags and categories. |
