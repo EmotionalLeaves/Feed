@@ -261,8 +261,12 @@ class CatalogBuild {
                     if (site.discovery is TubeIndexDiscovery) {
                         tubeArrive()
                         withTimeoutOrNull((deadline - System.currentTimeMillis()).coerceAtLeast(60_000)) { tubeBarrier.await() }
+                        // Skip names this site already has: found in this run, or checked in the last two weeks
+                        // (older ones come round again so they stay inside the 30-day window).
+                        val recent = now - 14L * 24 * 3600
                         val here = fresh.values.filter { it.host == host }.mapTo(HashSet()) { it.name.lowercase() } +
-                            candidates.map { it.name.lowercase() }
+                            candidates.map { it.name.lowercase() } +
+                            previous.values.filter { it.host == host && it.checked >= recent }.map { it.name.lowercase() }
                         // Performers from every tube site: this run's and the catalog's.
                         val cross = (fresh.values.asSequence() + previous.values.asSequence())
                             .filter { it.source == "tube" && it.host != host && it.kind == dev.pfeed.domain.catalog.FeedKind.PERFORMER.code }
