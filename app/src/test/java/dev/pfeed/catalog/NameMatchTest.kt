@@ -27,4 +27,13 @@ class NameMatchTest {
     @Test fun uploaderNameCounts() {
         assertTrue(NameMatch.about("Jane Roe", List(4) { item("clip $it", creator = "jane_roe") }))
     }
+
+    @Test fun shortNamesNeedWholeWords() {
+        assertFalse(NameMatch.about("Ana", List(6) { item("banana split anal $it") }))
+        assertTrue(NameMatch.about("Ana", List(4) { item("Ana gets wet $it") }))
+    }
+
+    @Test fun runTogetherTagsCount() {
+        assertTrue(NameMatch.about("Lena Paul", List(4) { item("clip $it", tags = listOf("lenapaul")) }))
+    }
 }

@@ -447,6 +447,6 @@ class CatalogBuild {
         const val MIN_ITEMS = 3
 
         /** Name searches checked before this (epoch seconds) predate the name-match rule and are checked again. */
-        const val NAME_MATCH_SINCE = 1_797_517_800L
+        const val NAME_MATCH_SINCE = 1797544105L
     }
 }
