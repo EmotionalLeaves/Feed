@@ -710,7 +710,7 @@ class SmokeTest {
         }
         val pageMs = run {
             val t0 = System.nanoTime()
-            kotlinx.coroutines.runBlocking { dao.popular("drawn", 60, 0) }
+            kotlinx.coroutines.runBlocking { dao.page(dev.pfeed.data.catalog.CategoryPages.popular("drawn", 60, 0)) }
             (System.nanoTime() - t0) / 1_000_000
         }
         android.util.Log.i("PFHEALTH", "catalog speed: search median ${times.sorted()[times.size / 2]} ms, worst ${times.max()} ms; category page $pageMs ms")

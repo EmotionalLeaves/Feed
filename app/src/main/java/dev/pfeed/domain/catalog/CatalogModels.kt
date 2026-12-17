@@ -56,13 +56,14 @@ data class CatalogDeltaManifest(
 object CatalogUrls {
     private const val BASE = "https://github.com/EmotionalLeaves/feed/releases/download/catalog"
     /** Table layout of the downloaded file (CatalogDatabase's version); the builder writes this one. */
-    const val SCHEMA = 2
+    const val SCHEMA = 3
     /** Each layout has its own files, so an older app keeps getting the layout it reads. */
     const val FULL = "$BASE/catalog-v$SCHEMA.db.gz"
-    const val DELTA = "$BASE/delta-v$SCHEMA.json.gz"
+    /** Deltas carry feeds, not tables, so every layout shares them. */
+    const val DELTA = "$BASE/delta-v2.json.gz"
     const val STATS = "$BASE/stats.json"
     /** The chain of deltas ([CatalogDeltaManifest]); each link's file sits beside it. */
-    const val MANIFEST = "$BASE/deltas-v$SCHEMA.json"
+    const val MANIFEST = "$BASE/deltas-v2.json"
     fun asset(name: String) = "$BASE/$name"
     /** The first layout (7.8) used these names; the builder keeps writing them for that version. */
     const val LEGACY_SCHEMA = 1

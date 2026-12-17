@@ -144,9 +144,9 @@ class CatalogViewModel @Inject constructor(
                         // Asked for something blocked only on real-people content: drawn feeds only.
                         if (scope == dev.pfeed.domain.filter.HardRules.Scope.DRAWN_ONLY) found.filterNot { dev.pfeed.domain.filter.HardRules.isRealSource(it.source, it.host) } else found
                     } else when (_sort.value) {
-                        Sort.POPULAR -> dao.popular(cat!!, PAGE, offset)
-                        Sort.FRESH -> dao.fresh(cat!!, PAGE, offset)
-                        Sort.RELIABLE -> dao.reliable(cat!!, PAGE, offset)
+                        Sort.POPULAR -> dao.page(dev.pfeed.data.catalog.CategoryPages.popular(cat!!, PAGE, offset))
+                        Sort.FRESH -> dao.page(dev.pfeed.data.catalog.CategoryPages.fresh(cat!!, PAGE, offset))
+                        Sort.RELIABLE -> dao.page(dev.pfeed.data.catalog.CategoryPages.reliable(cat!!, PAGE, offset))
                     }
                 }.getOrDefault(emptyList())
             }

@@ -19,8 +19,8 @@ import kotlinx.coroutines.flow.Flow
  * memory. Everything is read a page at a time.
  */
 @Database(
-    entities = [CatalogFeedEntity::class, CatalogFts::class, FeedCategoryEntity::class, CatalogCategoryEntity::class, CatalogMetaEntity::class, FeedPrefEntity::class],
-    version = 2,
+    entities = [CatalogFeedEntity::class, CatalogFts::class, CatalogCategoryEntity::class, CatalogMetaEntity::class, FeedPrefEntity::class],
+    version = 3,
     exportSchema = true,
 )
 abstract class CatalogDatabase : RoomDatabase() {
@@ -75,23 +75,14 @@ data class CatalogFts(
 )
 
 /**
- * Which feeds are in which category (subcategories and their top category both), with the sort keys
- * copied in, so a category page is an index walk however big the catalog gets.
+ * Which feeds are in which category: (category code, score, feed rowid), ordered that way, so a
+ * category page is a walk down one stretch of the table. Kept outside Room's entities because it's a
+ * WITHOUT ROWID table (a third the size of an ordinary one); it comes ready-built in the download.
+ * The category code is catalog_category's rowid.
  */
-@Entity(
-    tableName = "catalog_feed_category",
-    primaryKeys = ["cat", "id"],
-    // Built on the phone after a download (it's most of the catalog's size). Popular is an index walk;
-    // fresh and reliable sort a category's rows in memory, which stays fast even for big categories.
-    indices = [Index("cat", "score"), Index("id")],
-)
-data class FeedCategoryEntity(
-    val cat: String,
-    val id: String,
-    val score: Double,
-    val newest: Long,
-    @ColumnInfo(name = "ok_streak") val okStreak: Int,
-)
+object CatalogCatTable {
+    const val DDL = "CREATE TABLE IF NOT EXISTS catalog_cat (cat INTEGER NOT NULL, score REAL NOT NULL, feed INTEGER NOT NULL, PRIMARY KEY (cat, score, feed)) WITHOUT ROWID"
+}
 
 @Entity(tableName = "catalog_category")
 data class CatalogCategoryEntity(
@@ -144,13 +135,24 @@ data class CatalogRow(
     val pref: Int?,
 )
 
-private const val PAGE_SELECT = """SELECT f.id, f.source, f.host, f.name, f.kind, f.categories, f.items, f.site_count, f.newest, f.score, f.thumb, p.state AS pref
-        FROM catalog_feed_category c
-        JOIN catalog_feed f ON f.id = c.id
+private const val VISIBLE = "(p.state IS NULL OR p.state != 3) AND (s.state IS NULL OR s.state != 3)"
+
+/** Category pages, as raw queries over [CatalogCatTable] (Room doesn't know that table). */
+object CategoryPages {
+    private const val SELECT = """SELECT f.id, f.source, f.host, f.name, f.kind, f.categories, f.items, f.site_count, f.newest, f.score, f.thumb, p.state AS pref
+        FROM catalog_cat c
+        JOIN catalog_feed f ON f.rowid = c.feed
         LEFT JOIN feed_pref p ON p.target = f.id
         LEFT JOIN feed_pref s ON s.target = 'source:' || f.source || '|' || f.host
-        """
-private const val VISIBLE = "(p.state IS NULL OR p.state != 3) AND (s.state IS NULL OR s.state != 3)"
+        WHERE c.cat = (SELECT rowid FROM catalog_category WHERE id = ?) AND $VISIBLE """
+
+    fun popular(category: String, limit: Int, offset: Int) =
+        androidx.sqlite.db.SimpleSQLiteQuery("$SELECT ORDER BY c.score DESC LIMIT ? OFFSET ?", arrayOf(category, limit, offset))
+    fun fresh(category: String, limit: Int, offset: Int) =
+        androidx.sqlite.db.SimpleSQLiteQuery("$SELECT ORDER BY f.newest DESC LIMIT ? OFFSET ?", arrayOf(category, limit, offset))
+    fun reliable(category: String, limit: Int, offset: Int) =
+        androidx.sqlite.db.SimpleSQLiteQuery("$SELECT ORDER BY f.ok_streak DESC, c.score DESC LIMIT ? OFFSET ?", arrayOf(category, limit, offset))
+}
 
 @Dao
 interface CatalogDao {
@@ -172,17 +174,9 @@ interface CatalogDao {
     @Query("SELECT * FROM catalog_category WHERE parent = :top AND feeds > 0 ORDER BY feeds DESC")
     fun subs(top: String): Flow<List<CatalogCategoryEntity>>
 
-    /** One page of a category (top or sub), by score; hidden feeds and hidden sources left out. */
-    @Query(PAGE_SELECT + """WHERE c.cat = :category AND $VISIBLE ORDER BY c.score DESC LIMIT :limit OFFSET :offset""")
-    suspend fun popular(category: String, limit: Int, offset: Int): List<CatalogRow>
-
-    /** The same, freshest first (newest item). */
-    @Query(PAGE_SELECT + """WHERE c.cat = :category AND $VISIBLE ORDER BY c.newest DESC, c.id LIMIT :limit OFFSET :offset""")
-    suspend fun fresh(category: String, limit: Int, offset: Int): List<CatalogRow>
-
-    /** The same, most reliable first (checks passed in a row, then score). */
-    @Query(PAGE_SELECT + """WHERE c.cat = :category AND $VISIBLE ORDER BY c.ok_streak DESC, c.score DESC, c.id LIMIT :limit OFFSET :offset""")
-    suspend fun reliable(category: String, limit: Int, offset: Int): List<CatalogRow>
+    /** A category page ([CategoryPages]). */
+    @androidx.room.RawQuery(observedEntities = [CatalogFeedEntity::class])
+    suspend fun page(query: androidx.sqlite.db.SupportSQLiteQuery): List<CatalogRow>
 
     /**
      * Full-text search over names, sites and categories ([match] is an FTS query), best first: the
@@ -246,11 +240,7 @@ interface CatalogDao {
     @Query("DELETE FROM catalog_feed WHERE id IN (:ids)")
     suspend fun deleteFeeds(ids: List<String>)
 
-    @Query("DELETE FROM catalog_feed_category WHERE id IN (:ids)")
-    suspend fun deleteFeedCategories(ids: List<String>)
 
-    @Upsert
-    suspend fun upsertFeedCategories(rows: List<FeedCategoryEntity>)
 
     @Query("SELECT state FROM feed_pref WHERE target = :target")
     suspend fun pref(target: String): Int?

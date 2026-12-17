@@ -307,12 +307,11 @@ class CatalogBuild {
         CatalogStore.write(catalogFile, version, merged.values)
         CatalogStore.gzip(catalogFile, File(out, "catalog-v$schema.db.gz"))
         val delta = CatalogStore.delta(prevVersion, version, previous, merged)
-        CatalogStore.writeDelta(File(out, "delta-v$schema.json.gz"), json, delta)
-        // 7.8 reads the first layout under the first names; kept until it has updated itself away.
-        val legacy = File(out, "catalog.db")
-        CatalogStore.write(legacy, version, merged.values, schema = dev.pfeed.domain.catalog.CatalogUrls.LEGACY_SCHEMA, light = false)
-        CatalogStore.gzip(legacy, File(out, "catalog.db.gz"))
-        CatalogStore.writeDelta(File(out, "delta.json.gz"), json, delta)
+        // 7.9 and 7.10 read layout 2 (feeds only, indexes built on the phone); kept for them.
+        val v2 = File(out, "catalog-v2.db")
+        CatalogStore.write(v2, version, merged.values, schema = 2, light = true)
+        CatalogStore.gzip(v2, File(out, "catalog-v2.db.gz"))
+        CatalogStore.writeDelta(File(out, "delta-v2.json.gz"), json, delta)
 
         val working = merged.values.filter { it.verified }
         val perHost = working.groupingBy { it.host }.eachCount().toSortedMap()
@@ -334,7 +333,7 @@ class CatalogBuild {
             minutes = (System.currentTimeMillis() - started) / 60_000,
         )
         File(out, "stats.json").writeText(json.encodeToString(Stats.serializer(), stats))
-        File(out, "summary.md").writeText(summary(stats, perHostReport, catalogFile, File(out, "catalog-v$schema.db.gz"), File(out, "delta-v$schema.json.gz")))
+        File(out, "summary.md").writeText(summary(stats, perHostReport, catalogFile, File(out, "catalog-v$schema.db.gz"), File(out, "delta-v2.json.gz")))
         tmp.deleteRecursively()
         println("CATALOG done: ${stats.feeds} feeds from ${stats.sources} sites (${stats.added} added, ${stats.removed} removed) in ${stats.minutes} min")
     }

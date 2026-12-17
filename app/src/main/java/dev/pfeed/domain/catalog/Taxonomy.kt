@@ -118,6 +118,8 @@ object Taxonomy {
         sub("creators", "community", "Communities", "subreddit", "community", "hashtag"),
     )
 
+    private val ETHNICITY = setOf("looks/asian", "looks/ebony", "looks/latina", "looks/indian", "looks/arab", "looks/interracial")
+
     private val byId: Map<String, Category> = all.associateBy { it.id }
     fun byId(id: String): Category? = byId[id]
     val tops: List<Category> = all.filter { it.parent == null }
@@ -164,6 +166,9 @@ object Taxonomy {
         if (itemTags.isNotEmpty()) {
             val counts = HashMap<String, Int>()
             for (tags in itemTags) tags.flatMap { categoriesOf(it) }.toSet().forEach { counts[it] = (counts[it] ?: 0) + 1 }
+            // Drawn boards tag clothes and settings with words like "japanese" or "black": a feed there
+            // goes under an ethnicity only if its own name says so.
+            if (drawn) counts.keys.removeAll { it in ETHNICITY }
             val need = (itemTags.size + 1) / 2
             counts.entries.filter { it.value >= need }.sortedByDescending { it.value }.forEach { own += it.key }
         }

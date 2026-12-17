@@ -61,6 +61,12 @@ class CatalogRepository @Inject constructor(
     private fun open(): CatalogDatabase = Room.databaseBuilder(context, CatalogDatabase::class.java, DB_NAME)
         // A file that doesn't match this version's layout is simply replaced by the next download.
         .fallbackToDestructiveMigration(dropAllTables = true)
+        // The category table isn't one of Room's: make sure it's there (a downloaded file has it built).
+        .addCallback(object : androidx.room.RoomDatabase.Callback() {
+            override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(CatalogCatTable.DDL)
+            }
+        })
         .build()
 
     /** The catalog's DAO (opening the database on first use). */
@@ -174,64 +180,30 @@ class CatalogRepository @Inject constructor(
      * The download carries only the feeds themselves (that keeps it small); the search index and
      * the category index are built here, once per full download. Deltas keep both up to date after.
      */
+    /**
+     * The download comes with the category table built; only the search index is built here, once
+     * per full download (deltas keep it up to date after).
+     */
     private fun finishInstall() {
         val started = System.currentTimeMillis()
         val database = synchronized(this) { db ?: open().also { db = it } }
         val sql = database.openHelper.writableDatabase
-        var splitMs = 0L
-        // A one-off bulk build: a big page cache and sorting in memory keep it off the (slow) storage
-        // as much as possible; put back afterwards.
         runCatching { sql.query("PRAGMA cache_size = -32768").use { it.moveToFirst() } }
-        runCatching { sql.query("PRAGMA temp_store = MEMORY").use { it.moveToFirst() } }
-        val hasCategories = sql.query("SELECT 1 FROM catalog_feed_category LIMIT 1").use { it.moveToFirst() }
-        if (!hasCategories) {
-            // In SQL, not row by row from here: split each feed's ",a/b,c/d," into one row per category,
-            // then add each subcategory's top category.
-            sql.beginTransaction()
-            try {
-                // Indexes after the rows: building them once is a few times faster than keeping them up
-                // to date through 400,000 inserts. Same definitions as Room's (CatalogDatabase).
-                sql.execSQL("DROP INDEX IF EXISTS `index_catalog_feed_category_cat_score`")
-                sql.execSQL("DROP INDEX IF EXISTS `index_catalog_feed_category_id`")
-                sql.execSQL(
-                    """WITH RECURSIVE split(id, score, newest, ok, rest, cat) AS (
-                        SELECT id, score, newest, ok_streak, substr(categories, 2), '' FROM catalog_feed
-                        UNION ALL
-                        SELECT id, score, newest, ok, substr(rest, instr(rest, ',') + 1), substr(rest, 1, instr(rest, ',') - 1)
-                        FROM split WHERE rest <> '' AND instr(rest, ',') > 0
-                    )
-                    INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak)
-                    SELECT cat, id, score, newest, ok FROM split WHERE cat <> '' ORDER BY cat, id""",
-                )
-                sql.execSQL(
-                    """INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak)
-                    SELECT substr(cat, 1, instr(cat, '/') - 1), id, score, newest, ok_streak
-                    FROM catalog_feed_category WHERE instr(cat, '/') > 0""",
-                )
-                splitMs = System.currentTimeMillis() - started
-                sql.execSQL("CREATE INDEX IF NOT EXISTS `index_catalog_feed_category_cat_score` ON `catalog_feed_category` (`cat`, `score`)")
-                sql.execSQL("CREATE INDEX IF NOT EXISTS `index_catalog_feed_category_id` ON `catalog_feed_category` (`id`)")
-                sql.setTransactionSuccessful()
-            } finally {
-                sql.endTransaction()
-            }
-        }
-        val categoriesMs = System.currentTimeMillis() - started
         // Always: the full-text table reads through to catalog_feed, so a select from it can't tell an
         // empty index from a built one (the download ships it empty).
         sql.execSQL("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild')")
         runCatching { sql.query("PRAGMA cache_size = -2000").use { it.moveToFirst() } }
         val ms = System.currentTimeMillis() - started
-        val detail = "categories split ${splitMs} ms, category indexes ${categoriesMs - splitMs} ms, search index ${ms - categoriesMs} ms"
-        dev.pfeed.CrashLog.note("catalog", "indexes built in $ms ms ($detail)")
-        if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog indexes built in $ms ms ($detail)")
+        dev.pfeed.CrashLog.note("catalog", "search index built in $ms ms")
+        if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog indexes built in $ms ms (search index only; categories come built)")
     }
 
     /** A real SQLite file of this layout version, with feeds in it. */
     private fun looksValid(file: File): Boolean = runCatching {
         android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { d ->
             d.version == CatalogUrls.SCHEMA &&
-                d.rawQuery("SELECT COUNT(*) FROM catalog_feed", null).use { it.moveToFirst() && it.getInt(0) > 0 }
+                d.rawQuery("SELECT COUNT(*) FROM catalog_feed", null).use { it.moveToFirst() && it.getInt(0) > 0 } &&
+                d.rawQuery("SELECT COUNT(*) FROM catalog_cat", null).use { it.moveToFirst() && it.getInt(0) > 0 }
         }
     }.getOrDefault(false)
 
@@ -268,19 +240,64 @@ class CatalogRepository @Inject constructor(
 
     private suspend fun applyDelta(d: CatalogDelta): Boolean = withContext(Dispatchers.IO) {
         runCatching {
-            val dao = dao()
-            val database = db ?: return@runCatching false
-            database.withTransaction {
-                if (d.removes.isNotEmpty()) d.removes.chunked(500).forEach { dao.deleteFeedCategories(it); dao.deleteFeeds(it) }
-                d.upserts.chunked(500).forEach { chunk ->
-                    dao.deleteFeedCategories(chunk.map { it.id })
-                    dao.upsertFeeds(chunk.map(CatalogFeedEntity::of))
-                    dao.upsertFeedCategories(chunk.flatMap { f ->
-                        (f.categories + f.categories.mapNotNull { dev.pfeed.domain.catalog.Taxonomy.byId(it)?.parent }).toSet()
-                            .map { FeedCategoryEntity(it, f.id, f.score, f.newest, f.okStreak) }
-                    })
+            val database = synchronized(this@CatalogRepository) { db ?: open().also { db = it } }
+            val sql = database.openHelper.writableDatabase
+            val codes = HashMap<String, Long>()
+            sql.query("SELECT id, rowid FROM catalog_category").use { c -> while (c.moveToNext()) codes[c.getString(0)] = c.getLong(1) }
+            val parentOf = dev.pfeed.domain.catalog.Taxonomy.all.associate { it.id to it.parent }
+            fun codesOf(categories: List<String>) = (categories + categories.mapNotNull { parentOf[it] }).toSet().mapNotNull { codes[it] }
+            sql.beginTransaction()
+            try {
+                val removeCat = sql.compileStatement("DELETE FROM catalog_cat WHERE cat = ? AND score = ? AND feed = ?")
+                val addCat = sql.compileStatement("INSERT OR IGNORE INTO catalog_cat (cat, score, feed) VALUES (?, ?, ?)")
+                // A feed's current category rows, from its row as it stands (before the change).
+                fun dropCats(id: String) {
+                    sql.query("SELECT rowid, categories, score FROM catalog_feed WHERE id = ?", arrayOf(id)).use { c ->
+                        if (!c.moveToFirst()) return
+                        val rowid = c.getLong(0); val score = c.getDouble(2)
+                        for (code in codesOf(c.getString(1).split(',').filter { it.isNotEmpty() })) {
+                            removeCat.bindLong(1, code); removeCat.bindDouble(2, score); removeCat.bindLong(3, rowid)
+                            removeCat.executeUpdateDelete(); removeCat.clearBindings()
+                        }
+                    }
                 }
-                dao.putMeta(CatalogMetaEntity("version", d.toVersion.toString()))
+                for (id in d.removes) {
+                    dropCats(id)
+                    sql.execSQL("DELETE FROM catalog_feed WHERE id = ?", arrayOf(id))
+                }
+                // Update in place (keeping the row's rowid), or insert: no UPSERT syntax before Android 11.
+                val update = sql.compileStatement(
+                    """UPDATE catalog_feed SET source = ?, host = ?, entry = ?, name = ?, kind = ?, categories = ?, items = ?, site_count = ?,
+                      newest = ?, checked = ?, ok_streak = ?, score = ?, thumb = ?, verified = ? WHERE id = ?""",
+                )
+                val insert = sql.compileStatement(
+                    """INSERT INTO catalog_feed (source, host, entry, name, kind, categories, items, site_count, newest, checked, ok_streak, score, thumb, verified, id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                )
+                fun bind(st: androidx.sqlite.db.SupportSQLiteStatement, e: CatalogFeedEntity) {
+                    st.bindString(1, e.source); st.bindString(2, e.host); st.bindString(3, e.entry); st.bindString(4, e.name)
+                    st.bindString(5, e.kind); st.bindString(6, e.categories); st.bindLong(7, e.items.toLong()); st.bindLong(8, e.siteCount.toLong())
+                    st.bindLong(9, e.newest); st.bindLong(10, e.checked); st.bindLong(11, e.okStreak.toLong()); st.bindDouble(12, e.score)
+                    if (e.thumb != null) st.bindString(13, e.thumb) else st.bindNull(13)
+                    st.bindLong(14, if (e.verified) 1 else 0); st.bindString(15, e.id)
+                }
+                for (f in d.upserts) {
+                    dropCats(f.id)
+                    val e = CatalogFeedEntity.of(f)
+                    bind(update, e)
+                    val changed = update.executeUpdateDelete(); update.clearBindings()
+                    if (changed == 0) { bind(insert, e); insert.executeInsert(); insert.clearBindings() }
+                    val rowid = sql.query("SELECT rowid FROM catalog_feed WHERE id = ?", arrayOf(f.id)).use { c -> if (c.moveToFirst()) c.getLong(0) else -1L }
+                    if (rowid < 0) continue
+                    for (code in codesOf(f.categories)) {
+                        addCat.bindLong(1, code); addCat.bindDouble(2, f.score); addCat.bindLong(3, rowid)
+                        addCat.executeInsert(); addCat.clearBindings()
+                    }
+                }
+                sql.execSQL("INSERT OR REPLACE INTO catalog_meta (k, v) VALUES ('version', ?)", arrayOf(d.toVersion.toString()))
+                sql.setTransactionSuccessful()
+            } finally {
+                sql.endTransaction()
             }
             _generation.value = _generation.value + 1
             dev.pfeed.CrashLog.note("catalog", "updated: ${d.upserts.size} new or changed, ${d.removes.size} gone")

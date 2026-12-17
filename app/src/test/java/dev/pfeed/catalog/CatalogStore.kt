@@ -87,6 +87,7 @@ object CatalogStore {
         file.delete()
         val statements = schemaStatements(schema)
         val triggers = statements.filter { it.startsWith("CREATE TRIGGER") }
+        val sorted = feeds.sortedByDescending { it.score }
         open(file).use { c ->
             c.createStatement().use { s ->
                 s.executeUpdate("PRAGMA page_size = 4096")
@@ -105,7 +106,7 @@ object CatalogStore {
                 "INSERT INTO catalog_feed (id, source, host, entry, name, kind, categories, items, site_count, newest, checked, ok_streak, score, thumb, verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             ).use { p ->
                 // Best-scored first: row order is score order, so the app's search can stop after a page.
-                for (f in feeds.sortedByDescending { it.score }) {
+                for (f in sorted) {
                     p.setString(1, f.id); p.setString(2, f.source); p.setString(3, f.host); p.setString(4, f.entry)
                     p.setString(5, f.name); p.setString(6, f.kind); p.setString(7, "," + f.categories.joinToString(",") + ",")
                     p.setInt(8, f.items); p.setInt(9, f.siteCount); p.setLong(10, f.newest); p.setLong(11, f.checked)
@@ -115,11 +116,27 @@ object CatalogStore {
                 p.executeBatch()
             }
             val perCategory = HashMap<String, Int>()
-            c.prepareStatement("INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak) VALUES (?, ?, ?, ?, ?)").use { p ->
+            // Layout 3 and on: the compact category table, built here (code = catalog_category's rowid,
+            // which is Taxonomy order; feed = catalog_feed's rowid, which is this insert order).
+            if (schema >= 3) {
+                c.createStatement().use { it.executeUpdate(dev.pfeed.data.catalog.CatalogCatTable.DDL) }
+                val code = Taxonomy.all.withIndex().associate { (i, cat) -> cat.id to (i + 1).toLong() }
+                c.prepareStatement("INSERT OR IGNORE INTO catalog_cat (cat, score, feed) VALUES (?, ?, ?)").use { p ->
+                    sorted.forEachIndexed { i, f ->
+                        val cats = (f.categories + f.categories.mapNotNull { Taxonomy.byId(it)?.parent }).toSet()
+                        for (cat in cats) {
+                            val k = code[cat] ?: continue
+                            p.setLong(1, k); p.setDouble(2, f.score); p.setLong(3, (i + 1).toLong())
+                            p.addBatch()
+                        }
+                    }
+                    p.executeBatch()
+                }
+            }
+            if (schema == 2 || !light) c.prepareStatement("INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak) VALUES (?, ?, ?, ?, ?)").use { p ->
                 for (f in feeds) {
                     val cats = (f.categories + f.categories.mapNotNull { Taxonomy.byId(it)?.parent }).toSet()
                     for (cat in cats) {
-                        perCategory[cat] = (perCategory[cat] ?: 0) + 1
                         if (light) continue
                         p.setString(1, cat); p.setString(2, f.id); p.setDouble(3, f.score); p.setLong(4, f.newest); p.setInt(5, f.okStreak)
                         p.addBatch()
@@ -127,6 +144,7 @@ object CatalogStore {
                 }
                 if (!light) p.executeBatch()
             }
+            for (f in feeds) for (cat in (f.categories + f.categories.mapNotNull { Taxonomy.byId(it)?.parent }).toSet()) perCategory[cat] = (perCategory[cat] ?: 0) + 1
             c.prepareStatement("INSERT INTO catalog_category (id, name, parent, feeds) VALUES (?, ?, ?, ?)").use { p ->
                 for (cat in Taxonomy.all) {
                     p.setString(1, cat.id); p.setString(2, cat.name); p.setString(3, cat.parent); p.setInt(4, perCategory[cat.id] ?: 0)

@@ -67,7 +67,7 @@ jobs:
       - name: Previous catalog
         run: |
           BASE="https://github.com/${{ github.repository }}/releases/download/catalog"
-          if curl -fsSL -o prev.db.gz "$BASE/catalog-v2.db.gz" || curl -fsSL -o prev.db.gz "$BASE/catalog.db.gz"; then
+          if curl -fsSL -o prev.db.gz "$BASE/catalog-v3.db.gz" || curl -fsSL -o prev.db.gz "$BASE/catalog-v2.db.gz"; then
             gunzip -f prev.db.gz && echo "PREV=-Pcatalog.previous=$PWD/prev.db" >> "$GITHUB_ENV"
           fi
       - name: Check this shard's sites
@@ -107,7 +107,7 @@ jobs:
       - name: Previous catalog
         run: |
           BASE="https://github.com/${{ github.repository }}/releases/download/catalog"
-          if curl -fsSL -o prev.db.gz "$BASE/catalog-v2.db.gz" || curl -fsSL -o prev.db.gz "$BASE/catalog.db.gz"; then
+          if curl -fsSL -o prev.db.gz "$BASE/catalog-v3.db.gz" || curl -fsSL -o prev.db.gz "$BASE/catalog-v2.db.gz"; then
             gunzip -f prev.db.gz && echo "PREV=-Pcatalog.previous=$PWD/prev.db" >> "$GITHUB_ENV"
           fi
       - name: Merge
@@ -129,7 +129,7 @@ jobs:
           curl -fsSL -o deltas-v2.json "https://github.com/${{ github.repository }}/releases/download/catalog/deltas-v2.json" || rm -f deltas-v2.json
           python3 .github/scripts/catalog_chain.py catalog-out/stats.json deltas-v2.json catalog-out
           LINK=$(ls catalog-out/delta-v2-*.json.gz 2>/dev/null || true)
-          gh release upload catalog catalog-out/catalog-v2.db.gz catalog-out/delta-v2.json.gz $LINK catalog-out/catalog.db.gz catalog-out/delta.json.gz catalog-out/stats.json --clobber
+          gh release upload catalog catalog-out/catalog-v3.db.gz catalog-out/catalog-v2.db.gz catalog-out/delta-v2.json.gz $LINK catalog-out/stats.json --clobber
           # The manifest last, so it never names a link that isn't up yet.
           gh release upload catalog catalog-out/deltas-v2.json --clobber
           while read -r old; do [ -n "$old" ] && gh release delete-asset catalog "$old" -y || true; done < catalog-out/drop.txt
