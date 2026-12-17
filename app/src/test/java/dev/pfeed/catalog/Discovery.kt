@@ -125,3 +125,77 @@ class BooruTagDiscovery(
         Engine.MOEBOORU -> when (category) { 0 -> FeedKind.TAG; 1, 5 -> FeedKind.ARTIST; 3 -> FeedKind.FRANCHISE; 4 -> FeedKind.CHARACTER; else -> null }
     }
 }
+
+/**
+ * Gelbooru-engine boards (gelbooru, tbib, xbooru, realbooru, hypnohub): their APIs need a key, but the
+ * public tag list page (sorted by post count) is enough to find feeds. Two layouts exist (the count
+ * in its own cell, or in a span after the name); both are read.
+ */
+class GelbooruTagDiscovery(
+    override val host: String,
+    private val http: HttpJson,
+    private val json: Json,
+    private val minPosts: Int = 40,
+) : Discovery {
+    override val source = "booru"
+
+    private val row = Regex("""<tr[^>]*>(.*?)</tr>""", RegexOption.DOT_MATCHES_ALL)
+    private val typeAndTag = Regex("""tag-type-([a-z]+)"\s*>\s*<a href="[^"]*tags=([^"]*)"""")
+    private val spanCount = Regex("""tag-count">\s*(\d+)\s*<""")
+    private val cellCount = Regex("""<td>\s*(\d+)\s*</td>""")
+    private val pid = Regex("""pid=(\d+)""")
+
+    override suspend fun discover(limit: Int): List<Candidate> {
+        val out = ArrayList<Candidate>()
+        val seen = HashSet<String>()
+        var offset = 0
+        var step = 0
+        var pages = 0
+        while (out.size < limit && pages < 400) {
+            pages++
+            val html = try {
+                http.getRaw(source, "https://$host/index.php?page=tags&s=list&sort=desc&order_by=index_count&pid=$offset")
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                println("CATALOG $host tag page at $offset failed: ${e.message ?: e.javaClass.simpleName}")
+                break
+            }
+            if (step == 0) step = pid.findAll(html).map { it.groupValues[1].toInt() }.filter { it > 0 }.minOrNull() ?: 50
+            var rows = 0
+            var smallest = Int.MAX_VALUE
+            for (m in row.findAll(html)) {
+                val r = m.groupValues[1]
+                val t = typeAndTag.find(r) ?: continue
+                rows++
+                val type = t.groupValues[1]
+                val name = java.net.URLDecoder.decode(t.groupValues[2].replace("&amp;", "&"), "UTF-8").trim()
+                val count = (spanCount.find(r) ?: cellCount.find(r))?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                smallest = minOf(smallest, count)
+                val kind = when (type) {
+                    "general" -> FeedKind.TAG
+                    "artist" -> FeedKind.ARTIST
+                    "copyright" -> FeedKind.FRANCHISE
+                    "character" -> FeedKind.CHARACTER
+                    else -> null
+                } ?: continue
+                if (name.isEmpty() || count < minPosts || !seen.add(name)) continue
+                if (name in JUNK_TAGS || name.contains(':') || name.length > 80) continue
+                if (!HardRules.allowsFeed(source, host, name)) continue
+                out += Candidate(
+                    source = source,
+                    host = host,
+                    entry = json.encodeToString(BooruFeed.serializer(), BooruFeed(host, name)),
+                    name = name.replace('_', ' '),
+                    kind = kind,
+                    siteCount = count,
+                    drawn = !HardRules.isRealSource(source, host),
+                )
+                if (out.size >= limit) break
+            }
+            if (rows == 0 || smallest < minPosts) break
+            offset += step
+            delay(600)
+        }
+        return out
+    }
+}

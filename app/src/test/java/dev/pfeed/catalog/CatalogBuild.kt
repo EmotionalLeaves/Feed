@@ -102,6 +102,11 @@ class CatalogBuild {
             Site(BooruTagDiscovery("e6ai.net", BooruTagDiscovery.Engine.E621, http, json), booru, 1, 1_100),
             Site(BooruTagDiscovery("yande.re", BooruTagDiscovery.Engine.MOEBOORU, http, json), booru, 2, 400),
             Site(BooruTagDiscovery("konachan.com", BooruTagDiscovery.Engine.MOEBOORU, http, json), booru, 2, 400),
+            Site(GelbooruTagDiscovery("gelbooru.com", http, json), booru, 2, 500),
+            Site(GelbooruTagDiscovery("tbib.org", http, json), booru, 2, 500),
+            Site(GelbooruTagDiscovery("xbooru.com", http, json), booru, 2, 500),
+            Site(GelbooruTagDiscovery("realbooru.com", http, json), booru, 2, 500),
+            Site(GelbooruTagDiscovery("hypnohub.net", http, json), booru, 2, 500),
         ).filter { onlySources == null || it.discovery.host in onlySources }
 
         val fresh = ConcurrentHashMap<String, CatalogFeed>()
