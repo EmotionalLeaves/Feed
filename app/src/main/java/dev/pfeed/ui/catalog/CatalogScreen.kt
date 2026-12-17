@@ -235,7 +235,7 @@ private fun FeedRow(row: CatalogRow, fmt: NumberFormat, onOpen: () -> Unit, onPr
                 if (pref == FeedPref.MUTE) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.VolumeOff, contentDescription = "Muted", modifier = Modifier.size(16.dp)) }
             }
             Text(
-                listOfNotNull(row.host, kindLabel(row.kind), if (row.siteCount > 0) "${fmt.format(row.siteCount)} posts" else null, freshLabel(row.newest)).joinToString(" · "),
+                listOfNotNull(row.host, kindLabel(row.kind), if (row.siteCount > 0) "${fmt.format(row.siteCount)} posts" else null, freshLabel(row.newest), if (!row.verified) "not checked yet" else null).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = dev.pfeed.ui.theme.TextMid,
                 maxLines = 1,

@@ -132,6 +132,8 @@ data class CatalogRow(
     val newest: Long,
     val score: Double,
     val thumb: String?,
+    /** false: from a site GitHub can't reach, not checked yet (the app checks it on first open). */
+    val verified: Boolean,
     val pref: Int?,
 )
 
@@ -139,7 +141,7 @@ private const val VISIBLE = "(p.state IS NULL OR p.state != 3) AND (s.state IS N
 
 /** Category pages, as raw queries over [CatalogCatTable] (Room doesn't know that table). */
 object CategoryPages {
-    private const val SELECT = """SELECT f.id, f.source, f.host, f.name, f.kind, f.categories, f.items, f.site_count, f.newest, f.score, f.thumb, p.state AS pref
+    private const val SELECT = """SELECT f.id, f.source, f.host, f.name, f.kind, f.categories, f.items, f.site_count, f.newest, f.score, f.thumb, f.verified, p.state AS pref
         FROM catalog_cat c
         JOIN catalog_feed f ON f.rowid = c.feed
         LEFT JOIN feed_pref p ON p.target = f.id
@@ -188,7 +190,7 @@ interface CatalogDao {
      * after a page instead of sorting every match.
      */
     @Query(
-        """SELECT f.id, f.source, f.host, f.name, f.kind, f.categories, f.items, f.site_count, f.newest, f.score, f.thumb, p.state AS pref
+        """SELECT f.id, f.source, f.host, f.name, f.kind, f.categories, f.items, f.site_count, f.newest, f.score, f.thumb, f.verified, p.state AS pref
         FROM catalog_fts
         JOIN catalog_feed f ON f.rowid = catalog_fts.rowid
         LEFT JOIN feed_pref p ON p.target = f.id
