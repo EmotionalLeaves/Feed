@@ -63,7 +63,7 @@ class CatalogBuild {
         val minutes: Long,
     )
 
-    private class Outcome(val feed: CatalogFeed?, val keys: List<String>, val error: Boolean)
+    private class Outcome(val feed: CatalogFeed?, val keys: List<String>, val error: Boolean, val why: String? = null)
 
     private object NoCredentials : CredentialDao {
         override suspend fun get(sourceId: String): CredentialEntity? = null
@@ -129,6 +129,7 @@ class CatalogBuild {
                     var hostChecked = 0
                     var hostPassed = 0
                     var hostErrors = 0
+                    var whyShown = 0
                     candidates.map { c ->
                         async {
                             val id = CatalogStore.idOf(c.source, c.entry)
@@ -141,6 +142,7 @@ class CatalogBuild {
                                 check(c, id, site.adapter, blocklist, now, prev)
                             }
                             synchronized(lock) {
+                                if (outcome.feed == null && whyShown < 4) { whyShown++; println("CATALOG $host: ${c.name} didn't pass: ${outcome.why}") }
                                 checkedIds += id
                                 hostChecked++
                                 checked.incrementAndGet()
@@ -209,16 +211,16 @@ class CatalogBuild {
     /** One health check: the adapter's own first page, with the app's content rules applied. */
     private suspend fun check(c: Candidate, id: String, adapter: CachingAdapter, blocklist: Blocklist, now: Long, prev: CatalogFeed?): Outcome {
         val items: List<MediaItem> = try {
-            withTimeoutOrNull(25_000) { adapter.probe(c.entry) } ?: return Outcome(null, emptyList(), error = true)
+            withTimeoutOrNull(25_000) { adapter.probe(c.entry) } ?: return Outcome(null, emptyList(), error = true, why = "timed out")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            return Outcome(null, emptyList(), error = true)
+            return Outcome(null, emptyList(), error = true, why = e.message ?: e.javaClass.simpleName)
         }
         val ok = items.filter { blocklist.allows(it) }
-        if (ok.size < MIN_ITEMS) return Outcome(null, emptyList(), error = false)
+        if (ok.size < MIN_ITEMS) return Outcome(null, emptyList(), error = false, why = "${items.size} items, ${ok.size} after the content rules")
         val newest = ok.mapNotNull { it.publishedAt?.epochSecond }.maxOrNull()
-        if (newest != null && now - newest > 30 * 86_400) return Outcome(null, emptyList(), error = false)
+        if (newest != null && now - newest > 30 * 86_400) return Outcome(null, emptyList(), error = false, why = "newest item ${(now - newest) / 86_400} days old")
         val streak = (prev?.okStreak ?: 0) + 1
         val feed = CatalogFeed(
             id = id,

@@ -75,7 +75,13 @@ class BooruTagDiscovery(
                 Engine.E621 -> "https://$host/tags.json?search[order]=count&search[hide_empty]=yes&limit=$perPage&page=$page"
                 Engine.MOEBOORU -> "https://$host/tag.json?order=count&limit=$perPage&page=$page"
             }
-            val rows = runCatching { http.get(source, url, headers) as? JsonArray }.getOrNull() ?: break
+            val rows = try {
+                http.get(source, url, headers) as? JsonArray
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                println("CATALOG $host index page $page failed: ${e.message ?: e.javaClass.simpleName}")
+                null
+            } ?: break
             if (rows.isEmpty()) break
             var smallest = Int.MAX_VALUE
             for (row in rows) {
