@@ -15,7 +15,28 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
 
 <!-- catalog:start -->
-(No catalog build yet. catalog.yml writes the latest totals here.)
+**Latest catalog build (2026-12-17 01:59 UTC): 1,104 working feeds from 3 sites.** 1,104 added, 0 removed, 1,600 checked this run (1,104 passed), 9 min. Next milestone: 10,000.
+
+| Site | Feeds |
+|---|---|
+| danbooru.donmai.us | 370 |
+| aibooru.online | 369 |
+| yande.re | 365 |
+
+| Category | Feeds |
+|---|---|
+| Acts | 616 |
+| Positions | 8 |
+| Bodies | 1,060 |
+| People | 20 |
+| Looks | 448 |
+| Kink & fetish | 89 |
+| Outfits | 474 |
+| Drawn, 3D & AI | 1,104 |
+| Formats | 334 |
+| Creators | 0 |
+
+Broken in the latest run: e6ai.net (its index answered nothing); konachan.com (its index answered nothing)
 <!-- catalog:end -->
 
 Content rules (narrow; every false positive is a bug), in the builder (a feed only when its own name is one of these), on items and in search: minors, real or depicted; real non-consent (hidden-camera footage, revenge porn, leaked or stolen intimate content, deepfakes of real people); actual assault footage; bestiality with real animals. Fiction, drawn, AI, role-play, kink and fetish content stays, whatever the category is called. The lists only grow in specificity, and a test pins every entry (`HardRules`, `MinorsFilter`).
