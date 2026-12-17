@@ -172,6 +172,15 @@ fun SourcesScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) {
 
             FindMore(vm)
 
+            Section("Feed catalog") {
+                SettingRow(
+                    "All feeds",
+                    subtitle = "Every working feed, by category: follow, mute or hide any of them",
+                    chevron = true,
+                    onClick = { nav.navigate(dev.pfeed.ui.Routes.CATALOG) },
+                )
+            }
+
             Section("Built in") {
                 val built = listed.filter { it.adapter.id !in USER_FILLED }
                 built.forEachIndexed { i, src ->

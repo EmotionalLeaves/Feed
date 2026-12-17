@@ -59,6 +59,11 @@ class CatalogViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Feeds you follow, at the top of Browse. */
+    val followed: StateFlow<List<dev.pfeed.data.catalog.CatalogFeedEntity>> = repo.generation
+        .flatMapLatest { runCatching { repo.dao().followed() }.getOrElse { flowOf(emptyList()) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     private val _rows = MutableStateFlow<List<CatalogRow>>(emptyList())
     val rows: StateFlow<List<CatalogRow>> = _rows
 

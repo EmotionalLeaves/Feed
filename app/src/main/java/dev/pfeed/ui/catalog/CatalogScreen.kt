@@ -78,6 +78,7 @@ fun CatalogScreen(nav: NavController, vm: CatalogViewModel = hiltViewModel()) {
     val subs by vm.subs.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
+    val followed by vm.followed.collectAsStateWithLifecycle()
     val fmt = remember { NumberFormat.getIntegerInstance() }
 
     // Back steps up the tree before leaving the screen.
@@ -125,6 +126,23 @@ fun CatalogScreen(nav: NavController, vm: CatalogViewModel = hiltViewModel()) {
             if (query.isEmpty() && category == null) {
                 if (count == 0 && sync !is CatalogRepository.Sync.Downloading && sync !is CatalogRepository.Sync.Installing) {
                     item { EmptyState(Icons.Outlined.Explore, "No feeds yet", "The feed catalog downloads the first time you're online.") }
+                }
+                if (followed.isNotEmpty()) {
+                    item { Text("Following", style = MaterialTheme.typography.labelLarge, color = dev.pfeed.ui.theme.TextMid, modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 2.dp)) }
+                    items(followed.take(20), key = { "f:" + it.id }) { f ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { nav.openTag(CatalogFeeds.tag(f.id, f.name)) }.padding(horizontal = 20.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Filled.Bookmark, contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(f.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(f.host, style = MaterialTheme.typography.bodySmall, color = dev.pfeed.ui.theme.TextMid, maxLines = 1)
+                            }
+                        }
+                    }
+                    item { Text("Categories", style = MaterialTheme.typography.labelLarge, color = dev.pfeed.ui.theme.TextMid, modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 2.dp)) }
                 }
                 items(tops.filter { it.feeds > 0 }, key = { it.id }) { c ->
                     CategoryRow(c.name, c.feeds, fmt) { vm.open(c.id) }
