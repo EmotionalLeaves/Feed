@@ -191,7 +191,7 @@ interface CatalogDao {
         LEFT JOIN feed_pref s ON s.target = 'source:' || f.source || '|' || f.host
         WHERE catalog_fts MATCH :match
           AND (p.state IS NULL OR p.state != 3) AND (s.state IS NULL OR s.state != 3)
-        ORDER BY f.rowid
+        ORDER BY catalog_fts.rowid
         LIMIT :limit OFFSET :offset""",
     )
     suspend fun search(match: String, limit: Int, offset: Int): List<CatalogRow>
@@ -230,7 +230,7 @@ interface CatalogDao {
         LEFT JOIN feed_pref s ON s.target = 'source:' || f.source || '|' || f.host
         WHERE catalog_fts MATCH :match AND f.source = :source AND f.host NOT IN (:skipHosts)
           AND (p.state IS NULL OR p.state = 1) AND (s.state IS NULL OR s.state = 1)
-        ORDER BY f.score DESC LIMIT :limit""",
+        ORDER BY catalog_fts.rowid LIMIT :limit""",
     )
     suspend fun matchingOf(source: String, match: String, skipHosts: List<String>, limit: Int): List<String>
 
