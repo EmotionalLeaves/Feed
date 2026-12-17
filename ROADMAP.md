@@ -15,78 +15,78 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
 
 <!-- catalog:start -->
-**Latest catalog build (2026-12-17 18:17 UTC): 261,028 working feeds from 53 sites** (plus 15,284 unchecked feeds from sources CI can't reach, which the app checks itself). 16,280 added, 1,479 removed, 112,152 checked this run (37,568 passed), 0 min. 250,000 reached: keep it healthy and growing.
+**Latest catalog build (2026-12-17 19:05 UTC): 284,465 working feeds from 53 sites** (plus 15,284 unchecked feeds from sources CI can't reach, which the app checks itself). 23,653 added, 216 removed, 113,572 checked this run (28,396 passed), 0 min. 250,000 reached: keep it healthy and growing.
 
 | Site | Feeds |
 |---|---|
-| xvideos.com | 20,666 |
-| tbib.org | 16,632 |
+| xvideos.com | 23,962 |
+| tbib.org | 16,667 |
 | gelbooru.com | 14,757 |
-| e621.net | 14,140 |
+| e621.net | 14,243 |
 | porntrex.com | 11,261 |
-| danbooru.donmai.us | 10,623 |
-| pornone.com | 8,276 |
+| danbooru.donmai.us | 10,710 |
+| pornone.com | 10,286 |
+| drtuber.com | 8,891 |
+| nuvid.com | 8,804 |
+| iceporn.com | 8,672 |
+| anysex.com | 8,557 |
+| zbporn.com | 7,739 |
 | xbooru.com | 7,528 |
-| drtuber.com | 7,375 |
-| nuvid.com | 7,320 |
+| perfectgirls.xxx | 7,384 |
+| ok.xxx | 7,352 |
 | yande.re | 7,318 |
-| iceporn.com | 7,218 |
-| anysex.com | 7,169 |
-| perfectgirls.xxx | 6,669 |
-| ok.xxx | 6,633 |
-| zbporn.com | 6,593 |
-| youjizz.com | 6,294 |
-| tube8.com | 5,941 |
-| 3movs.com | 5,551 |
-| alotporn.com | 5,206 |
+| youjizz.com | 7,197 |
+| tube8.com | 6,862 |
+| 3movs.com | 6,423 |
+| alotporn.com | 6,172 |
+| fetishshrine.com | 5,922 |
+| katestube.com | 5,917 |
+| vikiporn.com | 5,744 |
+| pornwhite.com | 5,659 |
+| pornicom.com | 5,609 |
+| empflix.com | 5,207 |
 | hypnohub.net | 5,200 |
-| katestube.com | 5,166 |
-| fetishshrine.com | 5,156 |
-| vikiporn.com | 5,000 |
-| pornwhite.com | 4,930 |
-| pornicom.com | 4,917 |
+| thisvid.com | 5,016 |
 | tnaflix.com | 4,754 |
-| empflix.com | 4,650 |
 | realbooru.com | 4,541 |
-| thisvid.com | 4,486 |
-| porngo.com | 3,936 |
-| pornhat.com | 3,414 |
-| pornhub.com | 3,366 |
-| aibooru.online | 3,045 |
+| porngo.com | 4,187 |
+| pornhat.com | 3,563 |
+| pornhub.com | 3,511 |
+| aibooru.online | 3,050 |
 | konachan.com | 2,907 |
-| hclips.com | 2,421 |
-| xfreehd.com | 1,878 |
-| inporn.com | 1,300 |
+| hclips.com | 2,516 |
+| xfreehd.com | 2,072 |
+| inporn.com | 1,327 |
 | redtube.com | 1,152 |
-| txxx.com | 1,056 |
-| hdzog.com | 824 |
-| manysex.com | 809 |
-| vxxx.com | 510 |
+| txxx.com | 1,086 |
+| hdzog.com | 862 |
+| manysex.com | 838 |
+| vxxx.com | 518 |
 | eporner.com | 493 |
-| upornia.com | 462 |
-| tubepornclassic.com | 367 |
+| upornia.com | 466 |
+| tubepornclassic.com | 370 |
 | furbooru.org | 286 |
-| freeporn8.com | 222 |
-| bigtitslust.com | 220 |
-| hotmovs.com | 184 |
-| porndig.com | 139 |
+| freeporn8.com | 258 |
+| bigtitslust.com | 254 |
+| hotmovs.com | 187 |
+| porndig.com | 140 |
 | derpibooru.org | 49 |
-| redgifs.com | 18 |
+| redgifs.com | 19 |
 
 | Category | Feeds |
 |---|---|
-| Acts | 57,237 |
-| Positions | 1,009 |
-| Bodies | 81,672 |
-| People | 14,839 |
-| Looks | 36,164 |
-| Kink & fetish | 14,468 |
-| Outfits | 17,507 |
-| Drawn, 3D & AI | 87,065 |
-| Formats | 20,772 |
-| Creators | 127,090 |
+| Acts | 57,746 |
+| Positions | 1,017 |
+| Bodies | 82,273 |
+| People | 15,370 |
+| Looks | 36,646 |
+| Kink & fetish | 14,674 |
+| Outfits | 17,563 |
+| Drawn, 3D & AI | 87,382 |
+| Formats | 20,930 |
+| Creators | 149,741 |
 
-Broken in the latest run: e6ai.net (its index answered nothing); eporner.com (its index answered nothing); gelbooru.com (its index answered nothing); hypnohub.net (its index answered nothing); konachan.com (its index answered nothing); pornhub.com (its index answered nothing); realbooru.com (its index answered nothing); redtube.com (its index answered nothing); sleazyneasy.com (3000 of 3000 checks failed)
+Broken in the latest run: e6ai.net (its index answered nothing); hypnohub.net (its index answered nothing); realbooru.com (its index answered nothing); sleazyneasy.com (3000 of 3000 checks failed); xbooru.com (its index answered nothing)
 <!-- catalog:end -->
 
 Content rules (narrow; every false positive is a bug), in the builder (a feed only when its own name is one of these), on items and in search: minors, real or depicted; real non-consent (hidden-camera footage, revenge porn, leaked or stolen intimate content, deepfakes of real people); actual assault footage; bestiality with real animals. Fiction, drawn, AI, role-play, kink and fetish content stays, whatever the category is called. The lists only grow in specificity, and a test pins every entry (`HardRules`, `MinorsFilter`).
