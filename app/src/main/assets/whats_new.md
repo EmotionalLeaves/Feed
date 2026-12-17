@@ -1,3 +1,10 @@
+## 7.11 — 2026-12-17
+The catalog, ready faster
+
+- **The feed catalog is ready almost straight away.** Its categories now come ready-made in the download, so after a fresh download only the search index is built on the phone (seconds, not a minute). Big categories open by reading straight down a list.
+- **Tidier categories.** Anime-board feeds no longer turn up under ethnicity categories just because of words in their posts' tags.
+- **More kinds of feeds.** RedGIFs creators, tube channels, and performers looked up across all the tube sites join the catalog as they're found.
+
 ## 7.10 — 2026-12-17
 Keeps up with a big catalog
 
