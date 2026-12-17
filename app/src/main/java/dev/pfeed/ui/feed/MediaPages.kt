@@ -199,7 +199,7 @@ fun VideoPage(
             player?.takeIf { it.currentMediaItem?.mediaId == item.key && !vm.privateMode.value && item.extras[dev.pfeed.source.live.LiveCamsAdapter.LIVE] != "1" }?.let { p ->
                 dev.pfeed.player.ResumePoints.save(item.key, p.currentPosition, p.duration)
             }
-            pool.release(item.key)
+            android.os.Trace.beginSection("pf:poolRelease"); try { pool.release(item.key) } finally { android.os.Trace.endSection() }
         }
     }
     // Hand the player up only once it's showing this item, so the scrub bar never drives a stale one.
@@ -587,7 +587,8 @@ fun VideoPage(
                 view.scaleX = vScale; view.scaleY = vScale
                 view.translationX = vX; view.translationY = vY
             },
-            onRelease = { view -> view.player = null },
+            // Named in traces: detaching a live player from its surface waits for the decoder.
+            onRelease = { view -> android.os.Trace.beginSection("pf:detachPlayerView"); try { view.player = null } finally { android.os.Trace.endSection() } },
             modifier = Modifier.fillMaxSize(),
         )
         // Same framing as the video (fit), so there's no jump when the first frame replaces it.

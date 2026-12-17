@@ -31,12 +31,25 @@ def main() -> None:
         select s.dur from slice s join thread_track tt on s.track_id = tt.id
         where tt.utid in ({','.join(map(str, main)) or -1}) and s.name like 'Choreographer#doFrame%'""")
     durs = sorted(f.dur / 1e6 for f in frames)
+    # The app's own work in a frame: the frame minus the time the main thread sat waiting for the
+    # RenderThread (postAndWait). On the emulator that wait is GPU emulation, not anything the app does.
+    work = q(f"""
+        select f.dur - coalesce((select sum(d.dur) from descendant_slice(f.id) d where d.name = 'postAndWait'), 0) as w
+        from slice f join thread_track tt on f.track_id = tt.id
+        where tt.utid in ({','.join(map(str, main)) or -1}) and f.name like 'Choreographer#doFrame%' and f.depth = 0""")
+    work = sorted(r.w / 1e6 for r in work)
     print("### Where scrolling time goes (traced swipes)")
     print()
+
+    def line(label, xs):
+        n = len(xs)
+        print(f"- {label}: {n} frames, median {xs[n // 2]:.1f} ms, 90th {xs[min(n - 1, n * 9 // 10)]:.1f} ms, "
+              f"worst {xs[-1]:.1f} ms, over 16.7 ms: {sum(d > 16.7 for d in xs)}")
+
     if durs:
-        n = len(durs)
-        print(f"- Main-thread frames: {n}, median {durs[n // 2]:.1f} ms, 90th {durs[min(n - 1, n * 9 // 10)]:.1f} ms, "
-              f"over 16.7 ms: {sum(d > 16.7 for d in durs)}")
+        line("Main-thread frames, as drawn", durs)
+    if work:
+        line("App's own work per frame (without waiting on the GPU)", work)
 
     def table(title, utids):
         if not utids:
@@ -56,6 +69,15 @@ def main() -> None:
             print(f"| {name} | {r.n} | {r.total:.1f} | {r.worst:.1f} |")
 
     table("Main thread", main)
+    named = q(f"""select s.name as name, count(*) as n, sum(s.dur) / 1e6 as total, max(s.dur) / 1e6 as worst
+        from slice s join thread_track tt on s.track_id = tt.id join thread t using (utid)
+        where t.upid = {upid} and s.name like 'pf:%' group by s.name order by total desc""")
+    if named:
+        print()
+        print("**The app's own named sections**")
+        print()
+        for r in named:
+            print(f"- {r.name}: {r.n}×, {r.total:.1f} ms in total, worst {r.worst:.1f} ms")
     table("RenderThread", render)
     gc = q(f"""select count(*) as n, coalesce(sum(s.dur), 0) / 1e6 as total from slice s join thread_track tt on s.track_id = tt.id
                join thread t using (utid) where t.upid = {upid} and s.name like '%GC%'""")
