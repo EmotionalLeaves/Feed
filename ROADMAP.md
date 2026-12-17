@@ -111,6 +111,8 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | 7.18 (building) | — | Catalog updates: when the updates since your last sync add up to more than the full catalog, the app downloads the full catalog instead. The update list now records each file's size. Catalog browse and search hide feeds from sites that are blocked where you are, unless a proxy is set. |
+| 2026-12-17 | — (CI) | afee5fd | The 34 tube search sites now run as four shards of 5,000 lookups each (before: two shards of 3,000). sleazyneasy.com dropped because it answers GitHub with HTTP 403. |
 | 2026-12-17 | 7.17 (building) | — | Catalog search shows its first page at once: the first matches in catalog order, ranked by name. The wider 400-match pool is ranked in the background and replaces the first page if you haven't scrolled. On the emulator the pool took 1.3 s for "anal"; searches with few matches have to collect all of them. The smoke test now logs the pool's time too. |
 | 2026-12-17 | — (CI) | 0edd444 | Catalog name-match uses whole words ("Ana" is not named in "banana"), with run-together tags counting for long names. Name searches get checked again under the new rule. |
 | 2026-12-17 | — | — | Phone source check (from you): every source works except Reddit, which is resting because of its anonymous-reader limit, and Photo sets, which gets HTTP 410 from babesource.com (the site loads from GitHub, so probably a block for Nebraska; see 7.15). |

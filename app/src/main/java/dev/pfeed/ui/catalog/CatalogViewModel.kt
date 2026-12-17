@@ -167,11 +167,15 @@ class CatalogViewModel @Inject constructor(
             lastQueryMs = (System.nanoTime() - started) / 1_000_000
             if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog page ${page.size} rows in $lastQueryMs ms (${if (q.isNotEmpty()) "search" else "category"})")
             if (page.size < PAGE) end = true
-            _rows.value = _rows.value + page
+            _rows.value = _rows.value + page.filter(::reachable)
             if (q.isNotEmpty() && offset == 0 && page.size == PAGE) rankPool(q)
             _loading.value = false
         }
     }
+
+    /** Feeds from a site that's blocked where you are (and no proxy is set) stay out of sight. */
+    private fun reachable(row: CatalogRow): Boolean =
+        dev.pfeed.source.net.AppProxy.config.active || !dev.pfeed.source.net.GeoBlock.isBlocked(row.host)
 
     private fun rank(rows: List<CatalogRow>, q: String): List<CatalogRow> = rows.withIndex()
         .sortedWith(compareBy({ dev.pfeed.domain.catalog.CatalogFeeds.nameTier(it.value.name, q) }, { it.index }))
@@ -195,7 +199,7 @@ class CatalogViewModel @Inject constructor(
             val ranked = rank(pool, q)
             searchPool = ranked
             searchPoolFull = pool.size == RANK_POOL
-            _rows.value = ranked.take(PAGE)
+            _rows.value = ranked.filter(::reachable).take(PAGE)
             end = false
         }
     }
