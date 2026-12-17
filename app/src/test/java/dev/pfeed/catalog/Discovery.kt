@@ -276,7 +276,8 @@ class TubeIndexDiscovery(
                     if (term.lowercase() in SKIP_TERMS) continue
                     if (!HardRules.allowsFeed(source, host, term)) continue
                     val count = if (ix.countGroup > 0) m.groupValues[ix.countGroup].filter { it.isDigit() }.toIntOrNull() ?: 0 else 0
-                    out += Candidate(source, host, "$host|$term", term.replaceFirstChar { it.uppercase() }, ix.kind, count, drawn = false)
+                    // A performer feed is the site's search for her name: it must come back about her.
+                    out += Candidate(source, host, "$host|$term", term.replaceFirstChar { it.uppercase() }, ix.kind, count, drawn = false, matchName = ix.kind == FeedKind.PERFORMER)
                     if (out.size >= limit) return out
                 }
                 if (found == 0) break
