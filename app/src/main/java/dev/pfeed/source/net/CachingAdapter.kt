@@ -80,6 +80,27 @@ abstract class CachingAdapter : SourceAdapter {
         health = store
     }
 
+    /** Catalog feeds this source also draws from in For You; wired by Hilt, tests leave it empty. */
+    var catalog: dev.pfeed.source.CatalogEntrySource = dev.pfeed.source.CatalogEntrySource.NONE
+
+    @Inject
+    fun injectCatalog(selector: dev.pfeed.data.catalog.CatalogSelector) {
+        catalog = selector
+    }
+
+    /** Last base list seen (by identity), its catalog additions, and the merged result. */
+    @Volatile private var merged: Triple<List<String>, List<String>, List<String>>? = null
+
+    /** The configured entries plus this source's catalog picks (sites that are resting left out). */
+    private suspend fun allEntries(): List<String> {
+        val base = entries()
+        val extra = catalog.entriesFor(id, restingGroups().toSet())
+        merged?.let { (b, e, out) -> if (b === base && e == extra) return out }
+        val out = if (extra.isEmpty()) base else (base + extra).distinct()
+        merged = Triple(base, extra, out)
+        return out
+    }
+
     /** How long a generation lives before a new feed session starts again from the top. */
     protected open val cacheMs = 20 * 60_000L
     protected open val pageSize = 20
@@ -114,7 +135,7 @@ abstract class CachingAdapter : SourceAdapter {
     protected open suspend fun fetchEntry(entry: String): List<MediaItem> = emptyList()
 
     override suspend fun fetchFeed(cursor: String?, prefs: FeedPrefs): Page<MediaItem> = mutex.withLock {
-        val sig = entries()
+        val sig = allEntries()
         val now = System.currentTimeMillis()
         val stale = now - generationAt > cacheMs
         if (sig != signature || (cursor == null && stale)) resetGeneration(sig, now)

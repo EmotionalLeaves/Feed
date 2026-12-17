@@ -218,6 +218,22 @@ interface CatalogDao {
     )
     suspend fun bestOf(source: String, skipHosts: List<String>, limit: Int): List<CatalogFeedEntity>
 
+    /** Followed feeds of one source (For You takes these first). */
+    @Query("SELECT f.* FROM catalog_feed f JOIN feed_pref p ON p.target = f.id AND p.state = 1 WHERE f.source = :source")
+    suspend fun followedOf(source: String): List<CatalogFeedEntity>
+
+    /** Entries of one source's feeds matching an FTS query, best first; hidden/muted and resting hosts left out. */
+    @Query(
+        """SELECT f.entry FROM catalog_fts
+        JOIN catalog_feed f ON f.rowid = catalog_fts.rowid
+        LEFT JOIN feed_pref p ON p.target = f.id
+        LEFT JOIN feed_pref s ON s.target = 'source:' || f.source || '|' || f.host
+        WHERE catalog_fts MATCH :match AND f.source = :source AND f.host NOT IN (:skipHosts)
+          AND (p.state IS NULL OR p.state = 1) AND (s.state IS NULL OR s.state = 1)
+        ORDER BY f.score DESC LIMIT :limit""",
+    )
+    suspend fun matchingOf(source: String, match: String, skipHosts: List<String>, limit: Int): List<String>
+
     @Upsert
     suspend fun upsertFeeds(rows: List<CatalogFeedEntity>)
 

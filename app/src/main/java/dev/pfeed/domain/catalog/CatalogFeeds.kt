@@ -12,6 +12,14 @@ object CatalogFeeds {
         return PREFIX + id
     }
 
+    /** Words as FTS prefix terms ("big ass" → big* ass*); null when nothing is left to search. */
+    fun ftsQuery(q: String): String? = q.lowercase()
+        .split(Regex("[^\\p{L}\\p{N}]+"))
+        .filter { it.isNotEmpty() }
+        .take(6)
+        .joinToString(" ") { "$it*" }
+        .ifBlank { null }
+
     /** The title for a page tag, or null when it isn't a catalog feed. */
     fun titleOf(tag: String): String? = if (tag.startsWith(PREFIX)) names[tag.removePrefix(PREFIX)] ?: "Feed" else null
 }
