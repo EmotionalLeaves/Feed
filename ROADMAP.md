@@ -84,6 +84,8 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | next release | fab2d3a | Catalog layout 3. The emulator showed setup taking 57 s at 105k feeds (37 s of it splitting categories), so the category index now ships ready-built in a compact table: 1.6 MB extra in the download (9.5 MB at 108k feeds). The phone only builds the search index (about 9 s on the emulator). Category pages walk that table with no sorting. Drawn feeds no longer land in ethnicity categories because of their posts' tags. |
+| 2026-12-17 | — (CI) | 36cc6c5 | Catalog: RedGIFs creators and tube channels found in each site's own feeds become feeds of their own; Gelbooru-engine tag lists are read one moving 120-page window per build. |
 | 2026-12-17 | 7.10 | 08d6180 | Released 7.10 (versionCode 993): same signer and app id, monkey 0/0, restore matched, cold start 1.5 s. Emulator with about 103,000 catalog rows: search median 54 ms (worst 294), category page 123 ms, but the first-install index build took 69 s; that's being measured step by step to cut it. |
 | 2026-12-17 | 7.10 | 74e4f56 | Emulator, with about 93,000 catalog rows: the category page takes 57 ms (was 735), search has a 98 ms median and 183 ms worst (was 118 and 313), and the index build takes 11.7 s (was about 30 s at a third of the size). |
 | 2026-12-17 | — (CI) | 7c19e7f | The CI emulator gets 4 GB of RAM and a bigger disk (it died mid-run with the big catalog), stops at once if it's gone, and has a 75-minute limit. Catalog at 79,909 working feeds. |
