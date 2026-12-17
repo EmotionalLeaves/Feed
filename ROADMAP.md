@@ -67,8 +67,10 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 ## Backlog
 
-1. **Feeds: sources CI can't reach.** rule34.xxx answers GitHub with HTTP 403, YouPorn and SpankBang too, and Reddit with 429. Plan: list their feeds as unchecked, built from the matching tag vocabulary (rule34 shares Gelbooru's), and let the app check each one when it first loads.
-2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
+1. **Feeds: first-install index build is slow at 100k feeds** (69 s on the emulator). Find out whether the category split, the category indexes or the search index is the cost, then cut it: fewer category rows per feed, or shipping part of the index in the download. *Done when:* under about 20 s on the emulator at the current size.
+
+2. **Feeds: sources CI can't reach.** rule34.xxx answers GitHub with HTTP 403, YouPorn and SpankBang too, and Reddit with 429. Plan: list their feeds as unchecked, built from the matching tag vocabulary (rule34 shares Gelbooru's), and let the app check each one when it first loads.
+3. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
 
@@ -82,11 +84,12 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
-| 2026-12-17 | 7.10 (building) | 74e4f56 | Emulator, with about 93,000 catalog rows: the category page takes 57 ms (was 735), search has a 98 ms median and 183 ms worst (was 118 and 313), and the index build takes 11.7 s (was about 30 s at a third of the size). |
+| 2026-12-17 | 7.10 | 08d6180 | Released 7.10 (versionCode 993): same signer and app id, monkey 0/0, restore matched, cold start 1.5 s. Emulator with about 103,000 catalog rows: search median 54 ms (worst 294), category page 123 ms, but the first-install index build took 69 s; that's being measured step by step to cut it. |
+| 2026-12-17 | 7.10 | 74e4f56 | Emulator, with about 93,000 catalog rows: the category page takes 57 ms (was 735), search has a 98 ms median and 183 ms worst (was 118 and 313), and the index build takes 11.7 s (was about 30 s at a third of the size). |
 | 2026-12-17 | — (CI) | 7c19e7f | The CI emulator gets 4 GB of RAM and a bigger disk (it died mid-run with the big catalog), stops at once if it's gone, and has a 75-minute limit. Catalog at 79,909 working feeds. |
 | 2026-12-17 | — (CI) | d90448f+ | Catalog builds now run back to back (each one starts the next as it finishes; GitHub's hourly schedule wasn't firing). Set the repository variable CATALOG_LOOP to "off" to stop them. Pornhub categories added, and Pornhub performers go to 200 pages. |
 | 2026-12-17 | 7.9 | 979d112 | Released 7.9 (versionCode 978): same signer and app id, monkey 0/0, restore matched, cold start 1.2 s. At 34k feeds the emulator measured index build 28–32 s, search median 118 ms (worst 313 ms) and a category page at 735 ms, which is too slow at this size; fixed in the next row. |
-| 2026-12-17 | 7.10 (building) | 6b760a8 | Catalog speed at scale: the category index is built in SQL with its indexes made afterwards (locally 3.0 s → 1.2 s for 417k rows), category pages walk the (cat, score) index (locally under 1 ms), and search reads matches in score order. |
+| 2026-12-17 | 7.10 | 6b760a8 | Catalog speed at scale: the category index is built in SQL with its indexes made afterwards (locally 3.0 s → 1.2 s for 417k rows), category pages walk the (cat, score) index (locally under 1 ms), and search reads matches in score order. |
 | 2026-12-17 | — (CI) | a601736 | Catalog: 60,204 working feeds from 18 sites (plus 7,333 unchecked). Milestone 3 passed. Download 5.6 MB; delta chain live. |
 | 2026-12-17 | 7.9 | 284a21e | Caught by the emulator before release: after downloading the smaller catalog, search found nothing (the full-text index was never built, because checking it read through to the feeds). The index is now always rebuilt after a full download. |
 | 2026-12-17 | 7.9 | a84df11 | Faster feed updates: the catalog is rebuilt hourly, and every build is published as a link in a chain of small deltas. The app applies the chain from its own version on every open (at most every 5 minutes) and hourly in the background on any connection; a whole new catalog downloads only on unmetered connections. |
