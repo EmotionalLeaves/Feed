@@ -44,19 +44,19 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds milestone 1: check it end to end on the emulator, then release 7.8.** Steps done so far:
-- The builder publishes a catalog: 1,104 feeds from 3 boards in its first run, taking 9 minutes.
-- The app downloads the catalog and swaps the file in, and applies deltas after that.
-- Browse and search work, and follow, mute and hide work for a feed or a whole source.
-- For You draws catalog feeds.
+**Feeds milestone 2: 10,000.** A build with up to 3,000 feeds per site is running now. These are added since the first build and go into the scheduled builds:
+- the Gelbooru-engine boards: gelbooru, tbib, xbooru, realbooru and hypnohub;
+- tube-site indexes: XVideos tags, Pornhub performers, and Eporner, RedTube, TNAFlix and Porntrex categories;
+- e621, which works again;
+- Reddit, listed as unchecked.
 
-What's left: the emulator run (download, browse, search under 300 ms, a catalog feed opens) and fixing what it finds. *Done when:* a main CI run shows those numbers, and 7.8 is published.
+*Done when:* a published build has 10,000 or more working feeds, and the app stays as fast on the emulator: search under 300 ms, cold start under about 2 s.
 
 ## Backlog
 
-1. **Feeds: e621, e6ai and Konachan.** First build: e621 found 400 feeds but none passed the check. e6ai and Konachan's tag indexes returned nothing. A diagnostic build logs the reasons. Fix, then re-run.
-2. **Feeds M2: 10,000.** Raise the per-site limit (the first run used 400 of a 150-minute budget in 9 minutes), and add the Gelbooru-engine boards (rule34.xxx, gelbooru, tbib, xbooru, realbooru via their tag-list pages) and Philomena boards.
-3. **Feeds M3–M4: 50,000 → 250,000.** Tube sites (categories, tags, performers, channels), RedGIFs niches and creators, Mastodon hashtags, comics. Reddit: list as unchecked feeds that the app checks on first load. Split the builder into matrix jobs when one job can't cover it. Re-check app speed at each milestone.
+1. **Feeds: sources CI can't reach.** rule34.xxx answers GitHub with HTTP 403, YouPorn and SpankBang too, and Reddit with 429. Plan: list their feeds as unchecked, built from the matching tag vocabulary (rule34 shares Gelbooru's), and let the app check each one when it first loads.
+2. **Feeds M3–M4: 50,000 → 250,000.** More tube sites (the TXXX family: txxx, hclips, upornia, hdzog, hotmovs, vxxx and tubepornclassic share one engine), RedGIFs niches and creators, Philomena boards, Mastodon hashtags and comics. Split the builder into matrix jobs once one job can't cover it. Re-check app speed at each milestone.
+3. **Feeds: show catalog feed titles after the app restarts.** A catalog feed page that comes back after process death shows "Feed" instead of its name, because names are only remembered in memory.
 4. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
@@ -71,10 +71,13 @@ What's left: the emulator run (download, browse, search under 300 ms, a catalog 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | 7.8 (building) | 98c8e56 | Feeds milestone 1 passed on the emulator: the catalog installed (1,126 feeds, 107 KB download), search median 3 ms and worst 13 ms, category page 23 ms, a catalog feed opened, cold start 1.1 s, monkey 0 crashes / 0 ANRs. |
+| 2026-12-16 | 7.8 (building) | b48d5c2 | e621 posts load again: its API now answers a bare list with "files" groups and flat tags (tested on a real answer). |
+| 2026-12-16 | 7.8 (building) | 298c914 | The main feed shows the catalog's first download as a small pill. |
 | 2026-12-16 | — (CI) | 8daa8c1 | Feed catalog builder and its workflow: first build published 1,104 health-checked feeds (Danbooru 370, aibooru 369, yande.re 365) in 9 minutes. |
-| 2026-12-16 | next release | fc1f1b4 | App side of the catalog: download with progress, background deltas on Wi-Fi, Browse (category → subcategory → feed), search, popular/fresh/reliable sort, follow/mute/hide per feed or source, catalog feeds open as their own page, For You draws catalog feeds. |
-| 2026-12-16 | next release | 08c4cc4 | Content rules narrowed to real harm only, as asked: kink, fantasy and role-play categories (forced, rough, spy, voyeur, sleeping…) and all drawn content stay. What's blocked: minors (real or depicted), hidden-camera footage, revenge porn, leaks and deepfakes of real people, actual assault footage, and bestiality with real animals. Coomer is a default source again. |
-| 2026-12-16 | next release | dd1df5d | Hard content rules: posts, searches and built-in or saved feeds that refer to real assault, hidden cameras or other non-consensual filming, or bestiality are dropped everywhere (alongside the existing minors filter). A blocked search returns nothing. |
+| 2026-12-16 | 7.8 (building) | fc1f1b4 | App side of the catalog: download with progress, background deltas on Wi-Fi, Browse (category → subcategory → feed), search, popular/fresh/reliable sort, follow/mute/hide per feed or source, catalog feeds open as their own page, For You draws catalog feeds. |
+| 2026-12-16 | 7.8 (building) | 08c4cc4 | Content rules narrowed to real harm only, as asked: kink, fantasy and role-play categories (forced, rough, spy, voyeur, sleeping…) and all drawn content stay. What's blocked: minors (real or depicted), hidden-camera footage, revenge porn, leaks and deepfakes of real people, actual assault footage, and bestiality with real animals. Coomer is a default source again. |
+| 2026-12-16 | 7.8 (building) | dd1df5d | Hard content rules: posts, searches and built-in or saved feeds that refer to real assault, hidden cameras or other non-consensual filming, or bestiality are dropped everywhere (alongside the existing minors filter). A blocked search returns nothing. |
 | 2026-12-16 | — (CI only) | 9450b31 | Scroll trace, second run: detaching the player costs 0.6 ms (ruled out); the app's own work per frame is a median of 0.4 ms, with 1 of 667 frames over budget. The jank CI measures is the emulator's software drawing. Closed. |
 | 2026-12-16 | — (CI only) | 9450b31 | Scroll trace analysed: the jank CI measures comes from the emulator drawing in software. The app's own work per frame is a median of 0.3 ms. The report now shows that figure separately. |
 | 2026-12-16 | — (CI only) | 117c768 | Scroll smoothness reading is reliable: CI skips the first-run topic picker before swiping (it was covering the feed). Two runs measured 628 and 363 frames. CI also traces the swipes with Perfetto now. |
