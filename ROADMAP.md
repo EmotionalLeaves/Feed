@@ -2,13 +2,30 @@
 
 The single source of truth for what's being worked on. Rank: broken → unreliable → unfinished → ugly → missing. Cycle-by-cycle history with measurements: [docs/CYCLES.md](docs/CYCLES.md). Live source health: the summary page of the latest CI run.
 
+## Feeds (top initiative: 250,000 working feeds, built automatically)
+
+| | |
+|---|---|
+| Working feeds (health-checked, deduplicated, seen in the last 30 days) | **0**: no catalog has been built yet. The app ships 7,256 generated feeds (board hosts × tag lists); none of them are health-checked, so none count. |
+| Sources | 0 in the catalog. Candidates: tube sites (49 adapters), image boards (Gelbooru, Danbooru, Moebooru and e621 engines), RedGIFs, Mastodon, Philomena boards, photo sets, comics, nhentai, Reddit. |
+| Coverage per category | (filled in by the builder) |
+| Sources in progress | Image boards and RedGIFs (milestone 1) |
+| Sources dropped | Coomer/Kemono: reposts creators' paid content without their consent. Reddit from CI: rate-limited (HTTP 429) from GitHub's network, so its feeds can't be health-checked there; revisit later. |
+| Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
+
+Hard rules, applied in the builder (whole feed), on every item and in search: nothing referring to real assault, hidden cameras or other non-consensual filming, bestiality, or minors (`HardRules` + `MinorsFilter`).
+
 ## Now
 
-**Feed scroll: the app's own spikes.** The first trace (6 swipes, release build) shows the long frames are the main thread waiting on the emulator's software GPU (postAndWait 103 ms at worst), not app work. The app's own work per frame is small: median 0.3 ms, 90th percentile 1.4 ms. Only 4 of 600 frames go over 16.7 ms: up to 31 ms in Compose:onForgotten when the page two away is removed mid-swipe, most likely detaching its player from the video surface, which waits for the decoder. Trace sections now name that step. *Done when:* the next trace confirms or rules out the detach, and if it's confirmed, the spike is moved out of the swipe or gone.
+**Feeds milestone 1, step 1: the catalog builder.** A JVM runner over the app's own adapters (so a feed that passes in the builder works in the app). It discovers feeds from each source's own indexes (tag APIs with post counts, category pages), health-checks each one with the app's adapter (it loads, has items, newest item within 30 days), drops duplicates (same first items under another name), applies the hard rules, maps each feed to the shared categories and scores it. Output: a compressed SQLite catalog plus a delta, published as a release asset by a scheduled workflow, with a report in the job summary. *Done when:* a CI run publishes a catalog with 1,000 or more working feeds and its report.
 
 ## Backlog
 
-1. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
+1. **Feeds M1, step 2: the app side.** Download the catalog on first launch (with progress) and apply deltas in the background (WorkManager, Wi-Fi by default); keep working offline. Catalog in its own Room database with full-text search, paged everywhere. Browse by category → subcategory → feed; global search; sort by popular, fresh or reliable. Follow, hide or mute any feed or whole source (stored in the encrypted database, so it survives catalog updates). *Done when:* a fresh install downloads the CI catalog, browsing and search work on the emulator, and search answers in under 300 ms.
+2. **Feeds M1, step 3: For You draws from the catalog.** Adapters take their entries from a taste-weighted selection of catalog feeds instead of fixed lists; feeds from a source that's down are left out and come back when it recovers. *Done when:* the reco simulation is no worse, and a live emulator run serves posts from catalog feeds.
+3. **Feeds M1, step 4: release at 1,000 feeds** after the milestone checks: cold start under about 2 s with the catalog loaded, smooth category and search scrolling, search under 300 ms, catalog download a reasonable size.
+4. **Feeds M2–M4: 10,000 → 50,000 → 250,000.** Add sources one at a time (tube categories, tags, performers and channels; more boards; RedGIFs niches and creators; Mastodon hashtags; Philomena; comics), with the builder's health checks spread over scheduled shards. Re-check app speed at each milestone.
+5. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
 
@@ -22,6 +39,8 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | next release | dd1df5d | Hard content rules: posts, searches and built-in or saved feeds that refer to real assault, hidden cameras or other non-consensual filming, or bestiality are dropped everywhere (alongside the existing minors filter). A blocked search returns nothing. |
+| 2026-12-16 | — (CI only) | 9450b31 | Scroll trace, second run: detaching the player costs 0.6 ms (ruled out); the app's own work per frame is a median of 0.4 ms, with 1 of 667 frames over budget. The jank CI measures is the emulator's software drawing. Closed. |
 | 2026-12-16 | — (CI only) | 9450b31 | Scroll trace analysed: the jank CI measures comes from the emulator drawing in software. The app's own work per frame is a median of 0.3 ms. The report now shows that figure separately. |
 | 2026-12-16 | — (CI only) | 117c768 | Scroll smoothness reading is reliable: CI skips the first-run topic picker before swiping (it was covering the feed). Two runs measured 628 and 363 frames. CI also traces the swipes with Perfetto now. |
 | 2026-12-16 | 7.7 | 3019f5b | Released 7.7 (versionCode 934): same signer, app id dev.pfeed.debug, monkey 0 crashes / 0 ANRs, process-death restore matched. |
