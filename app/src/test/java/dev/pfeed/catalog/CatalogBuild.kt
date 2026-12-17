@@ -267,16 +267,18 @@ class CatalogBuild {
                         val here = fresh.values.filter { it.host == host }.mapTo(HashSet()) { it.name.lowercase() } +
                             candidates.map { it.name.lowercase() } +
                             previous.values.filter { it.host == host && it.checked >= recent && it.checked >= NAME_MATCH_SINCE }.map { it.name.lowercase() }
-                        // Performers from every tube site: this run's and the catalog's.
+                        // Tags, categories and performers from every tube site, this run's and the catalog's:
+                        // the terms first (few, and every site has them), then performers by score.
+                        val kinds = setOf(dev.pfeed.domain.catalog.FeedKind.TAG.code, dev.pfeed.domain.catalog.FeedKind.CATEGORY.code, dev.pfeed.domain.catalog.FeedKind.PERFORMER.code)
                         val cross = (fresh.values.asSequence() + previous.values.asSequence())
-                            .filter { it.source == "tube" && it.host != host && it.kind == dev.pfeed.domain.catalog.FeedKind.PERFORMER.code }
-                            .sortedByDescending { it.score }
-                            .map { it.name }.distinctBy { it.lowercase() }
-                            .filter { it.lowercase() !in here }
+                            .filter { it.source == "tube" && it.host != host && it.kind in kinds }
+                            .sortedWith(compareBy<CatalogFeed> { it.kind == dev.pfeed.domain.catalog.FeedKind.PERFORMER.code }.thenByDescending { it.score })
+                            .distinctBy { it.name.lowercase() }
+                            .filter { it.name.lowercase() !in here }
                             .take(perHostLimit)
-                            .map { Candidate("tube", host, "$host|$it", it, dev.pfeed.domain.catalog.FeedKind.PERFORMER, 0, drawn = false, matchName = true) }
+                            .map { Candidate("tube", host, "$host|${it.name}", it.name, dev.pfeed.domain.catalog.FeedKind.of(it.kind), 0, drawn = false, matchName = true) }
                             .toList()
-                        println("CATALOG $host: ${cross.size} performers from the other tube sites")
+                        println("CATALOG $host: ${cross.size} names and terms from the other tube sites")
                         runChecks(cross)
                     }
                     if (hostChecked >= 10 && hostErrors * 10 >= hostChecked * 8) broken += "$host (${hostErrors} of $hostChecked checks failed)"
