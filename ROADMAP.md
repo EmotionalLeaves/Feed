@@ -15,76 +15,76 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
 
 <!-- catalog:start -->
-**Latest catalog build (2026-12-17 21:33 UTC): 350,947 working feeds from 53 sites** (plus 15,284 unchecked feeds from sources CI can't reach, which the app checks itself). 23,112 added, 172 removed, 118,938 checked this run (24,687 passed), 0 min. 250,000 reached: keep it healthy and growing.
+**Latest catalog build (2026-12-17 22:24 UTC): 369,812 working feeds from 53 sites** (plus 15,284 unchecked feeds from sources CI can't reach, which the app checks itself). 18,900 added, 35 removed, 115,905 checked this run (19,745 passed), 41 min. 250,000 reached: keep it healthy and growing.
 
 | Site | Feeds |
 |---|---|
-| xvideos.com | 29,891 |
-| tbib.org | 16,914 |
-| pornone.com | 16,093 |
-| porntrex.com | 14,881 |
+| xvideos.com | 30,082 |
+| pornone.com | 17,702 |
+| tbib.org | 16,926 |
+| porntrex.com | 16,760 |
 | gelbooru.com | 14,757 |
-| e621.net | 14,332 |
-| drtuber.com | 12,668 |
-| nuvid.com | 12,510 |
-| anysex.com | 12,313 |
-| iceporn.com | 12,282 |
-| zbporn.com | 10,779 |
-| danbooru.donmai.us | 10,716 |
-| tube8.com | 10,701 |
-| youjizz.com | 9,112 |
-| perfectgirls.xxx | 8,958 |
-| ok.xxx | 8,944 |
-| 3movs.com | 8,904 |
-| alotporn.com | 8,831 |
-| fetishshrine.com | 7,927 |
-| katestube.com | 7,870 |
-| vikiporn.com | 7,725 |
-| empflix.com | 7,719 |
-| pornwhite.com | 7,632 |
+| e621.net | 14,334 |
+| drtuber.com | 13,724 |
+| nuvid.com | 13,577 |
+| anysex.com | 13,394 |
+| iceporn.com | 13,346 |
+| tube8.com | 12,305 |
+| zbporn.com | 11,702 |
+| danbooru.donmai.us | 10,720 |
+| 3movs.com | 9,592 |
+| youjizz.com | 9,579 |
+| alotporn.com | 9,559 |
+| perfectgirls.xxx | 9,362 |
+| ok.xxx | 9,349 |
+| empflix.com | 8,614 |
+| fetishshrine.com | 8,439 |
+| katestube.com | 8,385 |
+| vikiporn.com | 8,231 |
+| pornwhite.com | 8,154 |
+| pornicom.com | 7,986 |
 | xbooru.com | 7,528 |
-| pornicom.com | 7,502 |
+| porngo.com | 7,344 |
 | yande.re | 7,318 |
-| thisvid.com | 6,758 |
-| porngo.com | 6,214 |
-| tnaflix.com | 5,921 |
+| thisvid.com | 7,213 |
+| tnaflix.com | 6,136 |
 | hypnohub.net | 5,200 |
 | realbooru.com | 4,541 |
-| pornhat.com | 3,977 |
-| pornhub.com | 3,650 |
+| pornhat.com | 4,107 |
+| pornhub.com | 3,673 |
 | aibooru.online | 3,050 |
+| hclips.com | 2,929 |
 | konachan.com | 2,907 |
-| hclips.com | 2,839 |
-| xfreehd.com | 2,204 |
-| inporn.com | 1,371 |
-| redtube.com | 1,293 |
-| txxx.com | 1,110 |
-| hdzog.com | 897 |
-| manysex.com | 889 |
-| vxxx.com | 527 |
+| xfreehd.com | 2,213 |
+| inporn.com | 1,389 |
+| redtube.com | 1,374 |
+| txxx.com | 1,113 |
+| hdzog.com | 903 |
+| manysex.com | 898 |
+| vxxx.com | 528 |
 | eporner.com | 507 |
 | upornia.com | 477 |
-| tubepornclassic.com | 380 |
-| freeporn8.com | 367 |
-| bigtitslust.com | 361 |
+| freeporn8.com | 405 |
+| bigtitslust.com | 393 |
+| tubepornclassic.com | 382 |
 | furbooru.org | 296 |
-| hotmovs.com | 192 |
+| hotmovs.com | 196 |
 | porndig.com | 140 |
 | derpibooru.org | 49 |
-| redgifs.com | 23 |
+| redgifs.com | 24 |
 
 | Category | Feeds |
 |---|---|
-| Acts | 58,836 |
-| Positions | 1,053 |
-| Bodies | 83,704 |
-| People | 17,130 |
-| Looks | 37,993 |
-| Kink & fetish | 15,341 |
-| Outfits | 17,761 |
-| Drawn, 3D & AI | 88,000 |
-| Formats | 21,238 |
-| Creators | 213,765 |
+| Acts | 59,092 |
+| Positions | 1,069 |
+| Bodies | 84,118 |
+| People | 17,626 |
+| Looks | 38,325 |
+| Kink & fetish | 15,528 |
+| Outfits | 17,791 |
+| Drawn, 3D & AI | 88,146 |
+| Formats | 21,292 |
+| Creators | 232,279 |
 
 Broken in the latest run: aibooru.online (its index answered nothing); e6ai.net (its index answered nothing); eporner.com (its index answered nothing); hypnohub.net (its index answered nothing); realbooru.com (its index answered nothing); sleazyneasy.com (3000 of 3000 checks failed); xbooru.com (its index answered nothing)
 <!-- catalog:end -->
