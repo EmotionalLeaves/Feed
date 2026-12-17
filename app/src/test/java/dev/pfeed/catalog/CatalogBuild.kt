@@ -323,6 +323,28 @@ class CatalogBuild {
                 checked = now, okStreak = 0, score = 0.25, thumb = null, verified = false,
             )
         }
+        // Tube sites that answer GitHub with 403 but work from phones: the tags, categories and
+        // performers the other tube sites list, as searches on them, unchecked. The app checks each
+        // on its first load, results about the name included (FeedRepository.loadCatalogFeed).
+        val tubeKinds = setOf(dev.pfeed.domain.catalog.FeedKind.TAG.code, dev.pfeed.domain.catalog.FeedKind.CATEGORY.code, dev.pfeed.domain.catalog.FeedKind.PERFORMER.code)
+        val tubeTerms = fresh.values.asSequence()
+            .filter { it.source == "tube" && it.verified && it.kind in tubeKinds }
+            .sortedWith(compareBy<CatalogFeed> { it.kind == dev.pfeed.domain.catalog.FeedKind.PERFORMER.code }.thenByDescending { it.score })
+            .distinctBy { it.name.lowercase() }
+            .take(UNCHECKED_TUBE_TERMS)
+            .toList()
+        for (host in UNCHECKED_TUBE_HOSTS) for (c in tubeTerms) {
+            if (!dev.pfeed.domain.filter.HardRules.allowsFeed("tube", host, c.name)) continue
+            val entry = "$host|${c.name}"
+            val id = CatalogStore.idOf("tube", entry)
+            if (fresh.containsKey(id)) continue
+            val kind = dev.pfeed.domain.catalog.FeedKind.of(c.kind)
+            fresh[id] = CatalogFeed(
+                id = id, source = "tube", host = host, entry = entry, name = c.name, kind = c.kind,
+                categories = Taxonomy.label(c.name, kind, drawn = false), items = 0, siteCount = 0, newest = 0,
+                checked = now, okStreak = 0, score = 0.2, thumb = null, verified = false,
+            )
+        }
         for (sub in unchecked) {
             val id = CatalogStore.idOf("reddit", sub)
             if (fresh.containsKey(id)) continue
@@ -446,6 +468,11 @@ class CatalogBuild {
     companion object {
         /** Fewer items than this after the content rules: not a working feed. */
         const val MIN_ITEMS = 3
+
+        /** Tube sites GitHub can't reach (HTTP 403) that work from phones: listed unchecked. */
+        val UNCHECKED_TUBE_HOSTS = listOf("youporn.com", "hqporner.com", "sleazyneasy.com")
+        /** How many of the other tube sites' terms each of them gets. */
+        const val UNCHECKED_TUBE_TERMS = 2000
 
         /** Name searches checked before this (epoch seconds) predate the name-match rule and are checked again. */
         const val NAME_MATCH_SINCE = 1797544105L

@@ -98,7 +98,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 ## Backlog
 
 
-1. **Feeds: sources CI can't reach.** rule34.xxx answers GitHub with HTTP 403, YouPorn and SpankBang too, and Reddit with 429. Plan: list their feeds as unchecked, built from the matching tag vocabulary (rule34 shares Gelbooru's), and let the app check each one when it first loads.
+1. **Feeds: sources CI can't reach.** Done for Reddit, rule34.xxx, YouPorn, HQPorner and SleazyNeasy: they're listed unchecked, and the app checks each on first load. Left: SpankBang, which has no adapter yet.
 2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
@@ -111,6 +111,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | — (CI + 7.18) | — | Sites that answer GitHub with HTTP 403 but work from phones (YouPorn, HQPorner, SleazyNeasy) are now in the catalog as unchecked searches for the 2,000 best tags, categories and performers from the other tube sites. On its first load the app checks each one, including that the results are actually about the name. Feeds that fail are taken out. Unchecked feeds aren't counted. |
 | 2026-12-17 | 7.18 (building) | — | Catalog updates: when the updates since your last sync add up to more than the full catalog, the app downloads the full catalog instead. The update list now records each file's size. Catalog browse and search hide feeds from sites that are blocked where you are, unless a proxy is set. Feeds GitHub couldn't check are labeled "not checked yet". Board posts from yande.re, konachan and Gelbooru now carry their dates, so the catalog's 30-day rule and the Fresh sort apply to them. The catalog builder ignores dates guessed from a post's place in a newest list. Tag and search pages (tap a tag, or open a followed search) keep only posts about what was asked for, and a site that answers with unrelated posts stops being asked for that page. Image boards and Philomena are trusted as they are, because their search is tag-based with aliases ("boobs" finds "breasts"). |
 | 2026-12-17 | — (CI) | afee5fd | The 34 tube search sites now run as four shards of 5,000 lookups each (before: two shards of 3,000). sleazyneasy.com dropped because it answers GitHub with HTTP 403. |
 | 2026-12-17 | 7.17 (building) | — | Catalog search shows its first page at once: the first matches in catalog order, ranked by name. The wider 400-match pool is ranked in the background and replaces the first page if you haven't scrolled. On the emulator the pool took 1.3 s for "anal"; searches with few matches have to collect all of them. The smoke test now logs the pool's time too. |

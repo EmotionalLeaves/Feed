@@ -271,7 +271,19 @@ class FeedSession(
         // A feed the catalog builder couldn't check is checked here, on its first load.
         var hint = if (out.isEmpty() && shown.isEmpty()) (errors.firstOrNull() ?: "Nothing here right now.") else null
         if (!feed.verified && pages > 0) {
+            // A site search (a tube "host|name" feed) must also be about the name, not the site's
+            // popular videos: three of the first twelve posts, and a third of them, name it.
+            val isSearch = feed.source == dev.pfeed.source.tube.TubeAdapter.SOURCE_ID && '|' in feed.entry
+            val about = !isSearch || out.take(12).let { first ->
+                val hits = first.count { dev.pfeed.domain.reco.QueryMatch.score(it, feed.name) > 0 }
+                hits >= 3 && hits * 3 >= first.size
+            }
             when {
+                out.isNotEmpty() && !about -> {
+                    catalog?.checkedOnPhone(feed.id, works = false)
+                    hint = "This site's results weren't about ${feed.name}, so the feed has been taken out of the catalog."
+                    out.clear()
+                }
                 out.isNotEmpty() -> catalog?.checkedOnPhone(feed.id, works = true)
                 errors.isEmpty() && catalogDone && shown.isEmpty() -> {
                     catalog?.checkedOnPhone(feed.id, works = false)
