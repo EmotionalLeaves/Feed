@@ -76,9 +76,11 @@ class SearchRepository @Inject constructor(
         // Final ordering. An item that actually matches the query always ranks above one that
         // doesn't, however well the non-match suits your taste; taste and quality only order items
         // within the same tier. This keeps unrelated-but-on-taste videos from floating to the top.
-        fun relevance(item: MediaItem, match: Double): Double =
-            if (match > 0) MATCH_TIER + match * 10.0 + ranker.baseScore(item, aff.tags, aff.creators, now)
-            else ranker.baseScore(item, aff.tags, aff.creators, now)
+        fun relevance(item: MediaItem, match: Double): Double = when {
+            match >= dev.pfeed.domain.reco.QueryMatch.MATCH -> MATCH_TIER + match * 10.0 + ranker.baseScore(item, aff.tags, aff.creators, now)
+            match > 0 -> PARTIAL_TIER + match * 10.0 + ranker.baseScore(item, aff.tags, aff.creators, now)
+            else -> ranker.baseScore(item, aff.tags, aff.creators, now)
+        }
 
         val lock = Mutex()
         // Each result is scored once. Sorting with relevance() as the comparator key re-scored items
@@ -86,6 +88,7 @@ class SearchRepository @Inject constructor(
         // (measured: empty sources taking 9 s to answer, deadlines firing 40 s late).
         val scores = HashMap<String, Double>()
         val matched = HashSet<String>()
+        val partial = HashSet<String>()
         val collected = ArrayList<MediaItem>()
         val errors = ArrayList<String>()
         var pending = adapters.size
@@ -109,14 +112,21 @@ class SearchRepository @Inject constructor(
                         allowed.forEach { item ->
                             if (item.key !in scores) {
                                 val m = queryMatchScore(item, q, qTag, words)
-                                if (m > 0) matched += item.key
+                                if (m >= dev.pfeed.domain.reco.QueryMatch.MATCH) matched += item.key
+                                else if (m > 0) partial += item.key
                                 scores[item.key] = relevance(item, m)
                             }
                         }
                     }.onFailure { e -> errors += "${a.displayName}: ${e.message ?: "failed"}" }
                     // Show only real matches once there are enough of them; keep everything only
                     // while matches are scarce, so a rare query still shows something.
-                    val show = if (matched.size >= MIN_MATCHES) collected.filter { it.key in matched } else collected
+                    // Partial matches (some of the words) fill in only while real matches are few, and
+                    // items with nothing in common with the query show only if nothing matches at all.
+                    val show = when {
+                        matched.size >= MIN_MATCHES -> collected.filter { it.key in matched }
+                        matched.isNotEmpty() || partial.isNotEmpty() -> collected.filter { it.key in matched || it.key in partial }
+                        else -> collected
+                    }
                     // Search is latency-bound: dedup on titles/durations plus any hashes already memoised.
                     val unique = Deduplicator().filter(show, hasher.cached(show))
                     // One scene, one row: the same upload from another site (or another cut of it)
@@ -218,23 +228,10 @@ class SearchRepository @Inject constructor(
          * How well [item] answers the query (0 = the query appears nowhere in it). A word counts
          * when it is in the title, a tag or a credited performer; works for one word or several.
          */
-        internal fun queryMatchScore(item: MediaItem, q: String, qTag: String, words: List<String>): Double {
-            val title = item.title?.lowercase().orEmpty()
-            val normTags = item.tags.map(Features::normalizeTag)
-            val rawTags = item.tags.map { it.lowercase().replace('_', ' ') }
-            val credited = item.extras[dev.pfeed.domain.reco.Mentions.PERFORMERS]?.split(',')?.map { it.trim().lowercase() }.orEmpty()
-            val exact = when {
-                title == q -> 2.0
-                qTag in normTags -> 1.6
-                credited.any { it == q } -> 1.4
-                title.contains(q) -> 1.2
-                else -> 0.0
-            }
-            val cover = if (words.isEmpty()) 0.0 else words.count { w ->
-                title.contains(w) || rawTags.any { it.contains(w) } || credited.any { it.contains(w) }
-            } / words.size.toDouble()
-            return maxOf(exact, cover * 1.5)
-        }
+        /** How well [item] answers [q]; see [dev.pfeed.domain.reco.QueryMatch]. */
+        @Suppress("UNUSED_PARAMETER")
+        internal fun queryMatchScore(item: MediaItem, q: String, qTag: String, words: List<String>): Double =
+            dev.pfeed.domain.reco.QueryMatch.score(item, q)
 
         /** See [mixSources]. */
         internal fun mixForTest(sorted: List<MediaItem>): List<MediaItem> {
@@ -250,6 +247,8 @@ class SearchRepository @Inject constructor(
 
         /** Score floor for an item that matches the query, above any taste-only score. */
         private const val MATCH_TIER = 1000.0
+        /** Score floor for an item with some of the query's words: below every real match. */
+        private const val PARTIAL_TIER = 500.0
         /** Once this many results genuinely match, stop showing the taste-only also-rans. */
         private const val MIN_MATCHES = 10
 

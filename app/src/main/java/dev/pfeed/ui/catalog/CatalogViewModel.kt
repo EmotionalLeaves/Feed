@@ -75,6 +75,9 @@ class CatalogViewModel @Inject constructor(
         private set
 
     private var end = false
+    /** The current search's ranked first results (see loadMore), and whether more lie beyond them. */
+    private var searchPool: List<CatalogRow> = emptyList()
+    private var searchPoolFull = false
     private var job: Job? = null
 
     init {
@@ -140,7 +143,23 @@ class CatalogViewModel @Inject constructor(
                         val scope = dev.pfeed.domain.filter.HardRules.queryScope(q)
                         val match = ftsQuery(q)
                         if (match == null || scope == dev.pfeed.domain.filter.HardRules.Scope.NONE) return@runCatching emptyList()
-                        val found = dao.search(match, PAGE, offset)
+                        // The first page is picked from a wider pool, ranked by how well each name answers
+                        // the search; later pages continue from that pool, then in catalog order.
+                        if (offset == 0) {
+                            val pool = dao.search(match, RANK_POOL, 0)
+                            searchPool = pool.withIndex()
+                                .sortedWith(compareBy({ dev.pfeed.domain.catalog.CatalogFeeds.nameTier(it.value.name, q) }, { it.index }))
+                                .map { it.value }
+                            searchPoolFull = pool.size == RANK_POOL
+                        }
+                        val found = when {
+                            offset < searchPool.size -> searchPool.subList(offset, minOf(searchPool.size, offset + PAGE)).let { p ->
+                                // At the pool's end, top the page up from the rest of the catalog.
+                                if (p.size < PAGE && searchPoolFull) p + dao.search(match, PAGE - p.size, searchPool.size) else p
+                            }
+                            searchPoolFull -> dao.search(match, PAGE, offset)
+                            else -> emptyList()
+                        }
                         // Asked for something blocked only on real-people content: drawn feeds only.
                         if (scope == dev.pfeed.domain.filter.HardRules.Scope.DRAWN_ONLY) found.filterNot { dev.pfeed.domain.filter.HardRules.isRealSource(it.source, it.host) } else found
                     } else when (_sort.value) {
@@ -177,6 +196,8 @@ class CatalogViewModel @Inject constructor(
 
     companion object {
         const val PAGE = 60
+        /** How many search matches are ranked by name before the first page is shown. */
+        const val RANK_POOL = 400
 
         fun ftsQuery(q: String): String? = dev.pfeed.domain.catalog.CatalogFeeds.ftsQuery(q)
     }

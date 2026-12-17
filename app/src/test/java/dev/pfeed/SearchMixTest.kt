@@ -73,3 +73,48 @@ class SearchMatchTest {
         assertEquals(2, SearchRepository.collapseScenes(listOf(p1, p2)).size)
     }
 }
+
+class QueryMatchTest {
+    private val Q = dev.pfeed.domain.reco.QueryMatch
+    private fun t(title: String? = null, tags: List<String> = emptyList()) = item("x", source = "tube", title = title, tags = tags)
+
+    @Test fun `whole words only`() {
+        assertEquals(0.0, Q.score(t("Classic massage in the grass"), "ass"), 0.0001)
+        assertEquals(0.0, Q.score(t("Canal boat trip"), "anal"), 0.0001)
+        assertTrue(Q.score(t("Big ass compilation"), "ass") >= Q.MATCH)
+    }
+
+    @Test fun `plurals and filler words`() {
+        assertTrue(Q.score(t("Two blondes at the beach"), "blonde porn") >= Q.MATCH)
+        assertTrue(Q.score(t(tags = listOf("big_tits", "outdoor")), "big tits videos") >= Q.MATCH)
+    }
+
+    @Test fun `a partial match is not a match`() {
+        val s = Q.score(t("Latina in the kitchen"), "big tits latina")
+        assertTrue(s > 0 && s < Q.MATCH)
+        assertTrue(Q.score(t("Big tits latina stepmom"), "big tits latina") >= Q.MATCH)
+    }
+
+    @Test fun `the exact phrase beats words scattered`() {
+        assertTrue(Q.score(t("Riley Reid solo"), "riley reid") > Q.score(t("Reid meets Riley"), "riley reid"))
+    }
+
+    @Test fun `run-together tags count`() {
+        assertTrue(Q.score(t(tags = listOf("bigtits")), "big tits") >= Q.MATCH)
+    }
+}
+
+class CatalogSearchRankTest {
+    private val C = dev.pfeed.domain.catalog.CatalogFeeds
+
+    @Test fun `whole words except the one being typed`() {
+        assertEquals("big ass*", C.ftsQuery("Big ass"))
+        assertEquals("anal*", C.ftsQuery("anal"))
+    }
+
+    @Test fun `exact names first, then starts with, contains, all words`() {
+        val names = listOf("Fisting anal gaping", "Anal", "Anal creampie", "Hardcore anal", "Gaping")
+        val ranked = names.sortedBy { C.nameTier(it, "anal") }
+        assertEquals(listOf("Anal", "Anal creampie", "Fisting anal gaping", "Hardcore anal", "Gaping"), ranked)
+    }
+}

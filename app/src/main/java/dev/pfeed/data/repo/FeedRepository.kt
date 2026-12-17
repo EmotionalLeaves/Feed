@@ -369,7 +369,14 @@ class FeedSession(
                 result.onSuccess { page ->
                     interestCursors[id] = page.nextCursor
                     if (page.nextCursor == null) interestDone += id
-                    incoming += page.items
+                    // Only what's about the interest: a site that answers a search with its popular
+                    // videos instead would fill the feed with unrelated items. A page with nothing
+                    // relevant on it means the site isn't really searching, so it stops being asked.
+                    val q = id.removePrefix(INTEREST_PREFIX).substringAfter('|')
+                    val relevant = if (q.startsWith(dev.pfeed.source.tube.TubeAdapter.SITE_PREFIX)) page.items
+                        else page.items.filter { dev.pfeed.domain.reco.QueryMatch.score(it, q) > 0 }
+                    if (relevant.isEmpty() && page.items.isNotEmpty()) interestDone += id
+                    incoming += relevant
                 }.onFailure {
                     val n = (failures[id] ?: 0) + 1
                     failures[id] = n
