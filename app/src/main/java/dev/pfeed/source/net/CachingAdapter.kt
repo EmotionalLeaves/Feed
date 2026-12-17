@@ -106,6 +106,10 @@ abstract class CachingAdapter : SourceAdapter {
      */
     suspend fun probe(entry: String): List<MediaItem> = fetchEntryPage(entry, probeToken).items
 
+    /** One page of one entry and the token for the next (null at the end): a catalog feed opened on its own. */
+    suspend fun page(entry: String, token: String?): Pair<List<MediaItem>, String?> =
+        fetchEntryPage(entry, token ?: probeToken).let { it.items to it.next }
+
     /** Simple adapters with no remote paging implement this instead of [fetchEntryPage]. */
     protected open suspend fun fetchEntry(entry: String): List<MediaItem> = emptyList()
 

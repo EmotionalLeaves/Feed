@@ -114,6 +114,7 @@ object Routes {
     const val BLOCKLIST = "settings/blocklist"
     const val TASTE = "settings/taste"
     const val NETWORK = "settings/network"
+    const val CATALOG = "catalog"
 
     fun tag(tag: String) = "tag/" + Uri.encode(tag)
     fun viewer(token: String) = "viewer/$token"
@@ -261,6 +262,7 @@ private fun MainNav(locked: Boolean) {
             composable(Routes.BLOCKLIST) { dev.pfeed.ui.common.Readable { BlocklistScreen(nav) } }
             composable(Routes.TASTE) { dev.pfeed.ui.common.Readable { TasteScreen(nav) } }
             composable(Routes.NETWORK) { dev.pfeed.ui.common.Readable { dev.pfeed.ui.settings.NetworkScreen(nav) } }
+            composable(Routes.CATALOG) { dev.pfeed.ui.common.Readable { dev.pfeed.ui.catalog.CatalogScreen(nav) } }
         }
         // Shared links: open each one in the viewer as it arrives.
         val shared by SharedLink.pending.collectAsStateWithLifecycle()

@@ -75,6 +75,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.focusRequester
@@ -944,6 +946,7 @@ private fun SearchScreenContent(nav: NavController, vm: SearchViewModel) {
                 people = people,
                 sites = yourSites,
                 onSite = { nav.openTag(dev.pfeed.source.tube.TubeAdapter.SITE_PREFIX + it) },
+                onCatalog = { nav.navigate(dev.pfeed.ui.Routes.CATALOG) },
                 creatorsForYou = creatorsForYou,
                 oftenWith = oftenWithYours,
                 onCreator = { nav.openTag("@$it") },
@@ -1034,6 +1037,8 @@ private fun SuggestionsPane(
     people: List<String> = emptyList(),
     sites: List<Pair<String, String>> = emptyList(),
     onSite: (String) -> Unit = {},
+    /** Every feed in the catalog, by category. */
+    onCatalog: () -> Unit = {},
     creatorsForYou: List<Pair<String, MediaItem>> = emptyList(),
     oftenWith: List<String> = emptyList(),
     onCreator: (String) -> Unit = {},
@@ -1157,6 +1162,23 @@ private fun SuggestionsPane(
             Spacer(Modifier.height(10.dp))
             androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(yourClips.size, key = { "clip:" + yourClips[it].key }) { i -> TopicTile(yourClips[i]) { onClip(i) } }
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+        // Every feed in the catalog, by category.
+        if (t.isEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(dev.pfeed.ui.theme.Radius.M))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+                    .clickable(onClick = onCatalog).padding(horizontal = 16.dp, vertical = 14.dp)
+                    .then(androidx.compose.ui.Modifier.testTag("open_catalog")),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("All feeds", style = MaterialTheme.typography.titleMedium)
+                    Text("Every working feed, by category, or search them", style = MaterialTheme.typography.bodySmall, color = dev.pfeed.ui.theme.TextMid)
+                }
+                Icon(androidx.compose.material.icons.Icons.Filled.ChevronRight, contentDescription = null)
             }
             Spacer(Modifier.height(20.dp))
         }

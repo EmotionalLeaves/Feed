@@ -56,9 +56,10 @@ class FeedSessionFactory @Inject constructor(
     private val seen: SeenItems,
     private val mediaHealth: MediaHealth,
     private val poolCache: PoolCache,
+    private val catalog: dev.pfeed.data.catalog.CatalogRepository,
 ) {
     fun create(spec: FeedSpec, scope: CoroutineScope) =
-        FeedSession(spec, scope, registry, settings, blocks, library, signals, hasher, seen, mediaHealth, poolCache)
+        FeedSession(spec, scope, registry, settings, blocks, library, signals, hasher, seen, mediaHealth, poolCache, catalog)
 }
 
 /**
@@ -85,6 +86,7 @@ class FeedSession(
     private val seen: SeenItems,
     private val mediaHealth: MediaHealth,
     private val poolCache: PoolCache,
+    private val catalog: dev.pfeed.data.catalog.CatalogRepository? = null,
 ) {
     /** Unshown posts saved by the previous session, fed into the pool on the first load. */
     private val seed = ArrayList<MediaItem>()
@@ -164,6 +166,8 @@ class FeedSession(
 
     private suspend fun loadMoreHere(): LoadResult {
         loads++
+        // One catalog feed, opened from Browse: page through that feed alone, in its site's own order.
+        (spec as? FeedSpec.Tag)?.tag?.takeIf { it.startsWith(dev.pfeed.domain.catalog.CatalogFeeds.PREFIX) }?.let { return loadCatalogFeed(it) }
         // Live is its own tab: the live source feeds it alone, and no other feed shows it.
         val liveTab = spec is FeedSpec.Main && spec.mode == FeedMode.LIVE
         val adapters = registry.enabledAdapters().filter { (it.id == dev.pfeed.source.live.LiveCamsAdapter.SOURCE_ID) == liveTab }
@@ -234,6 +238,38 @@ class FeedSession(
             if (errors.isNotEmpty()) "Nothing loaded. Check your connection, or see which sources are working." else "You're all caught up. Try again in a bit for new posts."
         } else null
         return LoadResult(batch, errors.distinct(), endReached = end, hint = hint)
+    }
+
+    private var catalogToken: String? = null
+    private var catalogDone = false
+
+    private suspend fun loadCatalogFeed(tag: String): LoadResult {
+        val id = tag.removePrefix(dev.pfeed.domain.catalog.CatalogFeeds.PREFIX)
+        val feed = catalog?.let { c -> runCatching { c.dao().feed(id) }.getOrNull() }
+            ?: return LoadResult(emptyList(), emptyList(), endReached = true, hint = "This feed isn't in the catalog any more.")
+        val adapter = registry.byId(feed.source) as? dev.pfeed.source.net.CachingAdapter
+            ?: return LoadResult(emptyList(), emptyList(), endReached = true, hint = "Its source isn't available in this version.")
+        if (catalogDone) return LoadResult(emptyList(), emptyList(), endReached = true)
+        val blocklist = blocks.current()
+        val out = ArrayList<MediaItem>()
+        val errors = ArrayList<String>()
+        var pages = 0
+        while (out.size < BATCH && !catalogDone && pages < 4) {
+            pages++
+            val page = try {
+                adapter.page(feed.entry, catalogToken)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errors += (e.message ?: "${feed.host} didn't answer")
+                break
+            }
+            catalogToken = page.second
+            if (page.second == null || page.first.isEmpty()) catalogDone = true
+            for (item in page.first) if (item.key !in shown && blocklist.allows(item)) { out += item; shown += item.key }
+        }
+        val hint = if (out.isEmpty() && shown.isEmpty()) (errors.firstOrNull() ?: "Nothing here right now.") else null
+        return LoadResult(out, errors, endReached = catalogDone, hint = hint)
     }
 
     // ── fetching ──

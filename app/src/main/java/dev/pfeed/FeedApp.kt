@@ -27,6 +27,7 @@ class FeedApp : Application(), Configuration.Provider, ImageLoaderFactory {
     @Inject lateinit var updater: dev.pfeed.update.Updater
     @Inject lateinit var tasteEngine: dev.pfeed.data.repo.TasteEngineStore
     @Inject lateinit var relatedStore: dev.pfeed.data.repo.RelatedStore
+    @Inject lateinit var catalog: dev.pfeed.data.catalog.CatalogRepository
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
@@ -108,6 +109,10 @@ class FeedApp : Application(), Configuration.Provider, ImageLoaderFactory {
         MaintenanceWorker.schedule(this)
         dev.pfeed.work.UpdateWorker.schedule(this)
         dev.pfeed.work.WeeklyMixWorker.schedule(this)
+        // The feed catalog: the whole thing the first time (on any connection; its progress shows in
+        // the app), then deltas in the background on Wi-Fi.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch { catalog.ensureInstalled() }
+        dev.pfeed.work.CatalogWorker.schedule(this)
         offline.start()
     }
 

@@ -6,6 +6,7 @@ import dev.pfeed.data.db.CredentialEntity
 import dev.pfeed.data.repo.BooruKeys
 import dev.pfeed.data.settings.SettingsRepository
 import dev.pfeed.di.AppModule
+import dev.pfeed.domain.catalog.CatalogFeed
 import dev.pfeed.domain.catalog.Taxonomy
 import dev.pfeed.domain.filter.Blocklist
 import dev.pfeed.domain.model.MediaItem

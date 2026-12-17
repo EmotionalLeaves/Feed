@@ -530,6 +530,8 @@ fun FeedScreen(nav: NavController, locked: Boolean, vm: FeedViewModel = hiltView
             title = vm.tag?.let {
                 when {
                     it.startsWith("@") -> it
+                    // A catalog feed opened from Browse: its name.
+                    it.startsWith(dev.pfeed.domain.catalog.CatalogFeeds.PREFIX) -> dev.pfeed.domain.catalog.CatalogFeeds.titleOf(it) ?: it
                     // A site's page: its name.
                     it.startsWith(dev.pfeed.source.tube.TubeAdapter.SITE_PREFIX) -> dev.pfeed.source.tube.TubeSite.byHost(it.removePrefix(dev.pfeed.source.tube.TubeAdapter.SITE_PREFIX))?.label ?: it
                     else -> "#" + it.replace('_', ' ')

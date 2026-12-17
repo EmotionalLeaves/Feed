@@ -1,6 +1,7 @@
 package dev.pfeed.catalog
 
 import dev.pfeed.domain.catalog.FeedKind
+import dev.pfeed.domain.catalog.CatalogFeed
 import dev.pfeed.domain.catalog.Taxonomy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
