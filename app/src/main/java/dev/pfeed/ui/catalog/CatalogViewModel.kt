@@ -173,12 +173,6 @@ class CatalogViewModel @Inject constructor(
     companion object {
         const val PAGE = 60
 
-        /** Words as FTS prefix terms ("big ass" → big* ass*); null when nothing is left to search. */
-        fun ftsQuery(q: String): String? = q.lowercase()
-            .split(Regex("[^\\p{L}\\p{N}]+"))
-            .filter { it.isNotEmpty() }
-            .take(6)
-            .joinToString(" ") { "$it*" }
-            .ifBlank { null }
+        fun ftsQuery(q: String): String? = dev.pfeed.domain.catalog.CatalogFeeds.ftsQuery(q)
     }
 }
