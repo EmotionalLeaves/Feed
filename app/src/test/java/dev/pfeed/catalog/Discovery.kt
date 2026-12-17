@@ -232,7 +232,18 @@ class TubeIndexDiscovery(
     /** Index pages: a URL with {page} (1-based) or a fixed URL, and how to read a row. */
     val indexes: List<Index>,
 ) : Discovery {
-    data class Index(val url: String, val pattern: Regex, val kind: FeedKind, val maxPages: Int = 1, val slugGroup: Int = 1, val countGroup: Int = 0)
+    /**
+     * window > 0: read only that many pages per build, a different stretch each build (by the clock),
+     * so a long index is covered over several builds; its feeds stay listed for 30 days in between.
+     */
+    data class Index(val url: String, val pattern: Regex, val kind: FeedKind, val maxPages: Int = 1, val slugGroup: Int = 1, val countGroup: Int = 0, val window: Int = 0) {
+        fun pages(nowMs: Long = System.currentTimeMillis()): IntRange {
+            if (window <= 0 || window >= maxPages) return 1..maxPages
+            val cycles = (maxPages + window - 1) / window
+            val start = 1 + ((nowMs / (45L * 60_000)) % cycles).toInt() * window
+            return start..minOf(start + window - 1, maxPages)
+        }
+    }
 
     override val source = "tube"
 
@@ -240,7 +251,8 @@ class TubeIndexDiscovery(
         val out = ArrayList<Candidate>()
         val seen = HashSet<String>()
         for (ix in indexes) {
-            for (page in 1..ix.maxPages) {
+            val range = ix.pages()
+            for (page in range) {
                 if (out.size >= limit) return out
                 val url = ix.url.replace("{page}", page.toString())
                 val html = try {
@@ -251,7 +263,7 @@ class TubeIndexDiscovery(
                     println("CATALOG $host index $url failed: ${e.message ?: e.javaClass.simpleName}")
                     break
                 }
-                if (page == 1 && ix.pattern.find(html) == null) println("CATALOG $host index $url: no links matched (${html.length} bytes)")
+                if (page == range.first && ix.pattern.find(html) == null) println("CATALOG $host index $url: no links matched (${html.length} bytes)")
                 var found = 0
                 for (m in ix.pattern.findAll(html)) {
                     val slug = m.groupValues[ix.slugGroup].trim().trim('/')
@@ -298,15 +310,15 @@ class TubeIndexDiscovery(
             TubeIndexDiscovery("xvideos.com", http, listOf(
                 Index("https://www.xvideos.com/tags", Regex("""<a href="/tags/([^"]+)"[^>]*><b>[^<]+</b><span class="navbadge[^"]*">([^<]+)</span>"""), FeedKind.TAG, countGroup = 2),
                 Index("https://www.xvideos.com/pornstars-index", Regex("""href="/(?:pornstars|models)/([a-z0-9-]+)""""), FeedKind.PERFORMER),
-                Index("https://www.xvideos.com/pornstars-index/{page}", Regex("""href="/(?:pornstars|models)/([a-z0-9-]+)""""), FeedKind.PERFORMER, maxPages = 80),
+                Index("https://www.xvideos.com/pornstars-index/{page}", Regex("""href="/(?:pornstars|models)/([a-z0-9-]+)""""), FeedKind.PERFORMER, maxPages = 600, window = 100),
             )),
             TubeIndexDiscovery("porntrex.com", http, listOf(
                 Index("https://www.porntrex.com/categories/", Regex("""href="https://www\.porntrex\.com/categories/([a-z0-9-]+)/""""), FeedKind.CATEGORY),
-                Index("https://www.porntrex.com/models/{page}/", Regex("""href="https://www\.porntrex\.com/models/([a-z0-9-]+)/""""), FeedKind.PERFORMER, maxPages = 40),
+                Index("https://www.porntrex.com/models/{page}/", Regex("""href="https://www\.porntrex\.com/models/([a-z0-9-]+)/""""), FeedKind.PERFORMER, maxPages = 400, window = 60),
             )),
             TubeIndexDiscovery("pornhub.com", http, listOf(
                 Index("https://www.pornhub.com/categories", Regex("""<a href="/video\?c=\d+" alt="([^"]+)""""), FeedKind.CATEGORY),
-                Index("https://www.pornhub.com/pornstars?page={page}", Regex("""href="/pornstar/([a-z0-9-]+)""""), FeedKind.PERFORMER, maxPages = 200),
+                Index("https://www.pornhub.com/pornstars?page={page}", Regex("""href="/pornstar/([a-z0-9-]+)""""), FeedKind.PERFORMER, maxPages = 1500, window = 150),
             )),
             TubeIndexDiscovery("eporner.com", http, listOf(Index("https://www.eporner.com/cats/", Regex("""href="/cat/([a-z0-9-]+)/""""), FeedKind.CATEGORY))),
             TubeIndexDiscovery("redtube.com", http, listOf(Index("https://www.redtube.com/categories", Regex("""href="/redtube/([a-z0-9-]+)""""), FeedKind.CATEGORY))),
