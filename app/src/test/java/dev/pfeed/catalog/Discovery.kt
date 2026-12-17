@@ -295,10 +295,11 @@ class TubeIndexDiscovery(
         /**
          * Tube sites with no index read here: they take part through their own search, looking up the
          * performers the other sites list (each site's listing for a performer is a feed of its own).
+         * Not here: sleazyneasy.com (answers GitHub with HTTP 403).
          */
         val SEARCH_ONLY = listOf(
             "tube8.com", "empflix.com", "pornhat.com", "porndig.com", "perfectgirls.xxx", "ok.xxx", "porngo.com", "3movs.com",
-            "anysex.com", "zbporn.com", "katestube.com", "pornwhite.com", "sleazyneasy.com", "vikiporn.com", "fetishshrine.com",
+            "anysex.com", "zbporn.com", "katestube.com", "pornwhite.com", "vikiporn.com", "fetishshrine.com",
             "pornicom.com", "txxx.com", "hclips.com", "upornia.com", "tubepornclassic.com", "vxxx.com", "hdzog.com", "manysex.com",
             "hotmovs.com", "inporn.com", "alotporn.com", "freeporn8.com", "bigtitslust.com", "drtuber.com", "nuvid.com", "iceporn.com",
             "xfreehd.com", "youjizz.com", "thisvid.com", "pornone.com",
