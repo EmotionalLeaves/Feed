@@ -199,3 +199,69 @@ class GelbooruTagDiscovery(
         return out
     }
 }
+
+/**
+ * Tube sites: their own tag, category and performer index pages. Each entry is the site's own
+ * listing for that term ("host|term"), the same entry format the app's tube adapter pages through.
+ */
+class TubeIndexDiscovery(
+    override val host: String,
+    private val http: HttpJson,
+    /** Index pages: a URL with {page} (1-based) or a fixed URL, and how to read a row. */
+    private val indexes: List<Index>,
+) : Discovery {
+    data class Index(val url: String, val pattern: Regex, val kind: FeedKind, val maxPages: Int = 1, val slugGroup: Int = 1, val countGroup: Int = 0)
+
+    override val source = "tube"
+
+    override suspend fun discover(limit: Int): List<Candidate> {
+        val out = ArrayList<Candidate>()
+        val seen = HashSet<String>()
+        for (ix in indexes) {
+            for (page in 1..ix.maxPages) {
+                if (out.size >= limit) return out
+                val url = ix.url.replace("{page}", page.toString())
+                val html = try {
+                    http.getRaw(source, url)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    println("CATALOG $host index $url failed: ${e.message ?: e.javaClass.simpleName}")
+                    break
+                }
+                var found = 0
+                for (m in ix.pattern.findAll(html)) {
+                    val slug = m.groupValues[ix.slugGroup].trim().trim('/')
+                    val term = java.net.URLDecoder.decode(slug, "UTF-8").replace('-', ' ').replace('+', ' ').trim()
+                    if (term.length < 2 || term.length > 60 || !seen.add(term.lowercase())) continue
+                    found++
+                    if (term.lowercase() in SKIP_TERMS) continue
+                    if (!HardRules.allowsFeed(source, host, term)) continue
+                    val count = if (ix.countGroup > 0) m.groupValues[ix.countGroup].filter { it.isDigit() }.toIntOrNull() ?: 0 else 0
+                    out += Candidate(source, host, "$host|$term", term.replaceFirstChar { it.uppercase() }, ix.kind, count, drawn = false)
+                    if (out.size >= limit) return out
+                }
+                if (found == 0) break
+                delay(800)
+            }
+        }
+        return out
+    }
+
+    companion object {
+        /** Index links that aren't a stream of their own (sorting, quality and format filters). */
+        private val SKIP_TERMS = setOf("all", "new", "top", "best", "popular", "trending", "hd", "4k", "1080p", "720p", "60fps", "hd 1080p", "4k porn", "categories", "tags", "pornstars")
+
+        fun sites(http: HttpJson): List<TubeIndexDiscovery> = listOf(
+            TubeIndexDiscovery("xvideos.com", http, listOf(
+                Index("https://www.xvideos.com/tags", Regex("""<a href="/tags/([^"]+)"[^>]*><b>[^<]+</b><span class="navbadge[^"]*">([^<]+)</span>"""), FeedKind.TAG, countGroup = 2),
+            )),
+            TubeIndexDiscovery("pornhub.com", http, listOf(
+                Index("https://www.pornhub.com/pornstars?page={page}", Regex("""href="/pornstar/([a-z0-9-]+)""""), FeedKind.PERFORMER, maxPages = 60),
+            )),
+            TubeIndexDiscovery("eporner.com", http, listOf(Index("https://www.eporner.com/cats/", Regex("""href="/cat/([a-z0-9-]+)/""""), FeedKind.CATEGORY))),
+            TubeIndexDiscovery("redtube.com", http, listOf(Index("https://www.redtube.com/categories", Regex("""href="/redtube/([a-z0-9-]+)""""), FeedKind.CATEGORY))),
+            TubeIndexDiscovery("tnaflix.com", http, listOf(Index("https://www.tnaflix.com/categories", Regex("""href="(?:https://www\.tnaflix\.com)?/([a-z0-9-]+)-porn""""), FeedKind.CATEGORY))),
+            TubeIndexDiscovery("porntrex.com", http, listOf(Index("https://www.porntrex.com/categories/", Regex("""href="https://www\.porntrex\.com/categories/([a-z0-9-]+)/""""), FeedKind.CATEGORY))),
+        )
+    }
+}

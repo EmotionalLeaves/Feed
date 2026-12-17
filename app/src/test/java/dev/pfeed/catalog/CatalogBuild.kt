@@ -65,6 +65,14 @@ class CatalogBuild {
 
     private class Outcome(val feed: CatalogFeed?, val keys: List<String>, val error: Boolean, val why: String? = null)
 
+    private object NoBlocks : dev.pfeed.data.db.BlockDao {
+        override fun all() = kotlinx.coroutines.flow.flowOf(emptyList<dev.pfeed.data.db.BlockEntity>())
+        override suspend fun allOnce() = emptyList<dev.pfeed.data.db.BlockEntity>()
+        override suspend fun upsert(row: dev.pfeed.data.db.BlockEntity) = Unit
+        override suspend fun delete(kind: String, value: String) = Unit
+        override suspend fun deleteKind(kind: String) = Unit
+    }
+
     private object NoCredentials : CredentialDao {
         override suspend fun get(sourceId: String): CredentialEntity? = null
         override suspend fun upsert(row: CredentialEntity) = Unit
@@ -89,13 +97,14 @@ class CatalogBuild {
         val tmp = File(out, "tmp").apply { mkdirs() }
         val settings = SettingsRepository(PreferenceDataStoreFactory.create { File(tmp, "settings.preferences_pb") }, json)
         val booru = BooruAdapter(settings, http, json, BooruKeys(NoCredentials, json))
+        val tube = dev.pfeed.source.tube.TubeAdapter(http, dev.pfeed.data.repo.BlockRepository(NoBlocks, settings), settings)
         val blocklist = Blocklist()
 
         val (prevVersion, previous) = CatalogStore.read(System.getProperty("catalog.previous")?.let(::File))
         println("CATALOG previous build: $prevVersion with ${previous.size} feeds")
 
         data class Site(val discovery: Discovery, val adapter: CachingAdapter, val concurrency: Int, val spacingMs: Long)
-        val sites = listOf(
+        val sites = listOf<Site>(
             Site(BooruTagDiscovery("danbooru.donmai.us", BooruTagDiscovery.Engine.DANBOORU, http, json), booru, 2, 250),
             Site(BooruTagDiscovery("aibooru.online", BooruTagDiscovery.Engine.DANBOORU, http, json), booru, 2, 250),
             Site(BooruTagDiscovery("e621.net", BooruTagDiscovery.Engine.E621, http, json), booru, 1, 1_100),
@@ -107,7 +116,9 @@ class CatalogBuild {
             Site(GelbooruTagDiscovery("xbooru.com", http, json), booru, 2, 500),
             Site(GelbooruTagDiscovery("realbooru.com", http, json), booru, 2, 500),
             Site(GelbooruTagDiscovery("hypnohub.net", http, json), booru, 2, 500),
-        ).filter { onlySources == null || it.discovery.host in onlySources }
+        ).plus(TubeIndexDiscovery.sites(http).map { Site(it, tube, 2, 700) })
+            .filter { onlySources == null || it.discovery.host in onlySources }
+        println("CATALOG sites: " + sites.joinToString { it.discovery.host })
 
         val fresh = ConcurrentHashMap<String, CatalogFeed>()
         val erroredIds = ConcurrentHashMap.newKeySet<String>()
