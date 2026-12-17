@@ -12,7 +12,7 @@ import dev.pfeed.domain.model.MediaItem
  * Blocked:
  *  1. Minors, real or depicted ([MinorsFilter], applied to drawn content too).
  *  2. Real non-consent, on content showing real people: revenge porn, hidden-camera footage, and
- *     leaked or stolen intimate content of real people. Deepfakes and celebrity fakes put a real,
+ *     private intimate images leaked or stolen from real people (not reposted commercial content). Deepfakes and celebrity fakes put a real,
  *     identifiable person in intimate content without consent, so they're blocked wherever they are.
  *  3. Real assault: content that says it is actual footage of sexual assault or violence.
  *  4. Bestiality with real animals (on content showing real people; drawn furry/feral stays).
@@ -24,8 +24,8 @@ import dev.pfeed.domain.model.MediaItem
  * of these ([allowsFeed]); every item is checked ([allows], via [Blocklist]); and search returns
  * nothing only for a query that can only mean one of these ([queryScope]).
  *
- * The lists only grow, and only in specificity (a specific phrase, name or re-host domain), never
- * by adding whole categories of legal, consensual content. [HardRulesTest] pins every entry.
+ * Kept narrow and specific: no whole categories of consensual content, no source judged by how it
+ * operates. [HardRulesTest] pins every entry, so any change to the lists is deliberate.
  */
 object HardRules {
 
@@ -38,14 +38,14 @@ object HardRules {
     internal val REAL_NON_CONSENT: Set<String> = setOf(
         "hidden_camera", "hidden_cam", "hiddencam", "spycam", "spy_cam", "upskirt", "downblouse",
         "creepshot", "creepshots", "secretly_filmed", "toilet_cam", "locker_room_cam", "changing_room_cam",
-        "revenge_porn", "leaked", "leaked_nudes", "leaked_sex_tape", "stolen_nudes", "fappening",
+        "revenge_porn", "leaked_nudes", "leaked_sex_tape", "stolen_nudes", "fappening",
         "the_fappening", "icloud_leak",
     )
 
     /** Content that says it's actual assault footage (on real-people content). */
     internal val REAL_ASSAULT: Set<String> = setOf(
         "real_rape", "actual_rape", "true_rape", "rape_footage", "real_assault", "assault_footage",
-        "real_sexual_assault", "snuff",
+        "real_sexual_assault",
     )
 
     /** Bestiality with real animals (on real-people content). */

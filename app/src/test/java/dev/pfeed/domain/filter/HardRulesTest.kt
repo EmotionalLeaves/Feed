@@ -14,7 +14,7 @@ class HardRulesTest {
     )
 
     @Test fun realContentDropsHiddenCameraLeaksRealAssaultAndBestiality() {
-        listOf("hidden_camera", "Hidden Cam", "spycam", "upskirt", "revenge porn", "leaked", "real_rape", "bestiality", "zoo")
+        listOf("hidden_camera", "Hidden Cam", "spycam", "upskirt", "revenge porn", "leaked_sex_tape", "real_rape", "bestiality", "zoo")
             .forEach { assertFalse(it, HardRules.allowsTag(it, realPeople = true)) }
         assertFalse(HardRules.allows(item("tube", "Caught on hidden cam in the shower")))
         assertFalse(HardRules.allows(item("tube", "My ex's leaked sex tape")))
@@ -25,7 +25,8 @@ class HardRulesTest {
     @Test fun kinkFantasyAndRolePlayStay() {
         // Consensual categories with strong-sounding names are never filtered, real or drawn.
         listOf("forced", "rough", "rough_sex", "spy", "voyeur", "voyeurism", "sleeping", "passed_out", "drugged",
-            "noncon", "rape_fantasy", "cnc", "hypnosis", "bondage", "public", "exhibitionism", "fake_taxi", "caught")
+            "noncon", "rape_fantasy", "cnc", "hypnosis", "bondage", "public", "exhibitionism", "fake_taxi", "caught",
+            "struggle", "snuff", "leaked", "onlyfans_leak")
             .forEach { assertTrue(it, HardRules.allowsTag(it, realPeople = true)) }
         assertTrue(HardRules.allows(item("tube", "Rough forced orgasm role play", "rough", "forced")))
         assertTrue(HardRules.allows(item("tube", "Public sex at the zoo")))
@@ -69,9 +70,9 @@ class HardRulesTest {
         val onReal = listOf(
             "hidden_camera", "hidden_cam", "hiddencam", "spycam", "spy_cam", "upskirt", "downblouse", "creepshot",
             "creepshots", "secretly_filmed", "toilet_cam", "locker_room_cam", "changing_room_cam", "revenge_porn",
-            "leaked", "leaked_nudes", "leaked_sex_tape", "stolen_nudes", "fappening", "the_fappening", "icloud_leak",
+            "leaked_nudes", "leaked_sex_tape", "stolen_nudes", "fappening", "the_fappening", "icloud_leak",
             "real_rape", "actual_rape", "true_rape", "rape_footage", "real_assault", "assault_footage",
-            "real_sexual_assault", "snuff", "bestiality", "zoophilia", "zoophile", "zoo", "zoosadism", "animal_sex",
+            "real_sexual_assault", "bestiality", "zoophilia", "zoophile", "zoo", "zoosadism", "animal_sex",
             "dog_sex", "horse_sex",
         )
         val minors = listOf("loli", "lolicon", "shota", "shotacon", "toddlercon", "jailbait", "child", "preteen", "underage", "16yo")

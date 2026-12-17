@@ -1,6 +1,7 @@
 package dev.pfeed.data.settings
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -17,20 +18,23 @@ import javax.inject.Singleton
 private val Context.settingsStore by preferencesDataStore(name = "settings")
 
 @Singleton
-class SettingsRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+class SettingsRepository internal constructor(
+    private val store: DataStore<Preferences>,
     private val json: Json,
 ) {
+    /** The app's own store. The other constructor takes any store (the catalog builder runs on a plain JVM). */
+    @Inject constructor(@ApplicationContext context: Context, json: Json) : this(context.settingsStore, json)
+
     private val key = stringPreferencesKey("app_settings")
 
-    val flow: Flow<AppSettings> = context.settingsStore.data
+    val flow: Flow<AppSettings> = store.data
         .map(::decode)
         .distinctUntilChanged()
 
     suspend fun get(): AppSettings = flow.first()
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
-        context.settingsStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[key] = json.encodeToString(AppSettings.serializer(), transform(decode(prefs)))
         }
     }

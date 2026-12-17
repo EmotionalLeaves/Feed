@@ -47,6 +47,8 @@ class BooruAdapter @Inject constructor(
     // Booru servers vary widely in capacity; keep concurrent load low to avoid timeouts
     override val maxConcurrency = 6
     override val entriesPerExtend = 14
+    /** Health checks read the newest page, not a random one. */
+    override val probeToken: String? = "0"
 
     override suspend fun authenticate(ctx: AuthContext) = AuthResult.NotRequired
 

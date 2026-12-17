@@ -97,6 +97,15 @@ abstract class CachingAdapter : SourceAdapter {
     protected open suspend fun fetchEntryPage(entry: String, token: String?): EntryPage =
         EntryPage(fetchEntry(entry), next = null)
 
+    /** The page token a health check asks for (null: the adapter's own first page). */
+    protected open val probeToken: String? = null
+
+    /**
+     * One page of one entry, straight from the site, for health checks: the catalog builder and
+     * Check sources. The same code path the feed uses, so an entry that passes here works in the feed.
+     */
+    suspend fun probe(entry: String): List<MediaItem> = fetchEntryPage(entry, probeToken).items
+
     /** Simple adapters with no remote paging implement this instead of [fetchEntryPage]. */
     protected open suspend fun fetchEntry(entry: String): List<MediaItem> = emptyList()
 
