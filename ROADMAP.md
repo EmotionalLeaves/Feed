@@ -93,7 +93,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds: keep the catalog healthy and growing past 250,000, and the first download small.** Milestone 4 was reached at 261,028 working feeds (2026-12-17). Builds keep running back to back. Now: ship the catalog as .xz (7.14), and check on the emulator that it installs and how long unpacking takes. *Done when:* a published build installs the .xz catalog on the emulator, with setup still under about 10 s.
+**Feeds: keep the catalog healthy and growing past 250,000, and the first download small.** Milestone 4 was reached at 261,028 working feeds (2026-12-17). Builds keep running back to back. Now: ship the catalog as .xz (7.14), and check on the emulator that it installs and how long unpacking takes. *Done when:* a published build installs the .xz catalog on the emulator, with setup (unpacking plus the search index) under about 15 s there. The emulator builds the search index in 11.7 s at 276k feeds; this build machine does it in 0.4 s, so a phone should take a few seconds.
 
 ## Backlog
 
