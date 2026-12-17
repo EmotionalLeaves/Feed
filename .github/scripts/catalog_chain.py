@@ -21,10 +21,15 @@ def main() -> None:
     if frm > 0:
         name = f"delta-v2-{frm}.json.gz"
         shutil.copy(os.path.join(out, "delta-v2.json.gz"), os.path.join(out, name))
-        links.append({"from": frm, "to": to, "file": name})
+        links.append({"from": frm, "to": to, "file": name, "bytes": os.path.getsize(os.path.join(out, name))})
     keep = links[-KEEP:]
     dropped = [l["file"] for l in links[:-KEEP]] if len(links) > KEEP else []
-    json.dump({"latest": to, "links": keep}, open(os.path.join(out, "deltas-v2.json"), "w"))
+    # The full download's size, so the app can tell when a long chain costs more than starting over.
+    full = os.path.join(out, "catalog-v3.db.xz")
+    doc = {"latest": to, "links": keep}
+    if os.path.exists(full):
+        doc["full"] = os.path.getsize(full)
+    json.dump(doc, open(os.path.join(out, "deltas-v2.json"), "w"))
     open(os.path.join(out, "drop.txt"), "w").write("\n".join(dropped))
     print(f"chain: {len(keep)} links, latest {to}, dropping {len(dropped)}")
 

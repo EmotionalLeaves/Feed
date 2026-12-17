@@ -132,12 +132,12 @@ jobs:
           if [ "$FEEDS" -lt 1 ]; then echo "Empty catalog: not published"; exit 1; fi
           NOTES="Feed catalog for the app: $FEEDS working feeds. Rebuilt every few hours by catalog.yml. Not an app release."
           gh release view catalog > /dev/null 2>&1 || gh release create catalog --title "Feed catalog" --notes "$NOTES" --prerelease --latest=false
+          # The same catalog as xz (16 MB dictionary, so phones need little memory to read it): about 45% smaller.
+          xz -9e --lzma2=preset=9e,dict=16MiB -T1 -k -f catalog-out/catalog-v3.db
           # The chain of small updates: this build's delta joins it, the oldest links go.
           curl -fsSL -o deltas-v2.json "https://github.com/${{ github.repository }}/releases/download/catalog/deltas-v2.json" || rm -f deltas-v2.json
           python3 .github/scripts/catalog_chain.py catalog-out/stats.json deltas-v2.json catalog-out
           LINK=$(ls catalog-out/delta-v2-*.json.gz 2>/dev/null || true)
-          # The same catalog as xz (16 MB dictionary, so phones need little memory to read it): about 45% smaller.
-          xz -9e --lzma2=preset=9e,dict=16MiB -T1 -k -f catalog-out/catalog-v3.db
           gh release upload catalog catalog-out/catalog-v3.db.xz catalog-out/catalog-v3.db.gz catalog-out/catalog-v2.db.gz catalog-out/delta-v2.json.gz $LINK catalog-out/stats.json --clobber
           # The manifest last, so it never names a link that isn't up yet.
           gh release upload catalog catalog-out/deltas-v2.json --clobber

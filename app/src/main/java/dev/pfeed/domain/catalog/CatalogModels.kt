@@ -47,9 +47,25 @@ data class CatalogDelta(
 data class CatalogDeltaManifest(
     val latest: Long,
     val links: List<Link> = emptyList(),
+    /** Size of the full download (.xz), 0 when the builder didn't say. */
+    val full: Long = 0,
 ) {
     @Serializable
-    data class Link(val from: Long, val to: Long, val file: String)
+    data class Link(val from: Long, val to: Long, val file: String, val bytes: Long = 0)
+
+    /** The links from [have] to [latest], in order; null when the chain doesn't reach. */
+    fun path(have: Long): List<Link>? {
+        val byFrom = links.associateBy { it.from }
+        val out = ArrayList<Link>()
+        var cur = have
+        while (cur < latest) {
+            val link = byFrom[cur] ?: return null
+            out += link
+            cur = link.to
+            if (out.size > 500) return null
+        }
+        return out
+    }
 }
 
 /** The catalog's download locations (the "catalog" pre-release, rebuilt by catalog.yml). */

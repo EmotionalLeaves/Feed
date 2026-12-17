@@ -105,6 +105,12 @@ class CatalogRepository @Inject constructor(
             }
         }
         if (manifest.latest <= have) return@withLock true
+        // Away for a while: when the updates add up to more than the whole catalog, start over.
+        val path = manifest.path(have)
+        if (allowFull && path != null && manifest.full > 0 && path.sumOf { it.bytes } > manifest.full) {
+            dev.pfeed.CrashLog.note("catalog", "${path.size} updates outweigh the full download: downloading it instead")
+            return@withLock downloadFullLocked()
+        }
         val byFrom = manifest.links.associateBy { it.from }
         var cur = have
         var steps = 0
