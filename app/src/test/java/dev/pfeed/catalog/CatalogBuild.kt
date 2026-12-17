@@ -204,7 +204,9 @@ class CatalogBuild {
                             val id = CatalogStore.idOf(c.source, c.entry)
                             val prev = previous[id]
                             // Checked in the last 3 days: carried over without asking the site again.
-                            if (prev != null && now - prev.checked < 3 * 86_400) { fresh[id] = prev; return@async }
+                            // A name search last checked before the name-match rule is checked again.
+                            val predatesRule = c.matchName && prev != null && prev.checked < NAME_MATCH_SINCE
+                            if (prev != null && now - prev.checked < 3 * 86_400 && !predatesRule) { fresh[id] = prev; return@async }
                             if (System.currentTimeMillis() > deadline) return@async
                             val outcome = gate.withPermit {
                                 // The time budget is judged when a check's turn comes, not when it was queued.
