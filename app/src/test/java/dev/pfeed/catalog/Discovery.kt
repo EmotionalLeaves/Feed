@@ -222,12 +222,14 @@ class TubeIndexDiscovery(
                 if (out.size >= limit) return out
                 val url = ix.url.replace("{page}", page.toString())
                 val html = try {
-                    http.getRaw(source, url)
+                    // A browser's User-Agent: some sites serve their index only to browsers.
+                    http.getRaw(source, url, mapOf("User-Agent" to BROWSER_UA, "Accept-Language" to "en-US,en;q=0.9"))
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     println("CATALOG $host index $url failed: ${e.message ?: e.javaClass.simpleName}")
                     break
                 }
+                if (page == 1 && ix.pattern.find(html) == null) println("CATALOG $host index $url: no links matched (${html.length} bytes)")
                 var found = 0
                 for (m in ix.pattern.findAll(html)) {
                     val slug = m.groupValues[ix.slugGroup].trim().trim('/')
@@ -251,6 +253,8 @@ class TubeIndexDiscovery(
     }
 
     companion object {
+        private const val BROWSER_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
+
         /** Index links that aren't a stream of their own (sorting, quality and format filters). */
         private val SKIP_TERMS = setOf("all", "new", "top", "best", "popular", "trending", "hd", "4k", "1080p", "720p", "60fps", "hd 1080p", "4k porn", "categories", "tags", "pornstars")
 
