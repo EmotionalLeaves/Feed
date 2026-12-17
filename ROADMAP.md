@@ -103,7 +103,6 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Waiting on the user
 
-- **Check sources from the phone.** GitHub's servers are blocked by HQPorner, get xHamster's age-verification wall in some states, and are rate-limited by Reddit. Only the phone shows what works where you are. Needs: Settings → Sources → Check sources → Copy report, pasted into the chat.
 - **Private signing key.** The installed app is signed with a key whose file and password are public in this repo. A new key can't be undone and needs one reinstall (back up in the app, install, restore). Needs: your go-ahead.
 - **Repository visibility.** The repo is public under your name; making it private can't be undone casually and needs a read-only update token so the updater keeps working. Needs: your decision, and the token if private.
 - **OAuth "API source".** The generic OAuth source adapter only appears when six signing secrets are set in the repo. Needs: the client ID/secret of a service you want, or the go-ahead to remove the dead adapter.
@@ -112,6 +111,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | 7.15 (building) | — | Phone source check (Lincoln, NE): Tube sites, RedGIFs, image boards, Coomer/Kemono, nhentai, comics, Derpibooru/Furbooru, Mastodon and Live cams all work. Reddit was resting after its anonymous rate limit (handled: it pauses and retries). Photo sets got HTTP 410 from babesource.com, which answers normally from elsewhere. A 410 page that names your state or region now counts as "blocked where you are", like 451, so the Sources row says that plainly. |
 | 2026-12-17 | — (CI) | run 50144118896 | Emulator installed the .xz catalog: 322,718 rows (307,434 working plus 15,284 unchecked). The download is 13.9 MB instead of 24.5 MB as .gz. Search index built in 10.1 s on the emulator; search median 34 ms, worst 105 ms; category page 26 ms. |
 | 2026-12-17 | 7.14 (1015) | 2abebf1 | Smaller first download: the catalog also ships as .xz (16 MB dictionary), 12.1 MB instead of 21.3 MB as .gz at 261k feeds. The app tries .xz first and falls back to .gz. A unit test checks that the app reads the workflow's xz settings. |
 | 2026-12-17 | — (CI) | — | **Milestone 4 reached: 261,028 working feeds from 53 sites** (18:17 UTC build). 7.13 on the emulator at 259,724 rows: cold start 1.5 s, search median 11 ms. |

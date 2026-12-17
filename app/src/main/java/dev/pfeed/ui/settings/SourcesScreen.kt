@@ -221,6 +221,7 @@ fun SourcesScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) {
 private val GEO_SITES = mapOf(
     "redgifs" to setOf("redgifs.com"),
     "reddit" to setOf("reddit.com", "redd.it"),
+    "photos" to setOf("babesource.com"),
     "tube" to setOf("pornhub.com", "youporn.com", "redtube.com", "tube8.com", "xvideos.com", "xnxx.com", "xhamster.com"),
 )
 

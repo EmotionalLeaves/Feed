@@ -74,10 +74,10 @@ object GeoBlock {
         if (response.code == 451) { mark(site); return }
         val type = response.header("Content-Type")?.lowercase().orEmpty()
         if (!type.contains("html") && !type.contains("json")) return
-        if (response.code !in 200..403) return
+        if (response.code !in 200..403 && response.code != 410) return
         val peeked = runCatching { response.peekBody(PEEK).string() }.getOrNull() ?: return
         val short = peeked.length < PEEK
-        if (short && (looksBlocked(peeked) || (response.code == 403 && refusedForPlace(peeked)))) mark(site)
+        if (short && (looksBlocked(peeked) || ((response.code == 403 || response.code == 410) && refusedForPlace(peeked)))) mark(site)
         else if (!short && response.isSuccessful && !viaProxy && blocked.containsKey(site)) clear(site)
     }
 
@@ -88,7 +88,7 @@ object GeoBlock {
         "unavailableforlegalreasons", "unavailable for legal reasons",
     )
 
-    /** A short 403 that gives the place as the reason (RedGIFs' API answers blocked states this way). */
+    /** A short 403 or 410 that gives the place as the reason (RedGIFs' API answers blocked states this way). */
     internal fun refusedForPlace(body: String): Boolean {
         val t = body.lowercase()
         if (t.contains("just a moment") || t.contains("cf-chl")) return false // a bot check, not a place block
