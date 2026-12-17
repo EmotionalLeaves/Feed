@@ -43,15 +43,20 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds milestone 1, step 1: the catalog builder.** A JVM runner over the app's own adapters (so a feed that passes in the builder works in the app). It discovers feeds from each source's own indexes (tag APIs with post counts, category pages), health-checks each one with the app's adapter (it loads, has items, newest item within 30 days), drops duplicates (same first items under another name), drops feeds whose own name is a real-harm kind, maps each feed to the shared categories and scores it. Output: a compressed SQLite catalog plus a delta, published as a release asset by a scheduled workflow, with a report in the job summary. *Done when:* a CI run publishes a catalog with 1,000 or more working feeds and its report.
+**Feeds milestone 1: check it end to end on the emulator, then release 7.8.** Steps done so far:
+- The builder publishes a catalog: 1,104 feeds from 3 boards in its first run, taking 9 minutes.
+- The app downloads the catalog and swaps the file in, and applies deltas after that.
+- Browse and search work, and follow, mute and hide work for a feed or a whole source.
+- For You draws catalog feeds.
+
+What's left: the emulator run (download, browse, search under 300 ms, a catalog feed opens) and fixing what it finds. *Done when:* a main CI run shows those numbers, and 7.8 is published.
 
 ## Backlog
 
-1. **Feeds M1, step 2: the app side.** Download the catalog on first launch (with progress) and apply deltas in the background (WorkManager, Wi-Fi by default); keep working offline. Catalog in its own Room database with full-text search, paged everywhere. Browse by category → subcategory → feed; global search; sort by popular, fresh or reliable. Follow, hide or mute any feed or whole source (stored in the encrypted database, so it survives catalog updates). *Done when:* a fresh install downloads the CI catalog, browsing and search work on the emulator, and search answers in under 300 ms.
-2. **Feeds M1, step 3: For You draws from the catalog.** Adapters take their entries from a taste-weighted selection of catalog feeds instead of fixed lists; feeds from a source that's down are left out and come back when it recovers. *Done when:* the reco simulation is no worse, and a live emulator run serves posts from catalog feeds.
-3. **Feeds M1, step 4: release at 1,000 feeds** after the milestone checks: cold start under about 2 s with the catalog loaded, smooth category and search scrolling, search under 300 ms, catalog download a reasonable size.
-4. **Feeds M2–M4: 10,000 → 50,000 → 250,000.** Add sources one at a time (tube categories, tags, performers and channels; more boards; RedGIFs niches and creators; Mastodon hashtags; Philomena; comics), with the builder's health checks spread over scheduled shards. Re-check app speed at each milestone.
-5. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
+1. **Feeds: e621, e6ai and Konachan.** First build: e621 found 400 feeds but none passed the check. e6ai and Konachan's tag indexes returned nothing. A diagnostic build logs the reasons. Fix, then re-run.
+2. **Feeds M2: 10,000.** Raise the per-site limit (the first run used 400 of a 150-minute budget in 9 minutes), and add the Gelbooru-engine boards (rule34.xxx, gelbooru, tbib, xbooru, realbooru via their tag-list pages) and Philomena boards.
+3. **Feeds M3–M4: 50,000 → 250,000.** Tube sites (categories, tags, performers, channels), RedGIFs niches and creators, Mastodon hashtags, comics. Reddit: list as unchecked feeds that the app checks on first load. Split the builder into matrix jobs when one job can't cover it. Re-check app speed at each milestone.
+4. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
 
@@ -65,6 +70,8 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | — (CI) | 8daa8c1 | Feed catalog builder and its workflow: first build published 1,104 health-checked feeds (Danbooru 370, aibooru 369, yande.re 365) in 9 minutes. |
+| 2026-12-16 | next release | fc1f1b4 | App side of the catalog: download with progress, background deltas on Wi-Fi, Browse (category → subcategory → feed), search, popular/fresh/reliable sort, follow/mute/hide per feed or source, catalog feeds open as their own page, For You draws catalog feeds. |
 | 2026-12-16 | next release | 08c4cc4 | Content rules narrowed to real harm only, as asked: kink, fantasy and role-play categories (forced, rough, spy, voyeur, sleeping…) and all drawn content stay. What's blocked: minors (real or depicted), hidden-camera footage, revenge porn, leaks and deepfakes of real people, actual assault footage, and bestiality with real animals. Coomer is a default source again. |
 | 2026-12-16 | next release | dd1df5d | Hard content rules: posts, searches and built-in or saved feeds that refer to real assault, hidden cameras or other non-consensual filming, or bestiality are dropped everywhere (alongside the existing minors filter). A blocked search returns nothing. |
 | 2026-12-16 | — (CI only) | 9450b31 | Scroll trace, second run: detaching the player costs 0.6 ms (ruled out); the app's own work per frame is a median of 0.4 ms, with 1 of 667 frames over budget. The jank CI measures is the emulator's software drawing. Closed. |
