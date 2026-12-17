@@ -85,7 +85,10 @@ class FeedViewModel @Inject constructor(
     val livePreviews: dev.pfeed.ui.common.LivePreviews,
     private val clipLibrary: dev.pfeed.data.repo.ClipLibrary,
     private val position: dev.pfeed.data.repo.FeedPosition,
+    catalog: dev.pfeed.data.catalog.CatalogRepository,
 ) : ViewModel() {
+    /** The feed catalog's first download, shown as a small pill on the main feed while it runs. */
+    val catalogSync: kotlinx.coroutines.flow.StateFlow<dev.pfeed.data.catalog.CatalogRepository.Sync> = catalog.sync
 
     private val rawTag: String? = savedState.get<String>("tag")
     /** "More like this" pages come in as a tag of the form "~like:<token>", the post kept in the holder. */

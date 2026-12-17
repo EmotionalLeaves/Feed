@@ -72,6 +72,7 @@ import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwipeLeft
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.GridView
@@ -510,13 +511,21 @@ fun FeedScreen(nav: NavController, locked: Boolean, vm: FeedViewModel = hiltView
 
         val isPrivate by vm.privateMode.collectAsStateWithLifecycle()
         val online by vm.online.collectAsStateWithLifecycle()
-        if ((isPrivate || !online) && !landscape) {
+        val catalogSync by vm.catalogSync.collectAsStateWithLifecycle()
+        val gettingFeeds = when (val s = catalogSync) {
+            is dev.pfeed.data.catalog.CatalogRepository.Sync.Downloading -> if (s.total > 0) "Getting feeds ${s.bytes * 100 / s.total}%" else "Getting feeds…"
+            is dev.pfeed.data.catalog.CatalogRepository.Sync.Installing -> "Setting up feeds…"
+            else -> null
+        }
+        val showGetting = gettingFeeds != null && vm.isMainFeed
+        if ((isPrivate || !online || showGetting) && !landscape) {
             Row(
                 Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 6.dp + dev.pfeed.ui.LocalBottomBarInset.current),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (!online) QuietMark(Icons.Filled.CloudOff, "Offline")
                 if (isPrivate) QuietMark(Icons.Filled.VisibilityOff, "Private")
+                if (showGetting) QuietMark(Icons.Filled.CloudDownload, gettingFeeds!!)
             }
         }
 
