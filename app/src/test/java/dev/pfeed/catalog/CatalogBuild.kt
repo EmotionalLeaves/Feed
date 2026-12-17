@@ -1,0 +1,273 @@
+package dev.pfeed.catalog
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import dev.pfeed.data.db.CredentialDao
+import dev.pfeed.data.db.CredentialEntity
+import dev.pfeed.data.repo.BooruKeys
+import dev.pfeed.data.settings.SettingsRepository
+import dev.pfeed.di.AppModule
+import dev.pfeed.domain.catalog.Taxonomy
+import dev.pfeed.domain.filter.Blocklist
+import dev.pfeed.domain.model.MediaItem
+import dev.pfeed.source.booru.BooruAdapter
+import dev.pfeed.source.net.CachingAdapter
+import dev.pfeed.source.net.HttpJson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.exp
+import kotlin.math.ln
+
+/**
+ * The catalog builder. Runs on CI (catalog.yml) as a JVM test over the app's own adapters, so a feed
+ * that passes its health check here is fetched by exactly the same code in the app:
+ *
+ *   ./gradlew testDebugUnitTest --tests dev.pfeed.catalog.CatalogBuild -Pcatalog.out=build/catalog \
+ *       [-Pcatalog.previous=catalog.db] [-Pcatalog.minutes=150] [-Pcatalog.perHost=400] [-Pcatalog.sources=danbooru.donmai.us,e621.net]
+ *
+ * For each site: discover feeds from its own index, health-check each one (loads, has items once the
+ * content rules are applied, newest item within 30 days), drop duplicates (same first items), label
+ * them with the shared categories, score them, and merge with the previous build (feeds checked
+ * recently are carried over; a site that's down keeps its feeds until they're 30 days stale). Writes
+ * catalog.db(.gz), delta.json.gz, summary.md and stats.json to catalog.out. Skipped (not failed)
+ * when catalog.out isn't set, so ordinary test runs never touch the network.
+ */
+class CatalogBuild {
+
+    @Serializable
+    data class Stats(
+        val version: Long,
+        val feeds: Int,
+        val sources: Int,
+        val perHost: Map<String, Int>,
+        val perTopCategory: Map<String, Int>,
+        val added: Int,
+        val removed: Int,
+        val checked: Int,
+        val passed: Int,
+        val broken: List<String>,
+        val minutes: Long,
+    )
+
+    private class Outcome(val feed: CatalogFeed?, val keys: List<String>, val error: Boolean)
+
+    private object NoCredentials : CredentialDao {
+        override suspend fun get(sourceId: String): CredentialEntity? = null
+        override suspend fun upsert(row: CredentialEntity) = Unit
+        override suspend fun delete(sourceId: String) = Unit
+    }
+
+    @Test
+    fun build() = runBlocking(Dispatchers.IO) {
+        val outPath = System.getProperty("catalog.out")
+        assumeTrue("catalog.out not set: catalog builder skipped", !outPath.isNullOrBlank())
+        val out = File(outPath!!).apply { mkdirs() }
+        val minutes = System.getProperty("catalog.minutes")?.toLongOrNull() ?: 150L
+        val perHostLimit = System.getProperty("catalog.perHost")?.toIntOrNull() ?: 400
+        val onlySources = System.getProperty("catalog.sources")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
+        val started = System.currentTimeMillis()
+        val deadline = started + minutes * 60_000L
+        val now = started / 1000
+        val version = now
+
+        val json = AppModule.json()
+        val http = HttpJson(AppModule.okHttp(), json)
+        val tmp = File(out, "tmp").apply { mkdirs() }
+        val settings = SettingsRepository(PreferenceDataStoreFactory.create { File(tmp, "settings.preferences_pb") }, json)
+        val booru = BooruAdapter(settings, http, json, BooruKeys(NoCredentials, json))
+        val blocklist = Blocklist()
+
+        val (prevVersion, previous) = CatalogStore.read(System.getProperty("catalog.previous")?.let(::File))
+        println("CATALOG previous build: $prevVersion with ${previous.size} feeds")
+
+        data class Site(val discovery: Discovery, val adapter: CachingAdapter, val concurrency: Int, val spacingMs: Long)
+        val sites = listOf(
+            Site(BooruTagDiscovery("danbooru.donmai.us", BooruTagDiscovery.Engine.DANBOORU, http, json), booru, 2, 250),
+            Site(BooruTagDiscovery("aibooru.online", BooruTagDiscovery.Engine.DANBOORU, http, json), booru, 2, 250),
+            Site(BooruTagDiscovery("e621.net", BooruTagDiscovery.Engine.E621, http, json), booru, 1, 1_100),
+            Site(BooruTagDiscovery("e6ai.net", BooruTagDiscovery.Engine.E621, http, json), booru, 1, 1_100),
+            Site(BooruTagDiscovery("yande.re", BooruTagDiscovery.Engine.MOEBOORU, http, json), booru, 2, 400),
+            Site(BooruTagDiscovery("konachan.com", BooruTagDiscovery.Engine.MOEBOORU, http, json), booru, 2, 400),
+        ).filter { onlySources == null || it.discovery.host in onlySources }
+
+        val fresh = ConcurrentHashMap<String, CatalogFeed>()
+        val erroredIds = ConcurrentHashMap.newKeySet<String>()
+        val checkedIds = ConcurrentHashMap.newKeySet<String>()
+        val checked = AtomicInteger()
+        val passed = AtomicInteger()
+        val broken = ConcurrentHashMap.newKeySet<String>()
+        val perHostReport = ConcurrentHashMap<String, String>()
+
+        coroutineScope {
+            sites.map { site ->
+                async {
+                    val host = site.discovery.host
+                    val candidates = runCatching { site.discovery.discover(perHostLimit) }.getOrElse {
+                        println("CATALOG $host discovery failed: ${it.message}")
+                        emptyList()
+                    }
+                    println("CATALOG $host: ${candidates.size} candidates")
+                    if (candidates.isEmpty()) { broken += "$host (its index answered nothing)"; return@async }
+                    val gate = Semaphore(site.concurrency)
+                    // Which kept feeds each item opened, for duplicate detection within the site.
+                    val feedsByKey = HashMap<String, MutableList<String>>()
+                    val lock = Any()
+                    var hostChecked = 0
+                    var hostPassed = 0
+                    var hostErrors = 0
+                    candidates.map { c ->
+                        async {
+                            val id = CatalogStore.idOf(c.source, c.entry)
+                            val prev = previous[id]
+                            // Checked in the last 3 days: carried over without asking the site again.
+                            if (prev != null && now - prev.checked < 3 * 86_400) { fresh[id] = prev; return@async }
+                            if (System.currentTimeMillis() > deadline) return@async
+                            val outcome = gate.withPermit {
+                                delay(site.spacingMs)
+                                check(c, id, site.adapter, blocklist, now, prev)
+                            }
+                            synchronized(lock) {
+                                checkedIds += id
+                                hostChecked++
+                                checked.incrementAndGet()
+                                if (outcome.error) { hostErrors++; erroredIds += id; return@async }
+                                val feed = outcome.feed ?: return@async
+                                // Same first items as a feed already kept here: a duplicate (an alias or a tag
+                                // that's always paired with another). Candidates come biggest first, so the
+                                // bigger feed is the one kept.
+                                val overlap = HashMap<String, Int>()
+                                for (k in outcome.keys) feedsByKey[k]?.forEach { overlap[it] = (overlap[it] ?: 0) + 1 }
+                                val dup = outcome.keys.size >= 4 && overlap.values.any { it >= (outcome.keys.size * 3 + 3) / 4 }
+                                if (dup) return@async
+                                for (k in outcome.keys) feedsByKey.getOrPut(k) { mutableListOf() } += id
+                                fresh[id] = feed
+                                hostPassed++
+                                passed.incrementAndGet()
+                            }
+                        }
+                    }.awaitAll()
+                    if (hostChecked >= 10 && hostErrors * 10 >= hostChecked * 8) broken += "$host (${hostErrors} of $hostChecked checks failed)"
+                    perHostReport[host] = "${candidates.size} found, $hostChecked checked, $hostPassed new or renewed"
+                    println("CATALOG $host: ${perHostReport[host]}")
+                }
+            }.awaitAll()
+        }
+
+        // Merge: everything that passed or was carried over, plus previous feeds that weren't judged this
+        // run (the site errored, so it may just be down, or the time ran out) while their last good check
+        // is within 30 days. A feed the site answered for but that came back empty, stale or a duplicate
+        // goes.
+        val failed = checkedIds - erroredIds - fresh.keys
+        val merged = HashMap<String, CatalogFeed>(fresh)
+        for ((id, f) in previous) {
+            if (id in merged || id in failed) continue
+            if (now - f.checked < 30 * 86_400) merged[id] = f
+        }
+
+        val catalogFile = File(out, "catalog.db")
+        CatalogStore.write(catalogFile, version, merged.values)
+        CatalogStore.gzip(catalogFile, File(out, "catalog.db.gz"))
+        val delta = CatalogStore.delta(prevVersion, version, previous, merged)
+        CatalogStore.writeDelta(File(out, "delta.json.gz"), json, delta)
+
+        val perHost = merged.values.groupingBy { it.host }.eachCount().toSortedMap()
+        val perTop = HashMap<String, Int>()
+        for (f in merged.values) f.categories.mapNotNull { Taxonomy.byId(it)?.parent }.toSet().forEach { perTop[it] = (perTop[it] ?: 0) + 1 }
+        val stats = Stats(
+            version = version,
+            feeds = merged.size,
+            sources = perHost.size,
+            perHost = perHost,
+            perTopCategory = perTop.toSortedMap(),
+            added = delta.upserts.count { it.id !in previous },
+            removed = delta.removes.size,
+            checked = checked.get(),
+            passed = passed.get(),
+            broken = broken.sorted(),
+            minutes = (System.currentTimeMillis() - started) / 60_000,
+        )
+        File(out, "stats.json").writeText(json.encodeToString(Stats.serializer(), stats))
+        File(out, "summary.md").writeText(summary(stats, perHostReport, catalogFile, File(out, "catalog.db.gz"), File(out, "delta.json.gz")))
+        tmp.deleteRecursively()
+        println("CATALOG done: ${stats.feeds} feeds from ${stats.sources} sites (${stats.added} added, ${stats.removed} removed) in ${stats.minutes} min")
+    }
+
+    /** One health check: the adapter's own first page, with the app's content rules applied. */
+    private suspend fun check(c: Candidate, id: String, adapter: CachingAdapter, blocklist: Blocklist, now: Long, prev: CatalogFeed?): Outcome {
+        val items: List<MediaItem> = try {
+            withTimeoutOrNull(25_000) { adapter.probe(c.entry) } ?: return Outcome(null, emptyList(), error = true)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return Outcome(null, emptyList(), error = true)
+        }
+        val ok = items.filter { blocklist.allows(it) }
+        if (ok.size < MIN_ITEMS) return Outcome(null, emptyList(), error = false)
+        val newest = ok.mapNotNull { it.publishedAt?.epochSecond }.maxOrNull()
+        if (newest != null && now - newest > 30 * 86_400) return Outcome(null, emptyList(), error = false)
+        val streak = (prev?.okStreak ?: 0) + 1
+        val feed = CatalogFeed(
+            id = id,
+            source = c.source,
+            host = c.host,
+            entry = c.entry,
+            name = c.name,
+            kind = c.kind.code,
+            categories = Taxonomy.label(c.name, c.kind, ok.take(12).map { it.tags }, drawn = c.drawn),
+            items = ok.size,
+            siteCount = c.siteCount,
+            newest = newest ?: 0,
+            checked = now,
+            okStreak = streak,
+            score = score(newest, now, c.siteCount, streak),
+            thumb = ok.firstNotNullOfOrNull { it.thumbnailUrl },
+        )
+        return Outcome(feed, ok.take(8).map { it.key }, error = false)
+    }
+
+    private fun score(newest: Long?, now: Long, siteCount: Int, streak: Int): Double {
+        val ageDays = if (newest == null || newest == 0L) 15.0 else ((now - newest) / 86_400.0).coerceAtLeast(0.0)
+        val freshness = exp(-ageDays / 10.0)
+        val size = (ln(siteCount.coerceAtLeast(1).toDouble()) / ln(100_000.0)).coerceIn(0.0, 1.0)
+        val reliability = (streak / 5.0).coerceAtMost(1.0)
+        return (0.45 * freshness + 0.35 * size + 0.20 * reliability).let { Math.round(it * 1000) / 1000.0 }
+    }
+
+    private fun summary(s: Stats, perHost: Map<String, String>, db: File, gz: File, delta: File): String = buildString {
+        appendLine("## Feed catalog build")
+        appendLine()
+        appendLine("**${s.feeds} working feeds** from ${s.sources} sites · ${s.added} added · ${s.removed} removed · ${s.checked} checked this run (${s.passed} passed) · ${s.minutes} min")
+        appendLine()
+        appendLine("Sizes: catalog ${db.length() / 1024} KB (${gz.length() / 1024} KB gzipped), delta ${delta.length() / 1024} KB gzipped")
+        appendLine()
+        appendLine("| Site | Feeds | This run |")
+        appendLine("|---|---|---|")
+        for ((host, n) in s.perHost) appendLine("| $host | $n | ${perHost[host] ?: "carried over"} |")
+        appendLine()
+        appendLine("| Category | Feeds |")
+        appendLine("|---|---|")
+        for (top in Taxonomy.tops) appendLine("| ${top.name} | ${s.perTopCategory[top.id] ?: 0} |")
+        if (s.broken.isNotEmpty()) {
+            appendLine()
+            appendLine("Broken this run: " + s.broken.joinToString("; "))
+        }
+    }
+
+    companion object {
+        /** Fewer items than this after the content rules: not a working feed. */
+        const val MIN_ITEMS = 3
+    }
+}

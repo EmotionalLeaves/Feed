@@ -14,6 +14,10 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | Sources with a workaround | Reddit: GitHub's network gets HTTP 429, so its feeds can't be health-checked in CI. Plan: list them as "unchecked" in the catalog and let the app check each one the first time it loads. Coomer/Kemono: the app's adapter keeps working as before (Coomer is a default source again), but Claude won't write bulk catalog discovery for sites that re-host creators' paid content; those feeds stay what the adapter already offers. |
 | Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
 
+<!-- catalog:start -->
+(No catalog build yet. catalog.yml writes the latest totals here.)
+<!-- catalog:end -->
+
 Content rules (narrow; every false positive is a bug), in the builder (a feed only when its own name is one of these), on items and in search: minors, real or depicted; real non-consent (hidden-camera footage, revenge porn, leaked or stolen intimate content, deepfakes of real people); actual assault footage; bestiality with real animals. Fiction, drawn, AI, role-play, kink and fetish content stays, whatever the category is called. The lists only grow in specificity, and a test pins every entry (`HardRules`, `MinorsFilter`).
 
 ## Now

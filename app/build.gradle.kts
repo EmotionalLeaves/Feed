@@ -107,6 +107,17 @@ android {
         unitTests.all {
             it.systemProperty("reco.bench", project.findProperty("reco.bench") ?: "false")
             it.systemProperty("reco.seeds", project.findProperty("reco.seeds") ?: "16")
+            // The catalog builder runs only when given an output folder: -Pcatalog.out=/path (see CatalogBuild).
+            for (k in listOf("catalog.out", "catalog.previous", "catalog.minutes", "catalog.perHost", "catalog.sources")) {
+                project.findProperty(k)?.let { v -> it.systemProperty(k, v) }
+            }
+            if (project.findProperty("catalog.out") != null) {
+                // Every build asks the sites again: never up to date, never from the cache.
+                it.outputs.upToDateWhen { false }
+                it.outputs.cacheIf { false }
+                it.maxHeapSize = "3g"
+                it.testLogging { showStandardStreams = true }
+            }
         }
     }
     // MigrationTest reads the exported schemas (app/schemas, committed) to build old databases.
@@ -174,6 +185,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // The catalog builder (a JVM run over the app's own adapters) writes its catalog with it.
+    testImplementation(libs.sqlite.jdbc)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

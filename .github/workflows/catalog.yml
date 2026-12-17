@@ -1,0 +1,103 @@
+name: Feed catalog
+
+# Builds the feed catalog the app downloads: discovers feeds on each site's own indexes, health-checks
+# them with the app's adapters, and publishes catalog.db.gz + delta.json.gz on the "catalog"
+# release (a pre-release, never "latest", so the app's updater ignores it). Runs every few hours;
+# each run re-checks what's due and adds what's new.
+on:
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Time budget for health checks (minutes)
+        default: "150"
+      perHost:
+        description: Most candidates per site
+        default: "400"
+      sources:
+        description: Only these sites (comma-separated hosts; empty for all)
+        default: ""
+
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      MINUTES: ${{ github.event.inputs.minutes || '150' }}
+      PER_HOST: ${{ github.event.inputs.perHost || '400' }}
+      SOURCES: ${{ github.event.inputs.sources || '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Previous catalog
+        run: |
+          if curl -fsSL -o prev.db.gz "https://github.com/${{ github.repository }}/releases/download/catalog/catalog.db.gz"; then
+            gunzip -f prev.db.gz
+            echo "PREV=-Pcatalog.previous=$PWD/prev.db" >> "$GITHUB_ENV"
+            echo "Previous catalog: $(stat -c %s prev.db) bytes"
+          else
+            echo "No previous catalog yet"
+          fi
+
+      - name: Build catalog
+        run: |
+          EXTRA=""
+          [ -n "$SOURCES" ] && EXTRA="-Pcatalog.sources=$SOURCES"
+          ./gradlew --no-daemon testDebugUnitTest --tests dev.pfeed.catalog.CatalogBuild \
+            -Pcatalog.out="$PWD/catalog-out" -Pcatalog.minutes="$MINUTES" -Pcatalog.perHost="$PER_HOST" $EXTRA $PREV
+          ls -la catalog-out
+
+      - name: Report
+        if: always()
+        run: |
+          [ -f catalog-out/summary.md ] && cat catalog-out/summary.md >> "$GITHUB_STEP_SUMMARY" || echo "No summary" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish
+        run: |
+          FEEDS=$(python3 -c "import json;print(json.load(open('catalog-out/stats.json'))['feeds'])")
+          if [ "$FEEDS" -lt 1 ]; then echo "Empty catalog: not published"; exit 1; fi
+          NOTES="Feed catalog for the app: $FEEDS working feeds. Rebuilt every few hours by catalog.yml. Not an app release."
+          gh release view catalog > /dev/null 2>&1 || gh release create catalog --title "Feed catalog" --notes "$NOTES" --prerelease --latest=false
+          gh release upload catalog catalog-out/catalog.db.gz catalog-out/delta.json.gz catalog-out/stats.json --clobber
+          gh release edit catalog --notes "$NOTES" --prerelease --latest=false
+
+      - name: Totals into ROADMAP.md
+        run: |
+          python3 .github/scripts/catalog_roadmap.py catalog-out/stats.json ROADMAP.md
+          if git diff --quiet ROADMAP.md; then exit 0; fi
+          git config user.name "catalog-bot"
+          git config user.email "catalog-bot@users.noreply.github.com"
+          git add ROADMAP.md
+          git commit -m "Catalog totals [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+
+      - name: Upload build output
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: catalog-out
+          path: catalog-out/
+          if-no-files-found: ignore
+          retention-days: 7
