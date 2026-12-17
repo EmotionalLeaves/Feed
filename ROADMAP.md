@@ -83,6 +83,7 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | — (CI) | efd7d3e | Catalog: 35 more tube sites join through their own search, in two new shards: each looks up the performers that the other sites and the catalog already list. Performers found on one tube site are looked up on the others too, which added about 7,700 feeds in one build. |
 | 2026-12-17 | 7.12 (building) | dd7ae9e | Emulator: search median 61 ms and worst 134 ms (was 983 ms worst), category page 23 ms, setup 6.0 s. Catalog at 104,831 working feeds. |
 | 2026-12-17 | 7.11 | 0cc8d6e | Released 7.11 (versionCode 1003): same signer and app id, monkey 0/0, restore matched, cold start 1.4 s. First-install setup is now 5.8 s, down from 57 s. Search was still slow on the emulator just after install (lingerie 983 ms, anal 499 ms): too many matches collected before sorting. |
 | 2026-12-17 | next release | dd7ae9e | Search streams matches in the index's own order (row order is score order) and stops at a page. Locally 1.6 ms → 0.2 ms. |
