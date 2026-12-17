@@ -58,13 +58,17 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds milestone 3: 50,000.** The catalog is at 25,160 working feeds from 10 sites (milestone 2 passed). The download is now about 2 MB, down from 13 MB: the phone builds the search and category indexes itself. The next builds run as five parallel shards and add six tube sites' indexes, RedGIFs tags and the Philomena boards. Re-check on the emulator: the download installs, index build time, search under 300 ms. *Done when:* a published build has 50,000 or more working feeds, and the emulator numbers hold.
+**Feeds milestone 4: 250,000.** The catalog is at 60,204 working feeds from 18 sites, plus 7,333 unchecked ones (milestone 3 passed). The download is 5.6 MB, and builds run hourly as five shards with a 40-minute budget; each build adds roughly the next slice of each site's index. Next sources:
+- RedGIFs, which now gets a slower pace after rate limiting;
+- more tube indexes: Pornhub categories and channels, and the TXXX engine family;
+- the rest of the big boards' tag lists, through deeper per-site limits.
+
+Re-check on the emulator: the download installs, index build time, search under 300 ms. *Done when:* a published build has 250,000 or more working feeds, and the app stays fast.
 
 ## Backlog
 
 1. **Feeds: sources CI can't reach.** rule34.xxx answers GitHub with HTTP 403, YouPorn and SpankBang too, and Reddit with 429. Plan: list their feeds as unchecked, built from the matching tag vocabulary (rule34 shares Gelbooru's), and let the app check each one when it first loads.
-2. **Feeds M4: 250,000.** More tube sites (the TXXX engine family, Pornhub categories and channels, XVideos channels and pornstars), deeper per-site limits (more than 3,000 per site), Mastodon hashtags and comics. Watch the download size and the phone-side index build time as it grows.
-3. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
+2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
 
@@ -78,6 +82,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | — (CI) | a601736 | Catalog: 60,204 working feeds from 18 sites (plus 7,333 unchecked). Milestone 3 passed. Download 5.6 MB; delta chain live. |
 | 2026-12-17 | 7.9 (building) | 284a21e | Caught by the emulator before release: after downloading the smaller catalog, search found nothing (the full-text index was never built, because checking it read through to the feeds). The index is now always rebuilt after a full download. |
 | 2026-12-17 | 7.9 (building) | a84df11 | Faster feed updates: the catalog is rebuilt hourly, and every build is published as a link in a chain of small deltas. The app applies the chain from its own version on every open (at most every 5 minutes) and hourly in the background on any connection; a whole new catalog downloads only on unmetered connections. |
 | 2026-12-17 | — (CI) | a601736 | Catalog builder: the time budget now holds (queued checks used to ignore it, so a shard could run for hours). Latest build: 30,561 working feeds from 15 sites, plus 3,428 unchecked (Reddit, rule34.xxx). |
