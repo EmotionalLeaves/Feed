@@ -26,7 +26,8 @@ def main() -> None:
     when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(stats["version"]))
     lines = [
         start,
-        f"**Latest catalog build ({when}): {feeds:,} working feeds from {stats['sources']} sites.** "
+        f"**Latest catalog build ({when}): {feeds:,} working feeds from {stats['sources']} sites** "
+        f"(plus {stats.get('unchecked', 0):,} unchecked feeds from sources CI can't reach, which the app checks itself). "
         f"{stats['added']:,} added, {stats['removed']:,} removed, {stats['checked']:,} checked this run ({stats['passed']:,} passed), {stats['minutes']} min. "
         + (f"Next milestone: {nxt:,}." if nxt else "250,000 reached: keep it healthy and growing."),
         "",

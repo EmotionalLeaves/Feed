@@ -52,6 +52,7 @@ class CatalogBuild {
     data class Stats(
         val version: Long,
         val feeds: Int,
+        val unchecked: Int = 0,
         val sources: Int,
         val perHost: Map<String, Int>,
         val perTopCategory: Map<String, Int>,
@@ -185,6 +186,21 @@ class CatalogBuild {
             }.awaitAll()
         }
 
+        // Sources CI can't reach (Reddit answers GitHub's network with 429): listed as unchecked, not
+        // counted, and checked by the app itself the first time each one loads.
+        val unchecked = dev.pfeed.data.settings.SourceCatalog.redditSubs
+            .filter { dev.pfeed.domain.filter.HardRules.allowsFeed("reddit", "reddit.com", it) }
+            .distinctBy { it.lowercase() }
+        for (sub in unchecked) {
+            val id = CatalogStore.idOf("reddit", sub)
+            if (fresh.containsKey(id)) continue
+            fresh[id] = CatalogFeed(
+                id = id, source = "reddit", host = "reddit.com", entry = sub, name = "r/$sub", kind = dev.pfeed.domain.catalog.FeedKind.COMMUNITY.code,
+                categories = Taxonomy.label(sub, dev.pfeed.domain.catalog.FeedKind.COMMUNITY), items = 0, siteCount = 0, newest = 0,
+                checked = now, okStreak = 0, score = 0.2, thumb = null, verified = false,
+            )
+        }
+
         // Merge: everything that passed or was carried over, plus previous feeds that weren't judged this
         // run (the site errored, so it may just be down, or the time ran out) while their last good check
         // is within 30 days. A feed the site answered for but that came back empty, stale or a duplicate
@@ -202,12 +218,14 @@ class CatalogBuild {
         val delta = CatalogStore.delta(prevVersion, version, previous, merged)
         CatalogStore.writeDelta(File(out, "delta.json.gz"), json, delta)
 
-        val perHost = merged.values.groupingBy { it.host }.eachCount().toSortedMap()
+        val working = merged.values.filter { it.verified }
+        val perHost = working.groupingBy { it.host }.eachCount().toSortedMap()
         val perTop = HashMap<String, Int>()
-        for (f in merged.values) f.categories.mapNotNull { Taxonomy.byId(it)?.parent }.toSet().forEach { perTop[it] = (perTop[it] ?: 0) + 1 }
+        for (f in working) f.categories.mapNotNull { Taxonomy.byId(it)?.parent }.toSet().forEach { perTop[it] = (perTop[it] ?: 0) + 1 }
         val stats = Stats(
             version = version,
-            feeds = merged.size,
+            feeds = working.size,
+            unchecked = merged.size - working.size,
             sources = perHost.size,
             perHost = perHost,
             perTopCategory = perTop.toSortedMap(),
@@ -268,7 +286,7 @@ class CatalogBuild {
     private fun summary(s: Stats, perHost: Map<String, String>, db: File, gz: File, delta: File): String = buildString {
         appendLine("## Feed catalog build")
         appendLine()
-        appendLine("**${s.feeds} working feeds** from ${s.sources} sites · ${s.added} added · ${s.removed} removed · ${s.checked} checked this run (${s.passed} passed) · ${s.minutes} min")
+        appendLine("**${s.feeds} working feeds** from ${s.sources} sites (plus ${s.unchecked} unchecked, which the app checks itself) · ${s.added} added · ${s.removed} removed · ${s.checked} checked this run (${s.passed} passed) · ${s.minutes} min")
         appendLine()
         appendLine("Sizes: catalog ${db.length() / 1024} KB (${gz.length() / 1024} KB gzipped), delta ${delta.length() / 1024} KB gzipped")
         appendLine()
