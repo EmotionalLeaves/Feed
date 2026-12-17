@@ -151,7 +151,7 @@ class GelbooruTagDiscovery(
         var offset = 0
         var step = 0
         var pages = 0
-        while (out.size < limit && pages < 400) {
+        while (out.size < limit && pages < 1500) {
             pages++
             val html = try {
                 http.getRaw(source, "https://$host/index.php?page=tags&s=list&sort=desc&order_by=index_count&pid=$offset")
