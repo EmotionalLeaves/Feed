@@ -229,13 +229,20 @@ class CatalogBuild {
                         }
                     }.awaitAll() }
                     runChecks(candidates)
-                    if (site.discovery is RedgifsDiscovery) {
-                        // Second pass: the creators behind the tag feeds' clips, most seen first.
+                    if (site.discovery is RedgifsDiscovery || site.discovery is TubeIndexDiscovery) {
+                        // Second pass: the creators and channels behind the clips in this site's feeds, most
+                        // seen first. RedGIFs pages a creator's own clips; a tube site lists what its own
+                        // search finds for the channel's name.
+                        val tube = site.discovery is TubeIndexDiscovery
+                        val known = candidates.mapTo(HashSet()) { it.name.lowercase() }
                         val derived = creatorCounts.entries.sortedByDescending { it.value }.map { it.key }
-                            .filter { it.length >= 3 && dev.pfeed.domain.filter.HardRules.allowsFeed("redgifs", host, it) }
+                            .filter { it.length >= 3 && it.lowercase() !in known && dev.pfeed.domain.filter.HardRules.allowsFeed(site.discovery.source, host, it) }
                             .take(perHostLimit)
-                            .map { Candidate("redgifs", host, dev.pfeed.source.redgifs.RedgifsAdapter.USER_PREFIX + it, "@$it", dev.pfeed.domain.catalog.FeedKind.PERFORMER, 0, drawn = false) }
-                        println("CATALOG $host: ${derived.size} creators found in its feeds")
+                            .map {
+                                if (tube) Candidate("tube", host, "$host|$it", it, dev.pfeed.domain.catalog.FeedKind.CHANNEL, 0, drawn = false)
+                                else Candidate("redgifs", host, dev.pfeed.source.redgifs.RedgifsAdapter.USER_PREFIX + it, "@$it", dev.pfeed.domain.catalog.FeedKind.PERFORMER, 0, drawn = false)
+                            }
+                        println("CATALOG $host: ${derived.size} creators or channels found in its feeds")
                         runChecks(derived)
                     }
                     if (hostChecked >= 10 && hostErrors * 10 >= hostChecked * 8) broken += "$host (${hostErrors} of $hostChecked checks failed)"
