@@ -111,7 +111,9 @@ class SearchRepository @Inject constructor(
                         collected += allowed
                         allowed.forEach { item ->
                             if (item.key !in scores) {
-                                val m = queryMatchScore(item, q, qTag, words)
+                                // Image boards search by tag with their own aliases ("boobs" finds "breasts"):
+                                // what they return is a match even when the words differ.
+                                val m = queryMatchScore(item, q, qTag, words).let { if (a.id == "booru" || a.id == "philomena") maxOf(it, dev.pfeed.domain.reco.QueryMatch.MATCH) else it }
                                 if (m >= dev.pfeed.domain.reco.QueryMatch.MATCH) matched += item.key
                                 else if (m > 0) partial += item.key
                                 scores[item.key] = relevance(item, m)

@@ -383,7 +383,8 @@ class FeedSession(
                     // videos instead would fill the feed with unrelated items. A page with nothing
                     // relevant on it means the site isn't really searching, so it stops being asked.
                     val q = id.removePrefix(INTEREST_PREFIX).substringAfter('|')
-                    val relevant = if (q.startsWith(dev.pfeed.source.tube.TubeAdapter.SITE_PREFIX)) page.items
+                    val adapterId = id.removePrefix(INTEREST_PREFIX).substringBefore('|')
+                    val relevant = if (q.startsWith(dev.pfeed.source.tube.TubeAdapter.SITE_PREFIX) || adapterId in TAG_SEARCH_SOURCES) page.items
                         else page.items.filter { dev.pfeed.domain.reco.QueryMatch.score(it, q) > 0 }
                     if (relevant.isEmpty() && page.items.isNotEmpty()) interestDone += id
                     incoming += relevant
@@ -488,8 +489,8 @@ class FeedSession(
                 tag?.startsWith(dev.pfeed.source.tube.TubeAdapter.SITE_PREFIX) == true ->
                     if (a.id == dev.pfeed.source.tube.TubeAdapter.SOURCE_ID) a.search(tag, cursor) else Page(emptyList(), null)
                 // A followed search's page: the search itself.
-                tag != null && dev.pfeed.domain.reco.FollowedSearch.isOne(tag) -> a.search(dev.pfeed.domain.reco.FollowedSearch.query(tag), cursor)
-                tag != null -> a.search(tag.removePrefix("@").replace('_', ' '), cursor)
+                tag != null && dev.pfeed.domain.reco.FollowedSearch.isOne(tag) -> relevantOnly(a, a.search(dev.pfeed.domain.reco.FollowedSearch.query(tag), cursor), dev.pfeed.domain.reco.FollowedSearch.query(tag))
+                tag != null -> tag.removePrefix("@").replace('_', ' ').let { q -> relevantOnly(a, a.search(q, cursor), q) }
                 else -> a.fetchFeed(cursor, prefs)
             },
         )
@@ -501,6 +502,18 @@ class FeedSession(
     } catch (e: Exception) {
         dev.pfeed.CrashLog.note("source", "${a.id}: ${e.javaClass.simpleName}: ${e.message}")
         Result.failure(Exception("couldn't load (${e.javaClass.simpleName}: ${e.message})", e))
+    }
+
+    /**
+     * A tag or search page keeps only posts about what was asked for. A page with posts but none
+     * of them relevant means the site answered with something else (its popular videos), so that
+     * site has nothing more for this page.
+     */
+    private fun relevantOnly(a: SourceAdapter, page: Page<MediaItem>, query: String): Page<MediaItem> {
+        // Image boards search by tag, with their own aliases ("boobs" finds "breasts"): trusted as is.
+        if (a.id in TAG_SEARCH_SOURCES) return page
+        val kept = page.items.filter { dev.pfeed.domain.reco.QueryMatch.score(it, query) > 0 }
+        return if (kept.isEmpty() && page.items.isNotEmpty()) Page(emptyList(), null) else Page(kept, page.nextCursor)
     }
 
     // ── ranking ──
@@ -738,6 +751,8 @@ class FeedSession(
         private const val SAME_VIDEO_MIN_SEC = 60
         private const val SAME_VIDEO_INDEX_MAX = 4000
         private const val INTEREST_PREFIX = "interest|"
+        /** Sources whose search is a tag search on the site itself. */
+        private val TAG_SEARCH_SOURCES = setOf("booru", "philomena")
         private const val INTERESTS_PER_LOAD = 2
         private const val SIMILAR_MEANING = 0.5
         private const val SIMILAR_LOOK = 0.3
