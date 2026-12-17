@@ -191,9 +191,13 @@ class CatalogBuild {
                             if (prev != null && now - prev.checked < 3 * 86_400) { fresh[id] = prev; return@async }
                             if (System.currentTimeMillis() > deadline) return@async
                             val outcome = gate.withPermit {
-                                delay(site.spacingMs)
-                                check(c, id, site.adapter, blocklist, now, prev)
-                            }
+                                // The time budget is judged when a check's turn comes, not when it was queued.
+                                if (System.currentTimeMillis() > deadline) null
+                                else {
+                                    delay(site.spacingMs)
+                                    check(c, id, site.adapter, blocklist, now, prev)
+                                }
+                            } ?: return@async
                             synchronized(lock) {
                                 if (outcome.feed == null && whyShown < 4) { whyShown++; println("CATALOG $host: ${c.name} didn't pass: ${outcome.why}") }
                                 checkedIds += id
