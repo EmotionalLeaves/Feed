@@ -4,7 +4,7 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 ## Now
 
-**Feed scroll jank.** Baseline on the CI emulator: 55–62% janky frames over 6 swipes (628 and 363 frames in two runs). CI now records a Perfetto trace of 6 more swipes and lists where the main thread and RenderThread spend their time. Use that to cut the biggest cost during a swipe. *Done when:* the janky share is clearly below the baseline over two runs.
+**Feed scroll: the app's own spikes.** The first trace (6 swipes, release build) shows the long frames are the main thread waiting on the emulator's software GPU (postAndWait 103 ms at worst), not app work. The app's own work per frame is small: median 0.3 ms, 90th percentile 1.4 ms. Only 4 of 600 frames go over 16.7 ms: up to 31 ms in Compose:onForgotten when the page two away is removed mid-swipe, most likely detaching its player from the video surface, which waits for the decoder. Trace sections now name that step. *Done when:* the next trace confirms or rules out the detach, and if it's confirmed, the spike is moved out of the swipe or gone.
 
 ## Backlog
 
@@ -22,6 +22,7 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | — (CI only) | 9450b31 | Scroll trace analysed: the jank CI measures comes from the emulator drawing in software. The app's own work per frame is a median of 0.3 ms. The report now shows that figure separately. |
 | 2026-12-16 | — (CI only) | 117c768 | Scroll smoothness reading is reliable: CI skips the first-run topic picker before swiping (it was covering the feed). Two runs measured 628 and 363 frames. CI also traces the swipes with Perfetto now. |
 | 2026-12-16 | 7.7 | 3019f5b | Released 7.7 (versionCode 934): same signer, app id dev.pfeed.debug, monkey 0 crashes / 0 ANRs, process-death restore matched. |
 | 2026-12-16 | 7.7 | 2399e08 | Tablet audit (new tablet_* CI screenshots at 800 dp): the calculator lock's keypad ran off the bottom of wide screens and now fits; settings, sources, taste, blocked, network, age gate and the topic picker are capped at 640 dp and centred; library grids add columns on wide screens instead of three giant tiles. Phones unchanged. |
