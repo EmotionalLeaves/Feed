@@ -392,7 +392,8 @@ class CatalogBuild {
         val ok = items.filter { blocklist.allows(it) }
         if (ok.size < MIN_ITEMS) return Outcome(null, emptyList(), error = false, why = "${items.size} items, ${ok.size} after the content rules")
         if (c.matchName && !NameMatch.about(c.name, ok)) return Outcome(null, emptyList(), error = false, why = "search results aren't about ${c.name}")
-        val newest = ok.mapNotNull { it.publishedAt?.epochSecond }.maxOrNull()
+        // Real dates only: a date guessed from a post's place in a "newest" list says nothing about age.
+        val newest = ok.filter { it.extras[MediaItem.APPROX_DATE] == null }.mapNotNull { it.publishedAt?.epochSecond }.maxOrNull()
         if (newest != null && now - newest > 30 * 86_400) return Outcome(null, emptyList(), error = false, why = "newest item ${(now - newest) / 86_400} days old")
         val streak = (prev?.okStreak ?: 0) + 1
         val feed = CatalogFeed(
