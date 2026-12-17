@@ -87,8 +87,13 @@ class RedgifsAdapter @Inject constructor(
         return ((root as? JsonObject)?.get("gif") as? JsonObject)?.let { parseGif(it) }
     }
 
-    /** Token = page number for this seed term. */
+    /** Token = page number for this seed term. An entry "u:name" is that creator's own clips, newest first. */
     override suspend fun fetchEntryPage(entry: String, token: String?): EntryPage {
+        if (entry.startsWith(USER_PREFIX)) {
+            val page = token?.toIntOrNull() ?: 1
+            val gifs = userGifs(entry.removePrefix(USER_PREFIX), page)
+            return EntryPage(gifs, if (gifs.isEmpty() || page >= MAX_PAGE) null else (page + 1).toString())
+        }
         val page = token?.toIntOrNull() ?: Random.nextInt(1, RANDOM_START_PAGES + 1)
         val gifs = searchGifs(entry, page, "trending")
         val next = if (gifs.isEmpty() || page >= MAX_PAGE) null else (page + 1).toString()
@@ -110,8 +115,8 @@ class RedgifsAdapter @Inject constructor(
         (pages.flatten() + poolMatches(query)).distinctBy { it.key }
     }
 
-    private suspend fun userGifs(name: String): List<MediaItem> {
-        val url = "https://api.redgifs.com/v2/users/${URLEncoder.encode(name.lowercase(), "UTF-8")}/search?order=new&count=$COUNT&page=1"
+    private suspend fun userGifs(name: String, page: Int = 1): List<MediaItem> {
+        val url = "https://api.redgifs.com/v2/users/${URLEncoder.encode(name.lowercase(), "UTF-8")}/search?order=new&count=$COUNT&page=$page"
         val root = http.get(id, url, authHeaders(token()))
         val gifs = (root as? JsonObject)?.get("gifs") as? JsonArray ?: return emptyList()
         return gifs.mapNotNull { parseGif(it as? JsonObject ?: return@mapNotNull null) }
@@ -186,6 +191,8 @@ class RedgifsAdapter @Inject constructor(
     private fun browserUa() = mapOf("User-Agent" to "Mozilla/5.0 (Android; Mobile) PrivateFeed/2")
 
     companion object {
+        /** A catalog entry for one creator's clips. */
+        const val USER_PREFIX = "u:"
         private val USERNAME = Regex("[A-Za-z0-9_.-]{3,40}")
 
         const val SOURCE_ID = "redgifs"

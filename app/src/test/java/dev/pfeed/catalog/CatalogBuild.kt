@@ -78,7 +78,7 @@ class CatalogBuild {
         val passed: Int,
     )
 
-    private class Outcome(val feed: CatalogFeed?, val keys: List<String>, val error: Boolean, val why: String? = null)
+    private class Outcome(val feed: CatalogFeed?, val keys: List<String>, val error: Boolean, val why: String? = null, val creators: List<String> = emptyList())
 
     private object NoBlocks : dev.pfeed.data.db.BlockDao {
         override fun all() = kotlinx.coroutines.flow.flowOf(emptyList<dev.pfeed.data.db.BlockEntity>())
@@ -184,7 +184,9 @@ class CatalogBuild {
                     var hostErrors = 0
                     var whyShown = 0
                     var pausedUntil = 0L
-                    candidates.map { c ->
+                    // Creators seen in this site's feeds (RedGIFs: each creator is a feed of their own).
+                    val creatorCounts = ConcurrentHashMap<String, Int>()
+                    suspend fun runChecks(list: List<Candidate>) = coroutineScope { list.map { c ->
                         async {
                             val id = CatalogStore.idOf(c.source, c.entry)
                             val prev = previous[id]
@@ -222,9 +224,20 @@ class CatalogBuild {
                                 fresh[id] = feed
                                 hostPassed++
                                 passed.incrementAndGet()
+                                outcome.creators.forEach { creatorCounts.merge(it, 1, Int::plus) }
                             }
                         }
-                    }.awaitAll()
+                    }.awaitAll() }
+                    runChecks(candidates)
+                    if (site.discovery is RedgifsDiscovery) {
+                        // Second pass: the creators behind the tag feeds' clips, most seen first.
+                        val derived = creatorCounts.entries.sortedByDescending { it.value }.map { it.key }
+                            .filter { it.length >= 3 && dev.pfeed.domain.filter.HardRules.allowsFeed("redgifs", host, it) }
+                            .take(perHostLimit)
+                            .map { Candidate("redgifs", host, dev.pfeed.source.redgifs.RedgifsAdapter.USER_PREFIX + it, "@$it", dev.pfeed.domain.catalog.FeedKind.PERFORMER, 0, drawn = false) }
+                        println("CATALOG $host: ${derived.size} creators found in its feeds")
+                        runChecks(derived)
+                    }
                     if (hostChecked >= 10 && hostErrors * 10 >= hostChecked * 8) broken += "$host (${hostErrors} of $hostChecked checks failed)"
                     perHostReport[host] = "${candidates.size} found, $hostChecked checked, $hostPassed new or renewed"
                     println("CATALOG $host: ${perHostReport[host]}")
@@ -349,7 +362,7 @@ class CatalogBuild {
             score = score(newest, now, c.siteCount, streak),
             thumb = ok.firstNotNullOfOrNull { it.thumbnailUrl },
         )
-        return Outcome(feed, ok.take(8).map { it.key }, error = false)
+        return Outcome(feed, ok.take(8).map { it.key }, error = false, creators = ok.mapNotNull { it.creator?.trim()?.takeIf { n -> n.isNotEmpty() } }.distinct())
     }
 
     private fun score(newest: Long?, now: Long, siteCount: Int, streak: Int): Double {
