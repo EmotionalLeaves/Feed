@@ -15,29 +15,30 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
 
 <!-- catalog:start -->
-**Latest catalog build (2026-12-17 02:14 UTC): 1,126 working feeds from 4 sites.** 22 added, 0 removed, 60 checked this run (22 passed), 0 min. Next milestone: 10,000.
+**Latest catalog build (2026-12-17 02:27 UTC): 9,858 working feeds from 5 sites.** 8,732 added, 0 removed, 10,896 checked this run (8,732 passed), 67 min. Next milestone: 10,000.
 
 | Site | Feeds |
 |---|---|
-| danbooru.donmai.us | 370 |
-| aibooru.online | 369 |
-| yande.re | 365 |
+| danbooru.donmai.us | 2,770 |
+| e621.net | 2,628 |
+| yande.re | 2,390 |
+| aibooru.online | 2,048 |
 | konachan.com | 22 |
 
 | Category | Feeds |
 |---|---|
-| Acts | 616 |
-| Positions | 8 |
-| Bodies | 1,082 |
-| People | 21 |
-| Looks | 461 |
-| Kink & fetish | 89 |
-| Outfits | 486 |
-| Drawn, 3D & AI | 1,126 |
-| Formats | 345 |
-| Creators | 0 |
+| Acts | 6,502 |
+| Positions | 84 |
+| Bodies | 8,981 |
+| People | 253 |
+| Looks | 3,676 |
+| Kink & fetish | 1,353 |
+| Outfits | 2,942 |
+| Drawn, 3D & AI | 9,858 |
+| Formats | 2,975 |
+| Creators | 13 |
 
-Broken in the latest run: e6ai.net (its index answered nothing)
+Broken in the latest run: e6ai.net (its index answered nothing); konachan.com (its index answered nothing)
 <!-- catalog:end -->
 
 Content rules (narrow; every false positive is a bug), in the builder (a feed only when its own name is one of these), on items and in search: minors, real or depicted; real non-consent (hidden-camera footage, revenge porn, leaked or stolen intimate content, deepfakes of real people); actual assault footage; bestiality with real animals. Fiction, drawn, AI, role-play, kink and fetish content stays, whatever the category is called. The lists only grow in specificity, and a test pins every entry (`HardRules`, `MinorsFilter`).
