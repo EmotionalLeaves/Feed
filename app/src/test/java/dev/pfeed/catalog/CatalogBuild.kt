@@ -164,6 +164,13 @@ class CatalogBuild {
             }
         } else {
 
+        // Tube sites share their performers: a performer found on one site is also looked up on the
+        // others (each site's own search for them is a feed of its own), once every tube site's first
+        // pass is done.
+        val tubeSiteCount = sites.count { it.discovery is TubeIndexDiscovery }
+        val tubeArrived = AtomicInteger()
+        val tubeBarrier = kotlinx.coroutines.CompletableDeferred<Unit>()
+        fun tubeArrive() { if (tubeArrived.incrementAndGet() >= tubeSiteCount) tubeBarrier.complete(Unit) }
         coroutineScope {
             sites.map { site ->
                 async {
@@ -174,7 +181,11 @@ class CatalogBuild {
                     }
                     println("CATALOG $host: ${candidates.size} candidates")
                     discovered[host] = candidates
-                    if (candidates.isEmpty()) { broken += "$host (its index answered nothing)"; return@async }
+                    if (candidates.isEmpty()) {
+                        broken += "$host (its index answered nothing)"
+                        if (site.discovery is TubeIndexDiscovery) tubeArrive()
+                        return@async
+                    }
                     val gate = Semaphore(site.concurrency)
                     // Which kept feeds each item opened, for duplicate detection within the site.
                     val feedsByKey = HashMap<String, MutableList<String>>()
@@ -244,6 +255,21 @@ class CatalogBuild {
                             }
                         println("CATALOG $host: ${derived.size} creators or channels found in its feeds")
                         runChecks(derived)
+                    }
+                    if (site.discovery is TubeIndexDiscovery) {
+                        tubeArrive()
+                        withTimeoutOrNull((deadline - System.currentTimeMillis()).coerceAtLeast(60_000)) { tubeBarrier.await() }
+                        val here = fresh.values.filter { it.host == host }.mapTo(HashSet()) { it.name.lowercase() } +
+                            candidates.map { it.name.lowercase() }
+                        val cross = fresh.values.asSequence()
+                            .filter { it.source == "tube" && it.host != host && it.kind == dev.pfeed.domain.catalog.FeedKind.PERFORMER.code }
+                            .map { it.name }.distinctBy { it.lowercase() }
+                            .filter { it.lowercase() !in here }
+                            .take(perHostLimit)
+                            .map { Candidate("tube", host, "$host|$it", it, dev.pfeed.domain.catalog.FeedKind.PERFORMER, 0, drawn = false) }
+                            .toList()
+                        println("CATALOG $host: ${cross.size} performers from the other tube sites")
+                        runChecks(cross)
                     }
                     if (hostChecked >= 10 && hostErrors * 10 >= hostChecked * 8) broken += "$host (${hostErrors} of $hostChecked checks failed)"
                     perHostReport[host] = "${candidates.size} found, $hostChecked checked, $hostPassed new or renewed"
