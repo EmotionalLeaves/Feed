@@ -137,6 +137,7 @@ class CatalogBuild {
             Site(GelbooruTagDiscovery("realbooru.com", http, json), booru, 2, 500),
             Site(GelbooruTagDiscovery("hypnohub.net", http, json), booru, 2, 500),
         ).plus(TubeIndexDiscovery.sites(http).map { Site(it, tube, 2, 700) })
+            .plus(TubeIndexDiscovery.searchOnly(http).map { Site(it, tube, 2, 700) })
             .plus(Site(RedgifsDiscovery(http), redgifs, 1, 1_500))
             .plus(dev.pfeed.source.philomena.PhilomenaAdapter.HOSTS.keys.map { Site(PhilomenaDiscovery(it, http), philomena, 1, 800) })
             .filter { onlySources == null || it.discovery.host in onlySources }
@@ -181,7 +182,8 @@ class CatalogBuild {
                     }
                     println("CATALOG $host: ${candidates.size} candidates")
                     discovered[host] = candidates
-                    if (candidates.isEmpty()) {
+                    val searchOnly = (site.discovery as? TubeIndexDiscovery)?.indexes?.isEmpty() == true
+                    if (candidates.isEmpty() && !searchOnly) {
                         broken += "$host (its index answered nothing)"
                         if (site.discovery is TubeIndexDiscovery) tubeArrive()
                         return@async
@@ -261,8 +263,10 @@ class CatalogBuild {
                         withTimeoutOrNull((deadline - System.currentTimeMillis()).coerceAtLeast(60_000)) { tubeBarrier.await() }
                         val here = fresh.values.filter { it.host == host }.mapTo(HashSet()) { it.name.lowercase() } +
                             candidates.map { it.name.lowercase() }
-                        val cross = fresh.values.asSequence()
+                        // Performers from every tube site: this run's and the catalog's.
+                        val cross = (fresh.values.asSequence() + previous.values.asSequence())
                             .filter { it.source == "tube" && it.host != host && it.kind == dev.pfeed.domain.catalog.FeedKind.PERFORMER.code }
+                            .sortedByDescending { it.score }
                             .map { it.name }.distinctBy { it.lowercase() }
                             .filter { it.lowercase() !in here }
                             .take(perHostLimit)

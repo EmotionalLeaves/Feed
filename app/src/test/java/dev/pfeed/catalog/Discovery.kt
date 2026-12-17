@@ -228,7 +228,7 @@ class TubeIndexDiscovery(
     override val host: String,
     private val http: HttpJson,
     /** Index pages: a URL with {page} (1-based) or a fixed URL, and how to read a row. */
-    private val indexes: List<Index>,
+    val indexes: List<Index>,
 ) : Discovery {
     data class Index(val url: String, val pattern: Regex, val kind: FeedKind, val maxPages: Int = 1, val slugGroup: Int = 1, val countGroup: Int = 0)
 
@@ -277,6 +277,20 @@ class TubeIndexDiscovery(
 
         /** Index links that aren't a stream of their own (sorting, quality and format filters). */
         private val SKIP_TERMS = setOf("all", "new", "top", "best", "popular", "trending", "hd", "4k", "1080p", "720p", "60fps", "hd 1080p", "4k porn", "categories", "tags", "pornstars")
+
+        /**
+         * Tube sites with no index read here: they take part through their own search, looking up the
+         * performers the other sites list (each site's listing for a performer is a feed of its own).
+         */
+        val SEARCH_ONLY = listOf(
+            "tube8.com", "empflix.com", "pornhat.com", "porndig.com", "perfectgirls.xxx", "ok.xxx", "porngo.com", "3movs.com",
+            "anysex.com", "zbporn.com", "katestube.com", "pornwhite.com", "sleazyneasy.com", "vikiporn.com", "fetishshrine.com",
+            "pornicom.com", "txxx.com", "hclips.com", "upornia.com", "tubepornclassic.com", "vxxx.com", "hdzog.com", "manysex.com",
+            "hotmovs.com", "inporn.com", "alotporn.com", "freeporn8.com", "bigtitslust.com", "drtuber.com", "nuvid.com", "iceporn.com",
+            "xfreehd.com", "youjizz.com", "thisvid.com", "pornone.com",
+        )
+
+        fun searchOnly(http: HttpJson): List<TubeIndexDiscovery> = SEARCH_ONLY.map { TubeIndexDiscovery(it, http, emptyList()) }
 
         fun sites(http: HttpJson): List<TubeIndexDiscovery> = listOf(
             TubeIndexDiscovery("xvideos.com", http, listOf(
