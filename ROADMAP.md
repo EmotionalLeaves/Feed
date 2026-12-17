@@ -10,14 +10,15 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | Sources | 0 in the catalog. Candidates: tube sites (49 adapters), image boards (Gelbooru, Danbooru, Moebooru and e621 engines), RedGIFs, Mastodon, Philomena boards, photo sets, comics, nhentai, Reddit. |
 | Coverage per category | (filled in by the builder) |
 | Sources in progress | Image boards and RedGIFs (milestone 1) |
-| Sources dropped | Coomer/Kemono: reposts creators' paid content without their consent. Reddit from CI: rate-limited (HTTP 429) from GitHub's network, so its feeds can't be health-checked there; revisit later. |
+| Sources dropped | None. Policy: a source is used if its feeds load and return items; it's dropped only if it's dead for weeks, every feed is broken after retries, or it hosts nothing but the four real-harm kinds. |
+| Sources with a workaround | Reddit: GitHub's network gets HTTP 429, so its feeds can't be health-checked in CI. Plan: list them as "unchecked" in the catalog and let the app check each one the first time it loads. Coomer/Kemono: the app's adapter keeps working as before (Coomer is a default source again), but Claude won't write bulk catalog discovery for sites that re-host creators' paid content; those feeds stay what the adapter already offers. |
 | Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
 
-Hard rules, applied in the builder (whole feed), on every item and in search: nothing referring to real assault, hidden cameras or other non-consensual filming, bestiality, or minors (`HardRules` + `MinorsFilter`).
+Content rules (narrow; every false positive is a bug), in the builder (a feed only when its own name is one of these), on items and in search: minors, real or depicted; real non-consent (hidden-camera footage, revenge porn, leaked or stolen intimate content, deepfakes of real people); actual assault footage; bestiality with real animals. Fiction, drawn, AI, role-play, kink and fetish content stays, whatever the category is called. The lists only grow in specificity, and a test pins every entry (`HardRules`, `MinorsFilter`).
 
 ## Now
 
-**Feeds milestone 1, step 1: the catalog builder.** A JVM runner over the app's own adapters (so a feed that passes in the builder works in the app). It discovers feeds from each source's own indexes (tag APIs with post counts, category pages), health-checks each one with the app's adapter (it loads, has items, newest item within 30 days), drops duplicates (same first items under another name), applies the hard rules, maps each feed to the shared categories and scores it. Output: a compressed SQLite catalog plus a delta, published as a release asset by a scheduled workflow, with a report in the job summary. *Done when:* a CI run publishes a catalog with 1,000 or more working feeds and its report.
+**Feeds milestone 1, step 1: the catalog builder.** A JVM runner over the app's own adapters (so a feed that passes in the builder works in the app). It discovers feeds from each source's own indexes (tag APIs with post counts, category pages), health-checks each one with the app's adapter (it loads, has items, newest item within 30 days), drops duplicates (same first items under another name), drops feeds whose own name is a real-harm kind, maps each feed to the shared categories and scores it. Output: a compressed SQLite catalog plus a delta, published as a release asset by a scheduled workflow, with a report in the job summary. *Done when:* a CI run publishes a catalog with 1,000 or more working feeds and its report.
 
 ## Backlog
 
@@ -39,6 +40,7 @@ Hard rules, applied in the builder (whole feed), on every item and in search: no
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-16 | next release | 08c4cc4 | Content rules narrowed to real harm only, as asked: kink, fantasy and role-play categories (forced, rough, spy, voyeur, sleeping…) and all drawn content stay. What's blocked: minors (real or depicted), hidden-camera footage, revenge porn, leaks and deepfakes of real people, actual assault footage, and bestiality with real animals. Coomer is a default source again. |
 | 2026-12-16 | next release | dd1df5d | Hard content rules: posts, searches and built-in or saved feeds that refer to real assault, hidden cameras or other non-consensual filming, or bestiality are dropped everywhere (alongside the existing minors filter). A blocked search returns nothing. |
 | 2026-12-16 | — (CI only) | 9450b31 | Scroll trace, second run: detaching the player costs 0.6 ms (ruled out); the app's own work per frame is a median of 0.4 ms, with 1 of 667 frames over budget. The jank CI measures is the emulator's software drawing. Closed. |
 | 2026-12-16 | — (CI only) | 9450b31 | Scroll trace analysed: the jank CI measures comes from the emulator drawing in software. The app's own work per frame is a median of 0.3 ms. The report now shows that figure separately. |
