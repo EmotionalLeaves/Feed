@@ -91,7 +91,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds milestone 4: 250,000.** The catalog is at about 105,000 working feeds from 18 sites, plus about 15,000 unchecked ones. The download is 9.8 MB. Builds now run back to back: each one starts the next, as seven shards with a 40-minute budget. Next sources:
+**Feeds milestone 4: 250,000.** The catalog is at 153,930 working feeds from 51 sites, plus about 15,000 unchecked ones (the next build re-checks the name searches under the name-match rule). The download is 13.9 MB. Builds now run back to back: each one starts the next, as seven shards with a 40-minute budget. Next sources:
 - 35 tube sites that join through their own search, looking up performers the other sites list (two new shards, added in efd7d3e);
 - RedGIFs creators found through tag feeds;
 - the rest of the big boards' tag lists, read one window per build.
@@ -115,6 +115,7 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | — (CI) | 0f9e263, cb10c01 | Catalog at 153,930 working feeds from 51 sites after the 35 search-only tube sites joined. Name-match rule: a feed from a site's search counts only if 3 or more of its first 12 results, and at least a third of them, name the performer or term. Earlier name searches get checked again. Tube sites also search for each other's tags and categories. |
 | 2026-12-17 | — (CI) | efd7d3e | Catalog: 35 more tube sites join through their own search, in two new shards: each looks up the performers that the other sites and the catalog already list. Performers found on one tube site are looked up on the others too, which added about 7,700 feeds in one build. |
 | 2026-12-17 | 7.12 (1009) | 9535483 | Released. Emulator: search median 38 ms and worst 69 ms (was 983 ms worst), category page 7 ms, setup 5.5 s, 0 crashes, 0 ANRs. Same signer. Catalog at 108,079 working feeds. |
 | 2026-12-17 | 7.11 | 0cc8d6e | Released 7.11 (versionCode 1003): same signer and app id, monkey 0/0, restore matched, cold start 1.4 s. First-install setup is now 5.8 s, down from 57 s. Search was still slow on the emulator just after install (lingerie 983 ms, anal 499 ms): too many matches collected before sorting. |
