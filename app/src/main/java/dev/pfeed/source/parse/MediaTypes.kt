@@ -34,8 +34,14 @@ object MediaTypes {
         runCatching { return OffsetDateTime.parse(s).toInstant() }
         runCatching { return Instant.parse(s) }
         runCatching { return ZonedDateTime.parse(s, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant() }
+        // Moebooru boards (yande.re, konachan): epoch seconds; a few APIs give milliseconds.
+        s.toLongOrNull()?.takeIf { it >= 1_000_000_000L }?.let { n -> return if (n > 100_000_000_000L) Instant.ofEpochMilli(n) else Instant.ofEpochSecond(n) }
+        // Gelbooru: "Tue Dec 17 05:43:06 -0600 2026".
+        runCatching { return ZonedDateTime.parse(s, GELBOORU_DATE).toInstant() }
         return null
     }
+
+    private val GELBOORU_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss Z yyyy", java.util.Locale.US)
 
     fun epochSeconds(seconds: Double?): Instant? =
         seconds?.takeIf { it > 0 }?.let { Instant.ofEpochMilli((it * 1000).toLong()) }
