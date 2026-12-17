@@ -234,10 +234,13 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
             val counts by vm.libraryCounts.collectAsStateWithLifecycle()
             LibraryCard(counts) { nav.navigate(Routes.LIBRARY) { launchSingleTop = true } }
 
+            val totals by vm.catalogTotals.collectAsStateWithLifecycle()
             Section {
                 SettingRow(
                     "Sources",
-                    subtitle = "${"%,d".format(feeds)} feeds from ${on.size} sources",
+                    // The whole catalog once it's installed; before that, the sources you have on.
+                    subtitle = if (totals.feeds > feeds) "${"%,d".format(totals.feeds)} feeds from ${totals.sites} sites"
+                    else "${"%,d".format(feeds)} feeds from ${on.size} sources",
                     icon = Icons.Filled.Dns,
                     chevron = true,
                     onClick = { nav.navigate(Routes.SOURCES) },

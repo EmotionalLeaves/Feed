@@ -151,12 +151,14 @@ fun SourcesScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) {
     }
     val on = listed.filter { it.enabled }
     val feeds = on.sumOf { feedCount(it.adapter.id, s) ?: 1 }
+    val totals by vm.catalogTotals.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(
                 "Sources",
-                subtitle = "${"%,d".format(feeds)} feeds from ${on.size} sources",
+                subtitle = if (totals.feeds > feeds) "${"%,d".format(totals.feeds)} feeds from ${totals.sites} sites"
+                else "${"%,d".format(feeds)} feeds from ${on.size} sources",
                 onBack = { nav.popBackStack() },
             )
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

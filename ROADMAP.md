@@ -117,6 +117,7 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | 7.13 (building) | — | Settings → Sources shows the installed catalog's size, every feed and the number of sites (for example "244,440 feeds from 55 sites"), not just the sources you have turned on. The Sources screen header shows the same. |
 | 2026-12-17 | — (CI) | 83c74af | Fix: name searches from before the name-match rule were carried over for 3 days without a re-check, so the 230,973 total included unchecked ones. They get checked again in the next build. Emulator at 169k feeds: cold start 1.8 s, search median 100 ms (worst 153 ms), category page 51 ms. |
 | 2026-12-17 | — (CI) | 0f9e263, cb10c01 | Catalog at 153,930 working feeds from 51 sites after the 35 search-only tube sites joined. Name-match rule: a feed from a site's search counts only if 3 or more of its first 12 results, and at least a third of them, name the performer or term. Earlier name searches get checked again. Tube sites also search for each other's tags and categories. |
 | 2026-12-17 | — (CI) | efd7d3e | Catalog: 35 more tube sites join through their own search, in two new shards: each looks up the performers that the other sites and the catalog already list. Performers found on one tube site are looked up on the others too, which added about 7,700 feeds in one build. |

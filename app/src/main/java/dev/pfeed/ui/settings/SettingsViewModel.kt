@@ -33,6 +33,7 @@ import dev.pfeed.source.discovery.DiscoveredSource
 import dev.pfeed.source.discovery.SourceDiscovery
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -70,9 +71,16 @@ class SettingsViewModel @Inject constructor(
     private val checker: dev.pfeed.source.SourceChecker,
     private val mediaHealth: dev.pfeed.data.repo.MediaHealth,
     private val tube: dev.pfeed.source.tube.TubeAdapter,
+    catalog: dev.pfeed.data.catalog.CatalogRepository,
     offline: dev.pfeed.data.repo.OfflineStore,
     library: dev.pfeed.data.repo.LibraryRepository,
 ) : ViewModel() {
+
+    /** The installed catalog's size, for the Sources row at the top of Settings; zero until it's installed. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val catalogTotals: StateFlow<dev.pfeed.data.catalog.CatalogTotals> = catalog.generation
+        .flatMapLatest { runCatching { catalog.dao().totals() }.getOrElse { kotlinx.coroutines.flow.flowOf(dev.pfeed.data.catalog.CatalogTotals(0, 0)) } }
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), dev.pfeed.data.catalog.CatalogTotals(0, 0))
 
     /** Saved, liked and followed counts, for the card at the top of Settings. */
     val libraryCounts: StateFlow<Triple<Int, Int, Int>> = kotlinx.coroutines.flow.combine(

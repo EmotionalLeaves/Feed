@@ -168,6 +168,10 @@ interface CatalogDao {
     @Query("SELECT COUNT(*) FROM catalog_feed")
     fun countFlow(): Flow<Int>
 
+    /** Every feed in the catalog and how many sites they come from, for Settings. */
+    @Query("SELECT COUNT(*) AS feeds, COUNT(DISTINCT host) AS sites FROM catalog_feed")
+    fun totals(): Flow<CatalogTotals>
+
     @Query("SELECT * FROM catalog_category WHERE parent IS NULL ORDER BY feeds DESC")
     fun tops(): Flow<List<CatalogCategoryEntity>>
 
@@ -254,3 +258,6 @@ interface CatalogDao {
     @Query("SELECT * FROM feed_pref")
     fun prefs(): Flow<List<FeedPrefEntity>>
 }
+
+/** How big the installed catalog is. */
+data class CatalogTotals(val feeds: Int, val sites: Int)
