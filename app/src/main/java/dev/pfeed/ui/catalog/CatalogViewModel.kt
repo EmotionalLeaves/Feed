@@ -29,7 +29,10 @@ import javax.inject.Inject
 @HiltViewModel
 class CatalogViewModel @Inject constructor(
     private val repo: CatalogRepository,
+    savedState: androidx.lifecycle.SavedStateHandle,
 ) : ViewModel() {
+    /** Opened from Search's "feeds for …" row: start on that search. */
+    private val startQuery: String? = savedState.get<String>("q")?.takeIf { it.isNotBlank() }
 
     enum class Sort(val label: String) { POPULAR("Popular"), FRESH("Fresh"), RELIABLE("Reliable") }
 
@@ -81,6 +84,7 @@ class CatalogViewModel @Inject constructor(
     private var job: Job? = null
 
     init {
+        startQuery?.let { setQuery(it) }
         viewModelScope.launch {
             repo.generation.collect {
                 _count.value = repo.feedCount()

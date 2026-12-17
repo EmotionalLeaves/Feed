@@ -202,6 +202,10 @@ interface CatalogDao {
     )
     suspend fun search(match: String, limit: Int, offset: Int): List<CatalogRow>
 
+    /** How many catalog feeds match [match], counted up to [cap]. */
+    @Query("SELECT COUNT(*) FROM (SELECT rowid FROM catalog_fts WHERE catalog_fts MATCH :match LIMIT :cap)")
+    suspend fun countMatching(match: String, cap: Int): Int
+
     @Query("SELECT * FROM catalog_feed WHERE id = :id")
     suspend fun feed(id: String): CatalogFeedEntity?
 

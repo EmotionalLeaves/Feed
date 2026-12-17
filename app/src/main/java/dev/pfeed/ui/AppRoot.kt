@@ -115,6 +115,9 @@ object Routes {
     const val TASTE = "settings/taste"
     const val NETWORK = "settings/network"
     const val CATALOG = "catalog"
+    /** The catalog opened on a search ([catalogFor]). */
+    const val CATALOG_QUERY = "catalog_q/{q}"
+    fun catalogFor(q: String) = "catalog_q/" + android.net.Uri.encode(q)
 
     fun tag(tag: String) = "tag/" + Uri.encode(tag)
     fun viewer(token: String) = "viewer/$token"
@@ -263,6 +266,7 @@ private fun MainNav(locked: Boolean) {
             composable(Routes.TASTE) { dev.pfeed.ui.common.Readable { TasteScreen(nav) } }
             composable(Routes.NETWORK) { dev.pfeed.ui.common.Readable { dev.pfeed.ui.settings.NetworkScreen(nav) } }
             composable(Routes.CATALOG) { dev.pfeed.ui.common.Readable { dev.pfeed.ui.catalog.CatalogScreen(nav) } }
+            composable(Routes.CATALOG_QUERY, arguments = listOf(navArgument("q") { type = NavType.StringType })) { dev.pfeed.ui.common.Readable { dev.pfeed.ui.catalog.CatalogScreen(nav) } }
         }
         // Shared links: open each one in the viewer as it arrives.
         val shared by SharedLink.pending.collectAsStateWithLifecycle()

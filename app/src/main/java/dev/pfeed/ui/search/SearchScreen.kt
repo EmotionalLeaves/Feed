@@ -197,6 +197,8 @@ data class SearchUi(
     val again: Boolean = false,
     /** A name like the one searched that the app knows ("lena pual" → Lena Paul), when results are few. */
     val didYouMean: String? = null,
+    /** Catalog feeds that match the search (up to 1,000), for the "feeds" row above the results. */
+    val feeds: Int = 0,
 )
 
 @HiltViewModel
@@ -211,6 +213,7 @@ class SearchViewModel @Inject constructor(
     private val blocks: dev.pfeed.data.repo.BlockRepository,
     val livePreviews: dev.pfeed.ui.common.LivePreviews,
     private val clipLibrary: dev.pfeed.data.repo.ClipLibrary,
+    private val catalog: dev.pfeed.data.catalog.CatalogRepository,
 ) : ViewModel() {
     private val _topicRows = MutableStateFlow<List<Pair<String, List<MediaItem>>>>(emptyList())
     /**
@@ -649,7 +652,15 @@ class SearchViewModel @Inject constructor(
         job?.cancel()
         val again = recent.items.value.any { it.equals(query, ignoreCase = true) }
         _ui.update {
-            it.copy(query = query, searched = query, loading = true, total = 0, results = emptyList(), errors = emptyList(), elapsedMs = null, sourcesWithResults = 0, alsoTry = emptyList(), again = again, didYouMean = null)
+            it.copy(query = query, searched = query, loading = true, total = 0, results = emptyList(), errors = emptyList(), elapsedMs = null, sourcesWithResults = 0, alsoTry = emptyList(), again = again, didYouMean = null, feeds = 0)
+        }
+        // Feeds in the catalog for the same words: a row above the results leads to them.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val n = runCatching {
+                if (dev.pfeed.domain.filter.HardRules.queryScope(query) == dev.pfeed.domain.filter.HardRules.Scope.NONE) 0
+                else dev.pfeed.domain.catalog.CatalogFeeds.ftsQuery(query)?.let { catalog.dao().countMatching(it, 1000) } ?: 0
+            }.getOrDefault(0)
+            _ui.update { if (it.searched == query) it.copy(feeds = n) else it }
         }
         // Simple searches get "also try": what means nearly the same on your map.
         if (query.split(' ').size <= 3 && '+' !in query && '-' !in query) viewModelScope.launch {
@@ -974,6 +985,7 @@ private fun SearchScreenContent(nav: NavController, vm: SearchViewModel) {
                 followedSearches = searchesNow,
                 onFollowSearch = vm::toggleFollowSearch,
                 onOpenPerson = { nav.openTag("@$it") },
+                onFeeds = { nav.navigate(Routes.catalogFor(it)) },
                 watched = watchedKeys,
                 onLongPress = { holding = it },
                 ui = ui,
@@ -1648,6 +1660,7 @@ private fun ResultsPane(
     onOpenPerson: (String) -> Unit = {},
     followedSearches: Set<String> = emptySet(),
     onFollowSearch: (String) -> Unit = {},
+    onFeeds: (String) -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
         // Searched a person: who it is, how many of the results name her, follow in one tap.
@@ -1707,6 +1720,21 @@ private fun ResultsPane(
                             .clickable { onSearch("$name + $t") }.padding(horizontal = 12.dp, vertical = 7.dp),
                     )
                 }
+            }
+        }
+        // Whole feeds for the same words, from the catalog.
+        val searched = ui.searched
+        if (ui.feeds > 0 && searched != null) {
+            Row(
+                Modifier.fillMaxWidth().clickable { onFeeds(searched) }.padding(horizontal = 16.dp, vertical = 10.dp)
+                    .then(Modifier.testTag("search_feeds_row")),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${if (ui.feeds >= 1000) "1,000+" else java.text.NumberFormat.getIntegerInstance().format(ui.feeds)} feeds for \"$searched\"",
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Accent, modifier = Modifier.weight(1f),
+                )
+                Text("Browse", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
         }
         ui.didYouMean?.let { name ->
