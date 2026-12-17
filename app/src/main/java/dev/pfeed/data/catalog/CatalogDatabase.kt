@@ -173,7 +173,7 @@ interface CatalogDao {
     fun subs(top: String): Flow<List<CatalogCategoryEntity>>
 
     /** One page of a category (top or sub), by score; hidden feeds and hidden sources left out. */
-    @Query(PAGE_SELECT + """WHERE c.cat = :category AND $VISIBLE ORDER BY c.score DESC, c.id LIMIT :limit OFFSET :offset""")
+    @Query(PAGE_SELECT + """WHERE c.cat = :category AND $VISIBLE ORDER BY c.score DESC LIMIT :limit OFFSET :offset""")
     suspend fun popular(category: String, limit: Int, offset: Int): List<CatalogRow>
 
     /** The same, freshest first (newest item). */
@@ -184,7 +184,11 @@ interface CatalogDao {
     @Query(PAGE_SELECT + """WHERE c.cat = :category AND $VISIBLE ORDER BY c.ok_streak DESC, c.score DESC, c.id LIMIT :limit OFFSET :offset""")
     suspend fun reliable(category: String, limit: Int, offset: Int): List<CatalogRow>
 
-    /** Full-text search over names, sites and categories ([match] is an FTS query), best first. */
+    /**
+     * Full-text search over names, sites and categories ([match] is an FTS query), best first: the
+     * catalog file is written best-scored first, so row order is score order and the search can stop
+     * after a page instead of sorting every match.
+     */
     @Query(
         """SELECT f.id, f.source, f.host, f.name, f.kind, f.categories, f.items, f.site_count, f.newest, f.score, f.thumb, p.state AS pref
         FROM catalog_fts
@@ -193,7 +197,7 @@ interface CatalogDao {
         LEFT JOIN feed_pref s ON s.target = 'source:' || f.source || '|' || f.host
         WHERE catalog_fts MATCH :match
           AND (p.state IS NULL OR p.state != 3) AND (s.state IS NULL OR s.state != 3)
-        ORDER BY f.score DESC, f.id
+        ORDER BY f.rowid
         LIMIT :limit OFFSET :offset""",
     )
     suspend fun search(match: String, limit: Int, offset: Int): List<CatalogRow>

@@ -104,7 +104,8 @@ object CatalogStore {
             c.prepareStatement(
                 "INSERT INTO catalog_feed (id, source, host, entry, name, kind, categories, items, site_count, newest, checked, ok_streak, score, thumb, verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             ).use { p ->
-                for (f in feeds) {
+                // Best-scored first: row order is score order, so the app's search can stop after a page.
+                for (f in feeds.sortedByDescending { it.score }) {
                     p.setString(1, f.id); p.setString(2, f.source); p.setString(3, f.host); p.setString(4, f.entry)
                     p.setString(5, f.name); p.setString(6, f.kind); p.setString(7, "," + f.categories.joinToString(",") + ",")
                     p.setInt(8, f.items); p.setInt(9, f.siteCount); p.setLong(10, f.newest); p.setLong(11, f.checked)

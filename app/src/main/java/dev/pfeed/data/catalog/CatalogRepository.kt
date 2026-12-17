@@ -177,22 +177,31 @@ class CatalogRepository @Inject constructor(
         val sql = database.openHelper.writableDatabase
         val hasCategories = sql.query("SELECT 1 FROM catalog_feed_category LIMIT 1").use { it.moveToFirst() }
         if (!hasCategories) {
-            val parentOf = dev.pfeed.domain.catalog.Taxonomy.all.associate { it.id to it.parent }
+            // In SQL, not row by row from here: split each feed's ",a/b,c/d," into one row per category,
+            // then add each subcategory's top category.
             sql.beginTransaction()
             try {
-                val insert = sql.compileStatement("INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak) VALUES (?, ?, ?, ?, ?)")
-                sql.query("SELECT id, categories, score, newest, ok_streak FROM catalog_feed").use { c ->
-                    while (c.moveToNext()) {
-                        val id = c.getString(0)
-                        val cats = c.getString(1).split(',').filter { it.isNotEmpty() }
-                        for (cat in (cats + cats.mapNotNull { parentOf[it] }).toSet()) {
-                            insert.bindString(1, cat); insert.bindString(2, id); insert.bindDouble(3, c.getDouble(2))
-                            insert.bindLong(4, c.getLong(3)); insert.bindLong(5, c.getLong(4))
-                            insert.executeInsert()
-                            insert.clearBindings()
-                        }
-                    }
-                }
+                // Indexes after the rows: building them once is a few times faster than keeping them up
+                // to date through 400,000 inserts. Same definitions as Room's (CatalogDatabase).
+                sql.execSQL("DROP INDEX IF EXISTS `index_catalog_feed_category_cat_score`")
+                sql.execSQL("DROP INDEX IF EXISTS `index_catalog_feed_category_id`")
+                sql.execSQL(
+                    """WITH RECURSIVE split(id, score, newest, ok, rest, cat) AS (
+                        SELECT id, score, newest, ok_streak, substr(categories, 2), '' FROM catalog_feed
+                        UNION ALL
+                        SELECT id, score, newest, ok, substr(rest, instr(rest, ',') + 1), substr(rest, 1, instr(rest, ',') - 1)
+                        FROM split WHERE rest <> '' AND instr(rest, ',') > 0
+                    )
+                    INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak)
+                    SELECT cat, id, score, newest, ok FROM split WHERE cat <> ''""",
+                )
+                sql.execSQL(
+                    """INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak)
+                    SELECT substr(cat, 1, instr(cat, '/') - 1), id, score, newest, ok_streak
+                    FROM catalog_feed_category WHERE instr(cat, '/') > 0""",
+                )
+                sql.execSQL("CREATE INDEX IF NOT EXISTS `index_catalog_feed_category_cat_score` ON `catalog_feed_category` (`cat`, `score`)")
+                sql.execSQL("CREATE INDEX IF NOT EXISTS `index_catalog_feed_category_id` ON `catalog_feed_category` (`id`)")
                 sql.setTransactionSuccessful()
             } finally {
                 sql.endTransaction()
