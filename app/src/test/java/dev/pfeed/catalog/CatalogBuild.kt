@@ -137,7 +137,7 @@ class CatalogBuild {
             Site(GelbooruTagDiscovery("realbooru.com", http, json), booru, 2, 500),
             Site(GelbooruTagDiscovery("hypnohub.net", http, json), booru, 2, 500),
         ).plus(TubeIndexDiscovery.sites(http).map { Site(it, tube, 2, 700) })
-            .plus(Site(RedgifsDiscovery(http), redgifs, 2, 400))
+            .plus(Site(RedgifsDiscovery(http), redgifs, 1, 1_500))
             .plus(dev.pfeed.source.philomena.PhilomenaAdapter.HOSTS.keys.map { Site(PhilomenaDiscovery(it, http), philomena, 1, 800) })
             .filter { onlySources == null || it.discovery.host in onlySources }
         println("CATALOG sites: " + sites.joinToString { it.discovery.host })
@@ -183,6 +183,7 @@ class CatalogBuild {
                     var hostPassed = 0
                     var hostErrors = 0
                     var whyShown = 0
+                    var pausedUntil = 0L
                     candidates.map { c ->
                         async {
                             val id = CatalogStore.idOf(c.source, c.entry)
@@ -192,10 +193,15 @@ class CatalogBuild {
                             if (System.currentTimeMillis() > deadline) return@async
                             val outcome = gate.withPermit {
                                 // The time budget is judged when a check's turn comes, not when it was queued.
+                                // A site that said it's rate-limiting gets a minute's rest before the next check.
+                                val rest = pausedUntil - System.currentTimeMillis()
+                                if (rest > 0) delay(rest)
                                 if (System.currentTimeMillis() > deadline) null
                                 else {
                                     delay(site.spacingMs)
-                                    check(c, id, site.adapter, blocklist, now, prev)
+                                    check(c, id, site.adapter, blocklist, now, prev).also { o ->
+                                        if (o.why?.contains("rate-limiting") == true || o.why?.contains("HTTP 429") == true) pausedUntil = System.currentTimeMillis() + 60_000
+                                    }
                                 }
                             } ?: return@async
                             synchronized(lock) {
