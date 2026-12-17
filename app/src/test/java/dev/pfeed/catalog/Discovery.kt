@@ -301,3 +301,47 @@ class RedgifsDiscovery(private val http: HttpJson, private val minClips: Int = 2
         }.sortedByDescending { it.siteCount }.take(limit)
     }
 }
+
+/** Philomena boards (Furbooru, Derpibooru…): their tag search, by image count. Entry "host|explicit, tag". */
+class PhilomenaDiscovery(override val host: String, private val http: HttpJson, private val minImages: Int = 60) : Discovery {
+    override val source = "philomena"
+
+    override suspend fun discover(limit: Int): List<Candidate> {
+        val out = ArrayList<Candidate>()
+        var page = 1
+        while (out.size < limit && page <= 200) {
+            val rows = try {
+                val root = http.get(source, "https://$host/api/v1/json/search/tags?q=*&sf=images&sd=desc&per_page=50&page=$page")
+                (root as? JsonObject)?.get("tags") as? JsonArray
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                println("CATALOG $host tag page $page failed: ${e.message ?: e.javaClass.simpleName}")
+                null
+            } ?: break
+            if (rows.isEmpty()) break
+            var smallest = Int.MAX_VALUE
+            for (r in rows) {
+                val o = r as? JsonObject ?: continue
+                val name = o["name"]?.jsonPrimitive?.contentOrNull?.trim() ?: continue
+                val images = o["images"]?.jsonPrimitive?.intOrNull ?: 0
+                smallest = minOf(smallest, images)
+                val category = o["category"]?.jsonPrimitive?.contentOrNull
+                val kind = when (category) {
+                    "rating", "error", "spoiler", "content-official", "content-fanmade" -> null
+                    "origin" -> FeedKind.ARTIST
+                    "character", "oc" -> FeedKind.CHARACTER
+                    "species", "body-type" -> FeedKind.TAG
+                    else -> FeedKind.TAG
+                } ?: continue
+                if (images < minImages || name.contains(':') || name.length > 80) continue
+                if (!HardRules.allowsFeed(source, host, name)) continue
+                out += Candidate(source, host, "$host|explicit, $name", name, kind, images, drawn = true)
+                if (out.size >= limit) break
+            }
+            if (smallest < minImages) break
+            page++
+            delay(700)
+        }
+        return out
+    }
+}

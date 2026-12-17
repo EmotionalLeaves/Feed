@@ -39,6 +39,8 @@ class PhilomenaAdapter @Inject constructor(
     override val requiresAuth = false
     override val maxConcurrency = 4
     override val entriesPerExtend = 6
+    /** Health checks read the first page, not a random one. */
+    override val probeToken: String? = "1"
 
     override suspend fun authenticate(ctx: AuthContext) = AuthResult.NotRequired
 
@@ -132,7 +134,8 @@ class PhilomenaAdapter @Inject constructor(
         private const val MAX_TAGS = 60
 
         /** host → "Everything" filter id (shows explicit). Derpibooru's is well-known (56027). */
-        private val HOSTS = mapOf(
+        /** Boards and their explicit filter ids. */
+        internal val HOSTS = mapOf(
             "derpibooru.org" to "56027",
             "furbooru.org" to "2",
         )

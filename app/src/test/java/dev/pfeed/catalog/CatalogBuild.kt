@@ -100,6 +100,7 @@ class CatalogBuild {
         val booru = BooruAdapter(settings, http, json, BooruKeys(NoCredentials, json))
         val tube = dev.pfeed.source.tube.TubeAdapter(http, dev.pfeed.data.repo.BlockRepository(NoBlocks, settings), settings)
         val redgifs = dev.pfeed.source.redgifs.RedgifsAdapter(http)
+        val philomena = dev.pfeed.source.philomena.PhilomenaAdapter(http)
         val blocklist = Blocklist()
 
         val (prevVersion, previous) = CatalogStore.read(System.getProperty("catalog.previous")?.let(::File))
@@ -120,6 +121,7 @@ class CatalogBuild {
             Site(GelbooruTagDiscovery("hypnohub.net", http, json), booru, 2, 500),
         ).plus(TubeIndexDiscovery.sites(http).map { Site(it, tube, 2, 700) })
             .plus(Site(RedgifsDiscovery(http), redgifs, 2, 400))
+            .plus(dev.pfeed.source.philomena.PhilomenaAdapter.HOSTS.keys.map { Site(PhilomenaDiscovery(it, http), philomena, 1, 800) })
             .filter { onlySources == null || it.discovery.host in onlySources }
         println("CATALOG sites: " + sites.joinToString { it.discovery.host })
 
