@@ -51,12 +51,16 @@ class SearchRepository @Inject constructor(
 ) {
     fun search(query: String): Flow<SearchResult> = channelFlow {
         val started = System.currentTimeMillis()
-        // Hard content rules: a blocked query gets no results at all, not filtered ones.
-        if (!dev.pfeed.domain.filter.HardRules.allowsText(query)) {
+        // Hard content rules: a query blocked everywhere gets no results at all; one blocked only on
+        // real-people content searches only the drawn sources (their items are still checked).
+        val scope = dev.pfeed.domain.filter.HardRules.queryScope(query)
+        if (scope == dev.pfeed.domain.filter.HardRules.Scope.NONE) {
             send(SearchResult(emptyList(), emptyList(), 0))
             return@channelFlow
         }
-        val adapters = registry.enabledAdapters()
+        val adapters = registry.enabledAdapters().filter {
+            scope == dev.pfeed.domain.filter.HardRules.Scope.ALL || !dev.pfeed.domain.filter.HardRules.isRealSource(it.id)
+        }
         if (adapters.isEmpty()) {
             send(SearchResult(emptyList(), listOf("No sources enabled"), 0))
             return@channelFlow

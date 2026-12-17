@@ -839,15 +839,15 @@ object DefaultSources {
 
     /** Hand-picked feeds first, then the generated [SourceCatalog]; de-duplicated. */
     val redditSubs: List<String> = (curatedRedditSubs + SourceCatalog.redditSubs)
-        .filter { dev.pfeed.domain.filter.HardRules.allowsText(it) }
+        .filter { dev.pfeed.domain.filter.HardRules.allowsText(it, realPeople = true) }
         .distinctBy { it.trim().lowercase() }
     val mastodonFeeds: List<MastodonFeed> = (curatedMastodonFeeds + SourceCatalog.mastodonFeeds)
         .filterNot { MastodonExclusions.isExcluded(it.host) || isRetiredHost(it.host) }
-        .filter { dev.pfeed.domain.filter.HardRules.allowsText(it.tag.orEmpty()) }
+        .filter { dev.pfeed.domain.filter.HardRules.allowsText(it.tag.orEmpty(), realPeople = true) }
         .distinctBy { it.host.trim().lowercase() + "|" + (it.tag?.trim()?.lowercase() ?: "") }
     val booruFeeds: List<BooruFeed> = (curatedBooruFeeds + SourceCatalog.booruFeeds)
         .filterNot { isRetiredHost(it.host) }
-        .filter { dev.pfeed.domain.filter.HardRules.allowsText(it.tags.orEmpty().replace("rating:explicit", "")) }
+        .filter { dev.pfeed.domain.filter.HardRules.allowsText(it.tags.orEmpty().replace("rating:explicit", ""), realPeople = dev.pfeed.domain.filter.HardRules.isRealSource("booru", it.host)) }
         .distinctBy { it.host.trim().lowercase() + "|" + (it.tags?.trim()?.lowercase() ?: "") }
 
     /**

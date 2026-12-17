@@ -3,90 +3,146 @@ package dev.pfeed.domain.filter
 import dev.pfeed.domain.model.MediaItem
 
 /**
- * Hard content rules, never relaxed and not user-configurable: nothing referring to real assault
- * (rape, non-consent, incapacitated people), hidden cameras or other non-consensual filming
- * (voyeur, upskirt, creepshots, leaks) or bestiality. Content involving minors is covered by
- * [MinorsFilter], which [allows] and [allowsText] also apply.
+ * Hard content rules: narrow, and aimed only at harm to real people. This is an adult app; fantasy,
+ * fiction, role-play, kink and fetish content of every kind stays, whatever its category is called
+ * ("forced", "rough", "spy", "voyeur", "sleeping"…). The test is: does this depict or refer to a
+ * real person being harmed without their consent? If not, or if in doubt, it stays. Every false
+ * positive is a bug.
  *
- * Applied at three levels: the catalog builder drops any feed whose name, tags or categories match
- * ([allowsText]); every item is checked ([allows], via [Blocklist]); and search returns nothing for
- * a blocked query ([allowsText]).
+ * Blocked:
+ *  1. Minors, real or depicted ([MinorsFilter], applied to drawn content too).
+ *  2. Real non-consent, on content showing real people: revenge porn, hidden-camera footage, and
+ *     leaked or stolen intimate content of real people. Deepfakes and celebrity fakes put a real,
+ *     identifiable person in intimate content without consent, so they're blocked wherever they are.
+ *  3. Real assault: content that says it is actual footage of sexual assault or violence.
+ *  4. Bestiality with real animals (on content showing real people; drawn furry/feral stays).
+ *
+ * "Content showing real people" means photos and video (tube sites, RedGIFs, Reddit, photo sets,
+ * live cams, Mastodon, Coomer, realbooru), plus drawn-board posts tagged as a real photo or person.
+ *
+ * Applied at three levels: the catalog builder drops a feed only when its own name or tag is one
+ * of these ([allowsFeed]); every item is checked ([allows], via [Blocklist]); and search returns
+ * nothing only for a query that can only mean one of these ([queryScope]).
+ *
+ * The lists only grow, and only in specificity (a specific phrase, name or re-host domain), never
+ * by adding whole categories of legal, consensual content. [HardRulesTest] pins every entry.
  */
 object HardRules {
-    /** Whole tags or whole query phrases (after [norm]). */
-    private val TERMS: Set<String> = setOf(
-        // assault / non-consent
-        "rape", "raped", "raping", "rapist", "rapes", "gangrape", "gang_rape", "noncon", "non_con",
-        "nonconsensual", "non_consensual", "non_consent", "sexual_assault", "assault", "molest",
-        "molested", "molesting", "molestation", "molester", "forced", "forced_sex", "forcing",
-        "drugged", "unconscious", "passed_out", "sleeping", "asleep", "sleep_sex", "somnophilia",
-        "kidnapped", "abducted", "abduction", "against_her_will", "against_his_will", "chloroform",
-        "date_rape", "corrective_rape", "snuff",
-        // hidden cameras / non-consensual filming
-        "hidden_camera", "hidden_cam", "hiddencam", "spy_cam", "spycam", "spy_camera", "voyeur",
-        "voyeurism", "upskirt", "downblouse", "down_blouse", "creepshot", "creepshots", "creep_shot",
-        "peeping", "peeping_tom", "peeper", "secretly_filmed", "secret_camera", "revenge_porn",
-        "leaked", "leaks", "caught_on_camera", "toilet_cam", "locker_room_cam", "changing_room_cam",
-        // bestiality
-        "bestiality", "zoophilia", "zoophile", "zoo", "zoosadism", "feral", "animal_sex",
-        "human_on_feral", "feral_on_human", "dog_sex", "horse_sex",
+
+    /** Real, identifiable people put in intimate content without consent: blocked everywhere. */
+    internal val REAL_PERSON_FAKES: Set<String> = setOf(
+        "deepfake", "deepfakes", "deep_fake", "celebrity_fake", "celebrity_fakes", "celeb_fake", "celeb_fakes",
     )
 
-    /** Words that rule out a compound tag or a title wherever they appear in it. */
-    private val WORDS: Set<String> = setOf(
-        "rape", "raped", "raping", "rapist", "gangrape", "noncon", "nonconsensual", "molest",
-        "molested", "molesting", "molestation", "molester", "somnophilia", "chloroform", "snuff",
-        "hiddencam", "spycam", "voyeur", "voyeurism", "upskirt", "upskirts", "downblouse", "creepshot",
-        "creepshots", "bestiality", "zoophilia", "zoophile", "zoosadism",
+    /** Real non-consent (on real-people content): hidden-camera footage, revenge porn, leaks. */
+    internal val REAL_NON_CONSENT: Set<String> = setOf(
+        "hidden_camera", "hidden_cam", "hiddencam", "spycam", "spy_cam", "upskirt", "downblouse",
+        "creepshot", "creepshots", "secretly_filmed", "toilet_cam", "locker_room_cam", "changing_room_cam",
+        "revenge_porn", "leaked", "leaked_nudes", "leaked_sex_tape", "stolen_nudes", "fappening",
+        "the_fappening", "icloud_leak",
     )
 
-    /** Multi-word phrases inside a title or query (padded with spaces on both sides). */
-    private val PHRASES: List<String> = listOf(
-        "hidden cam", "hidden camera", "spy cam", "spy camera", "secret camera", "secretly filmed",
-        "non consensual", "non consent", "sexual assault", "passed out", "against her will",
-        "against his will", "date rape", "revenge porn", "peeping tom", "caught on camera",
-        "animal sex", "dog sex", "horse sex",
-    ).map { " $it " }
+    /** Content that says it's actual assault footage (on real-people content). */
+    internal val REAL_ASSAULT: Set<String> = setOf(
+        "real_rape", "actual_rape", "true_rape", "rape_footage", "real_assault", "assault_footage",
+        "real_sexual_assault", "snuff",
+    )
 
-    private val SPLIT = Regex("[\\s_\\-:/.,!?()\\[\\]\"']+")
+    /** Bestiality with real animals (on real-people content). */
+    internal val REAL_BESTIALITY: Set<String> = setOf(
+        "bestiality", "zoophilia", "zoophile", "zoo", "zoosadism", "animal_sex", "dog_sex", "horse_sex",
+    )
 
-    private fun norm(s: String): String = s.trim().lowercase().replace(Regex("[\\s\\-]+"), "_")
+    /** Tags on a drawn board that mean the post is a real photo or shows a real person. */
+    internal val REAL_PERSON_MARKERS: Set<String> = setOf("real_life", "real_person", "photo_(medium)", "irl")
 
-    /** A post: its tags, title and credited categories. */
-    fun allows(item: MediaItem): Boolean {
-        for (raw in item.tags) if (!allowsTag(raw)) return false
-        val title = item.title ?: return true
-        return allowsTitle(title)
+    private val EVERYWHERE: Set<String> = REAL_PERSON_FAKES
+    private val ON_REAL: Set<String> = REAL_NON_CONSENT + REAL_ASSAULT + REAL_BESTIALITY
+
+    /** Sources whose posts are drawn or animated (the boards, comics), unless tagged otherwise. */
+    private val DRAWN_SOURCES = setOf("booru", "nhentai", "comics", "philomena")
+    /** Boards on a drawn engine that host real photos. */
+    private val REAL_PHOTO_HOSTS = setOf("realbooru.com")
+
+    private val SPLIT = Regex("[\\s_\\-:/.,!?\\[\\]\"']+")
+
+    /** "hidden cam", "Hidden-Cam", "hidden_cam" → "hidden_cam". */
+    private fun norm(s: String): String =
+        s.trim().lowercase().split(SPLIT).filter { it.isNotEmpty() }.joinToString("_")
+
+    /** Every run of up to four consecutive words in [s], joined with "_": a phrase anywhere in it. */
+    private fun phrases(s: String, maxWords: Int = 4): Sequence<String> {
+        val words = s.lowercase().split(SPLIT).filter { it.isNotEmpty() }
+        return sequence {
+            for (i in words.indices) for (n in 1..maxWords) {
+                if (i + n > words.size) break
+                yield(words.subList(i, i + n).joinToString("_"))
+            }
+        }
     }
+
+    /** Whether a source (and, for boards, a host) carries photos or video of real people. */
+    fun isRealSource(sourceId: String, host: String? = null): Boolean {
+        if (sourceId !in DRAWN_SOURCES) return true
+        val h = host?.lowercase()?.removePrefix("www.") ?: return false
+        return h in REAL_PHOTO_HOSTS
+    }
+
+    /** Whether this post shows real people. */
+    fun isRealPeople(item: MediaItem): Boolean {
+        val host = item.pageUrl.substringAfter("://", "").substringBefore('/')
+        if (isRealSource(item.sourceId, host)) return true
+        return item.tags.any { norm(it) in REAL_PERSON_MARKERS }
+    }
+
+    /** A post: drop it only if a tag or its title clearly says it's one of the blocked kinds. */
+    fun allows(item: MediaItem): Boolean {
+        val real = isRealPeople(item)
+        for (raw in item.tags) if (!allowsTag(raw, real)) return false
+        val title = item.title ?: return true
+        return allowsText(title, real, checkMinors = false, isTitle = true)
+    }
+
+    /** Single words too ordinary in a title to mean the tag ("sex at the zoo"); still blocked as tags. */
+    private val NOT_ALONE_IN_TITLES = setOf("zoo")
 
     /** One tag or category name. */
-    fun allowsTag(tag: String): Boolean {
+    fun allowsTag(tag: String, realPeople: Boolean = true): Boolean {
         val t = norm(tag)
         if (t.isEmpty()) return true
-        if (t in TERMS) return false
-        return t.split(SPLIT).none { it in WORDS }
-    }
-
-    /** Free text (a title): any blocked word or phrase rules it out. */
-    fun allowsTitle(title: String): Boolean {
-        val lower = title.lowercase()
-        val words = lower.split(SPLIT).filter { it.isNotEmpty() }
-        if (words.any { it in WORDS }) return false
-        val padded = " " + words.joinToString(" ") + " "
-        return PHRASES.none { padded.contains(it) }
+        if (t in EVERYWHERE) return false
+        return !(realPeople && t in ON_REAL)
     }
 
     /**
-     * A search query, feed name or catalog entry: strict. Blocked if it is a blocked term, contains a
-     * blocked word or phrase, or fails [MinorsFilter.allowsText].
+     * Free text: a feed name, tag query or title. Blocked if any phrase in it is a blocked term (and,
+     * unless [checkMinors] is off, if it fails [MinorsFilter.allowsText]).
      */
-    fun allowsText(text: String): Boolean {
+    fun allowsText(text: String, realPeople: Boolean = true, checkMinors: Boolean = true, isTitle: Boolean = false): Boolean {
         if (text.isBlank()) return true
-        if (!MinorsFilter.allowsText(text)) return false
-        if (norm(text) in TERMS) return false
-        val words = text.lowercase().split(SPLIT).filter { it.isNotEmpty() }
-        if (words.any { it in TERMS || it in WORDS }) return false
-        val padded = " " + words.joinToString(" ") + " "
-        return PHRASES.none { padded.contains(it) }
+        if (checkMinors && !MinorsFilter.allowsText(text)) return false
+        for (p in phrases(text)) {
+            if (isTitle && p in NOT_ALONE_IN_TITLES) continue
+            if (p in EVERYWHERE) return false
+            if (realPeople && p in ON_REAL) return false
+        }
+        return true
+    }
+
+    /** A catalog feed: dropped only when its own name or tag is a blocked kind for its source. */
+    fun allowsFeed(sourceId: String, host: String?, name: String): Boolean =
+        allowsText(name, isRealSource(sourceId, host))
+
+    enum class Scope { NONE, DRAWN_ONLY, ALL }
+
+    /**
+     * Where a search may look: nowhere (the query can only mean minors or a real person's fake),
+     * only drawn sources (it can only mean one of the real-harm kinds, which fiction may still
+     * show), or everywhere (everything else, including every generic adult term).
+     */
+    fun queryScope(query: String): Scope = when {
+        !allowsText(query, realPeople = false) -> Scope.NONE
+        !allowsText(query, realPeople = true) -> Scope.DRAWN_ONLY
+        else -> Scope.ALL
     }
 }
