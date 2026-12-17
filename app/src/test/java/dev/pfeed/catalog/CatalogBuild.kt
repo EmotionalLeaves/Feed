@@ -130,6 +130,7 @@ class CatalogBuild {
         val passed = AtomicInteger()
         val broken = ConcurrentHashMap.newKeySet<String>()
         val perHostReport = ConcurrentHashMap<String, String>()
+        val discovered = ConcurrentHashMap<String, List<Candidate>>()
 
         coroutineScope {
             sites.map { site ->
@@ -140,6 +141,7 @@ class CatalogBuild {
                         emptyList()
                     }
                     println("CATALOG $host: ${candidates.size} candidates")
+                    discovered[host] = candidates
                     if (candidates.isEmpty()) { broken += "$host (its index answered nothing)"; return@async }
                     val gate = Semaphore(site.concurrency)
                     // Which kept feeds each item opened, for duplicate detection within the site.
@@ -193,6 +195,20 @@ class CatalogBuild {
         val unchecked = dev.pfeed.data.settings.SourceCatalog.redditSubs
             .filter { dev.pfeed.domain.filter.HardRules.allowsFeed("reddit", "reddit.com", it) }
             .distinctBy { it.lowercase() }
+        // rule34.xxx answers GitHub with 403 but works from phones; it uses Gelbooru's tag names, so
+        // Gelbooru's tags that passed here are listed for it too, unchecked.
+        val gelbooruPassed = discovered["gelbooru.com"].orEmpty().filter { c -> fresh.containsKey(CatalogStore.idOf(c.source, c.entry)) }
+        for (c in gelbooruPassed.take(perHostLimit)) {
+            val tag = c.name.replace(' ', '_')
+            val entry = json.encodeToString(dev.pfeed.data.settings.BooruFeed.serializer(), dev.pfeed.data.settings.BooruFeed("rule34.xxx", tag))
+            val id = CatalogStore.idOf("booru", entry)
+            if (fresh.containsKey(id)) continue
+            fresh[id] = CatalogFeed(
+                id = id, source = "booru", host = "rule34.xxx", entry = entry, name = c.name, kind = c.kind.code,
+                categories = Taxonomy.label(c.name, c.kind, drawn = true), items = 0, siteCount = 0, newest = 0,
+                checked = now, okStreak = 0, score = 0.25, thumb = null, verified = false,
+            )
+        }
         for (sub in unchecked) {
             val id = CatalogStore.idOf("reddit", sub)
             if (fresh.containsKey(id)) continue
