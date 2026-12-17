@@ -46,6 +46,13 @@ object BooruParser {
             // Gelbooru/rule34: file_url or sample_url
             val fileObj = p["file"] as? JsonObject
             val sampleObj = p["sample"] as? JsonObject
+            // e621 since late 2026: a bare array of posts with "files": {original: {url}, sample: {jpg, webp},
+            // preview: {jpg, webp}} and a flat "tags" array.
+            val files = p["files"] as? JsonObject
+            fun filesUrl(group: String, vararg keys: String): String? {
+                val g = files?.get(group) as? JsonObject ?: return null
+                return keys.firstNotNullOfOrNull { k -> (g[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } }
+            }
             fun nonBlank(v: String?) = v?.takeIf { it.isNotBlank() }
             // The original file decides what the post is (a GIF's or video's "sample" is a still).
             // Older gelbooru-engine boards (tbib) give no URLs at all, only "directory" + "image":
@@ -57,9 +64,10 @@ object BooruParser {
             val builtSample = if (dir != null && stem != null && str("sample") == "true") "https://$board/samples/$dir/sample_$stem.jpg" else null
             val builtPreview = if (dir != null && stem != null) "https://$board/thumbnails/$dir/thumbnail_$stem.jpg" else null
 
-            val file = nonBlank(str("file_url")) ?: nonBlank((fileObj?.get("url") as? JsonPrimitive)?.contentOrNull) ?: built
+            val file = nonBlank(str("file_url")) ?: nonBlank((fileObj?.get("url") as? JsonPrimitive)?.contentOrNull)
+                ?: filesUrl("original", "url") ?: built
             val sample = nonBlank(str("large_file_url")) ?: nonBlank(str("sample_url"))
-                ?: nonBlank((sampleObj?.get("url") as? JsonPrimitive)?.contentOrNull) ?: builtSample
+                ?: nonBlank((sampleObj?.get("url") as? JsonPrimitive)?.contentOrNull) ?: filesUrl("sample", "jpg", "webp", "url") ?: builtSample
             val type = MediaTypes.classify(file ?: sample ?: return@mapNotNull null) ?: return@mapNotNull null
             // Stills: show the board's sample (~850–1500 px, a few hundred KB) rather than the original,
             // which is often a 5–20 MB PNG and made images slow to appear. The original is kept for zoom.
@@ -70,12 +78,15 @@ object BooruParser {
 
             val preview = str("preview_file_url") ?: str("preview_url")
                 ?: ((p["preview"] as? JsonObject)?.get("url") as? JsonPrimitive)?.contentOrNull
+                ?: filesUrl("preview", "jpg", "webp", "url")
                 ?: builtPreview
 
             // e621 groups tags by category; use every category (general, species, character, …).
             val tagGroups = p["tags"] as? JsonObject
+            val tagArray = (p["tags"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
             val tagString = str("tag_string")
                 ?: str("tags")  // gelbooru/rule34/moebooru: space-separated string under "tags"
+                ?: tagArray?.joinToString(" ")  // e621 (new): a flat array
                 ?: tagGroups?.values?.flatMap { g -> (g as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty() }
                     ?.joinToString(" ")
             val tags = tagString?.split(Regex("\\s+"))?.filter { it.isNotBlank() }?.take(MAX_TAGS).orEmpty()
@@ -85,6 +96,7 @@ object BooruParser {
             // Community vote score: a quality prior for ranking. e621 nests it as {"total": n}.
             val score = (p["score"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
                 ?: ((p["score"] as? JsonObject)?.get("total") as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
+                ?: (((p["stats"] as? JsonObject)?.get("score") as? JsonObject)?.get("total") as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
                 ?: str("total_score")?.toDoubleOrNull()
                 ?: str("fav_count")?.toDoubleOrNull()
 

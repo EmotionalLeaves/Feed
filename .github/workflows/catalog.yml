@@ -14,7 +14,7 @@ on:
         default: "150"
       perHost:
         description: Most candidates per site
-        default: "400"
+        default: "3000"
       sources:
         description: Only these sites (comma-separated hosts; empty for all)
         default: ""
@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 300
     env:
       MINUTES: ${{ github.event.inputs.minutes || '150' }}
-      PER_HOST: ${{ github.event.inputs.perHost || '400' }}
+      PER_HOST: ${{ github.event.inputs.perHost || '3000' }}
       SOURCES: ${{ github.event.inputs.sources || '' }}
       GH_TOKEN: ${{ github.token }}
     steps:
