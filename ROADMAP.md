@@ -82,14 +82,16 @@ Re-check on the emulator: the download installs, index build time, search under 
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-17 | 7.9 | 979d112 | Released 7.9 (versionCode 978): same signer and app id, monkey 0/0, restore matched, cold start 1.2 s. At 34k feeds the emulator measured index build 28–32 s, search median 118 ms (worst 313 ms) and a category page at 735 ms, which is too slow at this size; fixed in the next row. |
+| 2026-12-17 | next release | 6b760a8 | Catalog speed at scale: the category index is built in SQL with its indexes made afterwards (locally 3.0 s → 1.2 s for 417k rows), category pages walk the (cat, score) index (locally under 1 ms), and search reads matches in score order. |
 | 2026-12-17 | — (CI) | a601736 | Catalog: 60,204 working feeds from 18 sites (plus 7,333 unchecked). Milestone 3 passed. Download 5.6 MB; delta chain live. |
-| 2026-12-17 | 7.9 (building) | 284a21e | Caught by the emulator before release: after downloading the smaller catalog, search found nothing (the full-text index was never built, because checking it read through to the feeds). The index is now always rebuilt after a full download. |
-| 2026-12-17 | 7.9 (building) | a84df11 | Faster feed updates: the catalog is rebuilt hourly, and every build is published as a link in a chain of small deltas. The app applies the chain from its own version on every open (at most every 5 minutes) and hourly in the background on any connection; a whole new catalog downloads only on unmetered connections. |
+| 2026-12-17 | 7.9 | 284a21e | Caught by the emulator before release: after downloading the smaller catalog, search found nothing (the full-text index was never built, because checking it read through to the feeds). The index is now always rebuilt after a full download. |
+| 2026-12-17 | 7.9 | a84df11 | Faster feed updates: the catalog is rebuilt hourly, and every build is published as a link in a chain of small deltas. The app applies the chain from its own version on every open (at most every 5 minutes) and hourly in the background on any connection; a whole new catalog downloads only on unmetered connections. |
 | 2026-12-17 | — (CI) | a601736 | Catalog builder: the time budget now holds (queued checks used to ignore it, so a shard could run for hours). Latest build: 30,561 working feeds from 15 sites, plus 3,428 unchecked (Reddit, rule34.xxx). |
 | 2026-12-17 | 7.8 | 0349f4b | Released 7.8 (versionCode 967): same signer and app id, monkey 0/0, restore matched. The first publish attempt got a temporary GitHub 403; the next run published it. |
 | 2026-12-17 | — (CI) | 24a2177 | Catalog: 25,160 working feeds from 10 sites in 20 minutes. Added the Gelbooru-engine boards (gelbooru, tbib, xbooru, realbooru, hypnohub); Konachan works again. Milestone 2 passed. |
-| 2026-12-17 | 7.9 (building) | dfbe256 | Catalog download about 6× smaller (2.1 MB instead of 13.3 MB for 25,000 feeds): the file carries only the feeds, and the phone builds the search and category indexes after downloading. 7.8 keeps getting the first layout. |
-| 2026-12-16 | 7.9 (building) | 26900b4 | A catalog feed page keeps its name after the app is restarted. |
+| 2026-12-17 | 7.9 | dfbe256 | Catalog download about 6× smaller (2.1 MB instead of 13.3 MB for 25,000 feeds): the file carries only the feeds, and the phone builds the search and category indexes after downloading. 7.8 keeps getting the first layout. |
+| 2026-12-16 | 7.9 | 26900b4 | A catalog feed page keeps its name after the app is restarted. |
 | 2026-12-16 | 7.8 | 98c8e56 | Feeds milestone 1 passed on the emulator: the catalog installed (1,126 feeds, 107 KB download), search median 3 ms and worst 13 ms, category page 23 ms, a catalog feed opened, cold start 1.1 s, monkey 0 crashes / 0 ANRs. |
 | 2026-12-16 | 7.8 | b48d5c2 | e621 posts load again: its API now answers a bare list with "files" groups and flat tags (tested on a real answer). |
 | 2026-12-16 | 7.8 | 298c914 | The main feed shows the catalog's first download as a small pill. |
