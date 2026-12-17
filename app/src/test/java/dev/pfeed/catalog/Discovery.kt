@@ -265,3 +265,39 @@ class TubeIndexDiscovery(
         )
     }
 }
+
+/**
+ * RedGIFs: its tag list (every tag with how many clips it has). Each tag is a feed of that tag's
+ * trending clips, the entry format the app's RedGIFs adapter pages through.
+ */
+class RedgifsDiscovery(private val http: HttpJson, private val minClips: Int = 200) : Discovery {
+    override val source = "redgifs"
+    override val host = "redgifs.com"
+    private val ua = mapOf("User-Agent" to "Mozilla/5.0 (Android; Mobile) PrivateFeed/2")
+
+    override suspend fun discover(limit: Int): List<Candidate> {
+        val token = try {
+            ((http.get(source, "https://api.redgifs.com/v2/auth/temporary", ua) as? JsonObject)?.get("token"))?.jsonPrimitive?.contentOrNull
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            println("CATALOG redgifs token failed: ${e.message}")
+            null
+        } ?: return emptyList()
+        val headers = ua + ("Authorization" to "Bearer $token")
+        val rows = try {
+            val root = http.get(source, "https://api.redgifs.com/v1/tags", headers)
+            ((root as? JsonObject)?.get("tags") as? JsonArray) ?: (root as? JsonArray)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            println("CATALOG redgifs tag list failed: ${e.message}")
+            null
+        } ?: return emptyList()
+        return rows.mapNotNull { r ->
+            val o = r as? JsonObject ?: return@mapNotNull null
+            val name = o["name"]?.jsonPrimitive?.contentOrNull?.trim() ?: return@mapNotNull null
+            val count = o["count"]?.jsonPrimitive?.intOrNull ?: 0
+            if (count < minClips || name.length < 2 || !HardRules.allowsFeed(source, host, name)) return@mapNotNull null
+            Candidate(source, host, name, name, FeedKind.TAG, count, drawn = false)
+        }.sortedByDescending { it.siteCount }.take(limit)
+    }
+}

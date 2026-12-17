@@ -41,6 +41,8 @@ class RedgifsAdapter @Inject constructor(
     override val requiresAuth = false
     override val maxConcurrency = 4
     override val entriesPerExtend = 8
+    /** Health checks read the first page, not a random one. */
+    override val probeToken: String? = "1"
 
     private val tokenMutex = Mutex()
     @Volatile private var cachedToken: String? = null
