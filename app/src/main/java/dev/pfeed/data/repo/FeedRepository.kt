@@ -268,7 +268,17 @@ class FeedSession(
             if (page.second == null || page.first.isEmpty()) catalogDone = true
             for (item in page.first) if (item.key !in shown && blocklist.allows(item)) { out += item; shown += item.key }
         }
-        val hint = if (out.isEmpty() && shown.isEmpty()) (errors.firstOrNull() ?: "Nothing here right now.") else null
+        // A feed the catalog builder couldn't check is checked here, on its first load.
+        var hint = if (out.isEmpty() && shown.isEmpty()) (errors.firstOrNull() ?: "Nothing here right now.") else null
+        if (!feed.verified && pages > 0) {
+            when {
+                out.isNotEmpty() -> catalog?.checkedOnPhone(feed.id, works = true)
+                errors.isEmpty() && catalogDone && shown.isEmpty() -> {
+                    catalog?.checkedOnPhone(feed.id, works = false)
+                    hint = "This feed came back empty, so it's been taken out of the catalog."
+                }
+            }
+        }
         return LoadResult(out, errors, endReached = catalogDone, hint = hint)
     }
 

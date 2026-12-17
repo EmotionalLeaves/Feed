@@ -247,6 +247,38 @@ class CatalogRepository @Inject constructor(
         }
     }
 
+    /**
+     * The result of the first load of a feed the catalog builder couldn't check (a source GitHub's
+     * servers can't reach): one that showed posts is marked checked; one the site answered with
+     * nothing at all is taken out of this phone's catalog. Errors (a site resting, no connection)
+     * decide nothing.
+     */
+    suspend fun checkedOnPhone(id: String, works: Boolean) = withContext(Dispatchers.IO) {
+        runCatching {
+            val database = synchronized(this@CatalogRepository) { db ?: open().also { db = it } }
+            val sql = database.openHelper.writableDatabase
+            if (works) {
+                sql.execSQL("UPDATE catalog_feed SET verified = 1, checked = ? WHERE id = ? AND verified = 0", arrayOf(System.currentTimeMillis() / 1000, id))
+                return@runCatching
+            }
+            sql.beginTransaction()
+            try {
+                // Its category rows first (catalog_cat points at the row), then the row itself.
+                sql.query("SELECT rowid FROM catalog_feed WHERE id = ? AND verified = 0", arrayOf(id)).use { c ->
+                    if (c.moveToFirst()) {
+                        val rowid = c.getLong(0)
+                        sql.execSQL("DELETE FROM catalog_cat WHERE feed = ?", arrayOf(rowid))
+                        sql.execSQL("DELETE FROM catalog_feed WHERE rowid = ?", arrayOf(rowid))
+                    }
+                }
+                sql.setTransactionSuccessful()
+            } finally {
+                sql.endTransaction()
+            }
+            dev.pfeed.CrashLog.note("catalog", "an unchecked feed was empty on its first load: taken out")
+        }
+    }
+
     private suspend fun applyDelta(d: CatalogDelta): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val database = synchronized(this@CatalogRepository) { db ?: open().also { db = it } }
