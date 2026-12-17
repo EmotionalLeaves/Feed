@@ -179,6 +179,10 @@ class CatalogRepository @Inject constructor(
         val database = synchronized(this) { db ?: open().also { db = it } }
         val sql = database.openHelper.writableDatabase
         var splitMs = 0L
+        // A one-off bulk build: a big page cache and sorting in memory keep it off the (slow) storage
+        // as much as possible; put back afterwards.
+        runCatching { sql.query("PRAGMA cache_size = -32768").use { it.moveToFirst() } }
+        runCatching { sql.query("PRAGMA temp_store = MEMORY").use { it.moveToFirst() } }
         val hasCategories = sql.query("SELECT 1 FROM catalog_feed_category LIMIT 1").use { it.moveToFirst() }
         if (!hasCategories) {
             // In SQL, not row by row from here: split each feed's ",a/b,c/d," into one row per category,
@@ -197,7 +201,7 @@ class CatalogRepository @Inject constructor(
                         FROM split WHERE rest <> '' AND instr(rest, ',') > 0
                     )
                     INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak)
-                    SELECT cat, id, score, newest, ok FROM split WHERE cat <> ''""",
+                    SELECT cat, id, score, newest, ok FROM split WHERE cat <> '' ORDER BY cat, id""",
                 )
                 sql.execSQL(
                     """INSERT OR IGNORE INTO catalog_feed_category (cat, id, score, newest, ok_streak)
@@ -216,6 +220,7 @@ class CatalogRepository @Inject constructor(
         // Always: the full-text table reads through to catalog_feed, so a select from it can't tell an
         // empty index from a built one (the download ships it empty).
         sql.execSQL("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild')")
+        runCatching { sql.query("PRAGMA cache_size = -2000").use { it.moveToFirst() } }
         val ms = System.currentTimeMillis() - started
         val detail = "categories split ${splitMs} ms, category indexes ${categoriesMs - splitMs} ms, search index ${ms - categoriesMs} ms"
         dev.pfeed.CrashLog.note("catalog", "indexes built in $ms ms ($detail)")
