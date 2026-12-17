@@ -15,43 +15,43 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
 
 <!-- catalog:start -->
-**Latest catalog build (2026-12-17 10:14 UTC): 92,655 working feeds from 18 sites** (plus 15,283 unchecked feeds from sources CI can't reach, which the app checks itself). 2,788 added, 0 removed, 17,979 checked this run (2,788 passed), 0 min. Next milestone: 250,000.
+**Latest catalog build (2026-12-17 11:02 UTC): 94,509 working feeds from 18 sites** (plus 15,283 unchecked feeds from sources CI can't reach, which the app checks itself). 1,854 added, 0 removed, 15,541 checked this run (1,854 passed), 0 min. Next milestone: 250,000.
 
 | Site | Feeds |
 |---|---|
+| tbib.org | 14,960 |
 | gelbooru.com | 14,756 |
-| tbib.org | 14,280 |
-| danbooru.donmai.us | 10,461 |
-| e621.net | 9,599 |
+| e621.net | 10,686 |
+| danbooru.donmai.us | 10,518 |
 | yande.re | 7,318 |
 | xbooru.com | 7,211 |
 | hypnohub.net | 5,200 |
-| porntrex.com | 4,996 |
+| porntrex.com | 5,005 |
 | xvideos.com | 4,838 |
 | realbooru.com | 4,533 |
-| pornhub.com | 3,156 |
+| pornhub.com | 3,174 |
 | aibooru.online | 2,992 |
 | konachan.com | 2,907 |
 | furbooru.org | 241 |
-| redtube.com | 61 |
+| redtube.com | 63 |
 | derpibooru.org | 49 |
 | tnaflix.com | 49 |
-| redgifs.com | 8 |
+| redgifs.com | 9 |
 
 | Category | Feeds |
 |---|---|
-| Acts | 39,616 |
-| Positions | 471 |
-| Bodies | 66,720 |
-| People | 4,090 |
-| Looks | 27,789 |
-| Kink & fetish | 9,520 |
-| Outfits | 15,949 |
-| Drawn, 3D & AI | 78,349 |
-| Formats | 17,185 |
-| Creators | 12,087 |
+| Acts | 40,670 |
+| Positions | 474 |
+| Bodies | 67,876 |
+| People | 4,140 |
+| Looks | 28,162 |
+| Kink & fetish | 9,727 |
+| Outfits | 16,077 |
+| Drawn, 3D & AI | 80,173 |
+| Formats | 17,479 |
+| Creators | 12,114 |
 
-Broken in the latest run: aibooru.online (its index answered nothing); e6ai.net (its index answered nothing); gelbooru.com (its index answered nothing); hypnohub.net (its index answered nothing); realbooru.com (its index answered nothing); xbooru.com (its index answered nothing)
+Broken in the latest run: aibooru.online (its index answered nothing); e6ai.net (its index answered nothing); eporner.com (its index answered nothing); gelbooru.com (its index answered nothing); hypnohub.net (its index answered nothing); konachan.com (its index answered nothing); realbooru.com (its index answered nothing); xbooru.com (its index answered nothing)
 <!-- catalog:end -->
 
 Content rules (narrow; every false positive is a bug), in the builder (a feed only when its own name is one of these), on items and in search: minors, real or depicted; real non-consent (hidden-camera footage, revenge porn, leaked or stolen intimate content, deepfakes of real people); actual assault footage; bestiality with real animals. Fiction, drawn, AI, role-play, kink and fetish content stays, whatever the category is called. The lists only grow in specificity, and a test pins every entry (`HardRules`, `MinorsFilter`).
