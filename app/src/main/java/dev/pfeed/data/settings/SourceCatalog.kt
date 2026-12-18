@@ -251,7 +251,8 @@ object SourceCatalog {
         "latex", "cosplay", "furry", "yiff", "futanari", "yuri", "gay", "trans", "selfie", "nsfwart",
     )
     /** Servers checked to answer tag timelines without an account. */
-    val MASTODON_HOSTS = listOf("mastodon.social", "mas.to", "mstdn.jp", "kinktroet.social", "rubber.social")
+    // Not rubber.social: it refuses tag timelines without an account (HTTP 422).
+    val MASTODON_HOSTS = listOf("mastodon.social", "mas.to", "mstdn.jp", "kinktroet.social", "cum.salon")
 
     val mastodonFeeds: List<MastodonFeed> = buildList {
         for (tag in mastodonTags) for (host in MASTODON_HOSTS) add(MastodonFeed(host, tag))

@@ -55,7 +55,7 @@ jobs:
           # Tube sites without an index of their own: their search for the performers the others list.
           # Fediverse servers: hashtag timelines, media marked sensitive only.
           - name: fediverse
-            sites: mastodon.social,mas.to,mstdn.jp,kinktroet.social,rubber.social
+            sites: mastodon.social,mas.to,mstdn.jp,kinktroet.social,cum.salon
             perHost: "450"
           - name: comics-nhentai
             sites: nhentai.net

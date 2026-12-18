@@ -40,7 +40,7 @@ class SourceDiscovery @Inject constructor(
             "mastodon.social", 
             "yiff.social", "lewd.town", "kinkies.com", "bdsmr.com",
             "femdom.social", "nsfwdone.social", "cum.salon", "ero.social",
-            "lewdland.social", "latex.social", "rubber.social",
+            "lewdland.social", "latex.social",
         )
 
         // Booru hosts to query when searching by tag (rule34/gelbooru are included but only

@@ -422,8 +422,8 @@ object DefaultSources {
         MastodonFeed("femdom.social", "bdsm"),
         MastodonFeed("femdom.social", "bondage"),
         // ── other adult instances ─────────────────────────────────────────────────
-        MastodonFeed("cum.salon"),
-        MastodonFeed("rubber.social"),
+        // Its public timeline needs an account (HTTP 401); its tag timelines don't.
+        MastodonFeed("cum.salon", "nsfw"),
         MastodonFeed("latex.social"),
         MastodonFeed("lewdland.social"),
         MastodonFeed("sex.social"),
@@ -472,9 +472,7 @@ object DefaultSources {
         MastodonFeed("femdom.social", "pegging"),
         MastodonFeed("kinktroet.social", "rope"),
         MastodonFeed("kinktroet.social", "spanking"),
-        MastodonFeed("sex.social", "amateur"),
         MastodonFeed("ero.social", "nude"),
-        MastodonFeed("rubber.social", "latex"),
     )
 
     /**
