@@ -111,6 +111,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-18 | — (CI) | — | Catalog at 377,685 working feeds (17,935 added, 2,738 removed). The Derpibooru/Furbooru fix worked: 687 and 1,115 of their tags pass now (before: 0). Each build's update is 1.7 MB, down from 2.5 MB, even with more feeds added. RedGIFs: its creator directory (trending, up to 40 pages) now joins the tag list as "u:name" feeds, and checks are spaced 2.5 s apart (was 1.5 s) to rest less on rate limits. |
 | 2026-12-18 | 7.21 (1039) | f4d6781 | Search folds -sses plurals too ("glasses" finds "glass", "kisses" finds "kiss"). Released, same signer. Cold start 1.4 s, catalog search median 53 ms, 0 crashes. |
 | 2026-12-18 | — (CI) | — | Tubes shard: 8,000 lookups per site (was 5,000), because the XVideos and Pornhub performer windows were hitting the cap. Noted: the TXXX-network sites (HotMovs, Upornia, HDZog, VXXX, TubePornClassic) can't sort search results by date, so their first page is mostly years old and few of their searches pass the 30-day rule. Their newest uploads are also about three weeks old. Left as is: the rule stays strict. |
 | 2026-12-18 | — (CI) | — | Smaller catalog updates: a re-check that changes nothing a phone would see (only the check time, streak or item count, or a small move in score or newest post) is no longer sent. Before, each build's update was about 2 MB because every re-checked feed went in. Background updates also skip mobile data when Data saver is on. |

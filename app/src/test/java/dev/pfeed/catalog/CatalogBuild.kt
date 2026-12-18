@@ -140,7 +140,7 @@ class CatalogBuild {
             Site(GelbooruTagDiscovery("hypnohub.net", http, json), booru, 2, 500),
         ).plus(TubeIndexDiscovery.sites(http).map { Site(it, tube, 2, 700) })
             .plus(TubeIndexDiscovery.searchOnly(http).map { Site(it, tube, 2, 700) })
-            .plus(Site(RedgifsDiscovery(http), redgifs, 1, 1_500))
+            .plus(Site(RedgifsDiscovery(http), redgifs, 1, 2_500))
             .plus(dev.pfeed.source.philomena.PhilomenaAdapter.HOSTS.keys.map { Site(PhilomenaDiscovery(it, http), philomena, 1, 800) })
             .filter { onlySources == null || it.discovery.host in onlySources }
         println("CATALOG sites: " + sites.joinToString { it.discovery.host })

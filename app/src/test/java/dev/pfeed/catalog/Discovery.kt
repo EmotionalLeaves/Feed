@@ -355,13 +355,55 @@ class RedgifsDiscovery(private val http: HttpJson, private val minClips: Int = 2
             println("CATALOG redgifs tag list failed: ${e.message}")
             null
         } ?: return emptyList()
-        return rows.mapNotNull { r ->
+        val tags = rows.mapNotNull { r ->
             val o = r as? JsonObject ?: return@mapNotNull null
             val name = o["name"]?.jsonPrimitive?.contentOrNull?.trim() ?: return@mapNotNull null
             val count = o["count"]?.jsonPrimitive?.intOrNull ?: 0
             if (count < minClips || name.length < 2 || !HardRules.allowsFeed(source, host, name)) return@mapNotNull null
             Candidate(source, host, name, name, FeedKind.TAG, count, drawn = false)
-        }.sortedByDescending { it.siteCount }.take(limit)
+        }.sortedByDescending { it.siteCount }.take(limit / 2)
+        return tags + creators(headers, limit - tags.size)
+    }
+
+    /**
+     * Creators, from RedGIFs' creator directory (trending first): each creator's own clips are a
+     * feed ("u:name", as RedgifsAdapter reads it). An answer in a shape this doesn't know is printed
+     * once, so the next build's log shows what to read.
+     */
+    private suspend fun creators(headers: Map<String, String>, limit: Int): List<Candidate> {
+        val out = LinkedHashMap<String, Candidate>()
+        var page = 1
+        var shown = false
+        while (out.size < limit && page <= CREATOR_PAGES) {
+            val root = try {
+                http.get(source, "https://api.redgifs.com/v2/creators/search?order=trending&count=100&page=$page", headers) as? JsonObject
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                println("CATALOG redgifs creators page $page failed: ${e.message}")
+                break
+            } ?: break
+            val items = listOf("items", "creators", "users").firstNotNullOfOrNull { root[it] as? JsonArray }
+            if (items == null) {
+                if (!shown) { println("CATALOG redgifs creators: unknown answer ${root.toString().take(300)}"); shown = true }
+                break
+            }
+            if (items.isEmpty()) break
+            for (it in items) {
+                val o = it as? JsonObject ?: continue
+                val name = listOf("username", "name").firstNotNullOfOrNull { k -> o[k]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { n -> n.isNotEmpty() } } ?: continue
+                val count = listOf("gifs", "publishedGifs", "gifCount").firstNotNullOfOrNull { k -> o[k]?.jsonPrimitive?.intOrNull } ?: 0
+                if (!HardRules.allowsFeed(source, host, name)) continue
+                out.putIfAbsent(name.lowercase(), Candidate(source, host, dev.pfeed.source.redgifs.RedgifsAdapter.USER_PREFIX + name, "@$name", FeedKind.PERFORMER, count, drawn = false))
+            }
+            page++
+            kotlinx.coroutines.delay(1_500)
+        }
+        println("CATALOG redgifs: ${out.size} creators from the directory")
+        return out.values.take(limit)
+    }
+
+    private companion object {
+        const val CREATOR_PAGES = 40
     }
 }
 
