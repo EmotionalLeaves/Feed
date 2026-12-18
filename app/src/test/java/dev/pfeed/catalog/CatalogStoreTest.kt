@@ -28,6 +28,9 @@ class CatalogStoreTest {
         val d = CatalogStore.delta(1, 2, a, b)
         assertEquals(setOf("b", "d"), d.upserts.map { it.id }.toSet())
         assertEquals(listOf("c"), d.removes)
+        // A re-check that only moves the check time and streak isn't sent.
+        val rechecked = a.mapValues { (_, f) -> f.copy(checked = f.checked + 3600, okStreak = f.okStreak + 1, items = f.items + 1) }
+        assertEquals(emptyList<String>(), CatalogStore.delta(1, 2, a, rechecked).upserts.map { it.id })
         dir.deleteRecursively()
     }
 

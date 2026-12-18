@@ -171,11 +171,21 @@ object CatalogStore {
     }
 
     /** What changed between two builds: new or changed feeds, and the ids that went. */
+    /**
+     * Whether a phone would see any difference: a re-check that only moves the check time, the
+     * streak, the item count, or the score or newest post a little isn't sent in the delta (every
+     * build re-checks tens of thousands of feeds; sending each made every delta megabytes).
+     */
+    fun sameToThePhone(b: CatalogFeed, a: CatalogFeed): Boolean =
+        b.source == a.source && b.host == a.host && b.entry == a.entry && b.name == a.name && b.kind == a.kind &&
+            b.categories == a.categories && b.thumb == a.thumb && b.verified == a.verified && b.siteCount == a.siteCount &&
+            kotlin.math.abs(b.score - a.score) < 0.03 && kotlin.math.abs(b.newest - a.newest) < 3 * 86_400
+
     fun delta(fromVersion: Long, toVersion: Long, before: Map<String, CatalogFeed>, after: Map<String, CatalogFeed>): CatalogDelta =
         CatalogDelta(
             fromVersion = fromVersion,
             toVersion = toVersion,
-            upserts = after.values.filter { before[it.id] != it },
+            upserts = after.values.filter { a -> before[a.id]?.let { b -> !sameToThePhone(b, a) } ?: true },
             removes = before.keys.filter { it !in after },
         )
 }
