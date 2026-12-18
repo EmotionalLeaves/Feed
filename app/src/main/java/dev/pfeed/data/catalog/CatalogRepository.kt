@@ -175,6 +175,7 @@ class CatalogRepository @Inject constructor(
             unpacked.use { input -> tmpDb.outputStream().buffered(1 shl 16).use { input.copyTo(it, 1 shl 16) } }
             tmpGz.delete()
             if (!looksValid(tmpDb)) throw IOException("the downloaded catalog isn't readable")
+            buildSearchIndex(tmpDb)
             swapIn(tmpDb)
             finishInstall()
             mirrorPrefs()
@@ -199,18 +200,29 @@ class CatalogRepository @Inject constructor(
      * The download comes with the category table built; only the search index is built here, once
      * per full download (deltas keep it up to date after).
      */
-    private fun finishInstall() {
+    /**
+     * Builds the search index in the downloaded file before it goes live: opened on its own with no
+     * journal and no syncing (it's a temporary file; if the app dies, the next start downloads again),
+     * which is several times quicker than building it inside the live, journaled database. The
+     * download ships the index empty, and a select from it can't tell empty from built, so it's
+     * always built here.
+     */
+    private fun buildSearchIndex(file: File) {
         val started = System.currentTimeMillis()
-        val database = synchronized(this) { db ?: open().also { db = it } }
-        val sql = database.openHelper.writableDatabase
-        runCatching { sql.query("PRAGMA cache_size = -32768").use { it.moveToFirst() } }
-        // Always: the full-text table reads through to catalog_feed, so a select from it can't tell an
-        // empty index from a built one (the download ships it empty).
-        sql.execSQL("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild')")
-        runCatching { sql.query("PRAGMA cache_size = -2000").use { it.moveToFirst() } }
+        android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE).use { d ->
+            runCatching { d.rawQuery("PRAGMA journal_mode = OFF", null).use { it.moveToFirst() } }
+            runCatching { d.execSQL("PRAGMA synchronous = OFF") }
+            runCatching { d.rawQuery("PRAGMA cache_size = -32768", null).use { it.moveToFirst() } }
+            d.execSQL("INSERT INTO catalog_fts(catalog_fts) VALUES('rebuild')")
+        }
         val ms = System.currentTimeMillis() - started
         dev.pfeed.CrashLog.note("catalog", "search index built in $ms ms")
-        if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog indexes built in $ms ms (search index only; categories come built)")
+        if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog indexes built in $ms ms (search index only, before going live; categories come built)")
+    }
+
+    private fun finishInstall() {
+        // Open the new catalog now, so the first screen that reads it doesn't wait for that.
+        synchronized(this) { db ?: open().also { db = it } }
     }
 
     /** A real SQLite file of this layout version, with feeds in it. */

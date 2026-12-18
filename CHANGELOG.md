@@ -1,5 +1,9 @@
 # Changelog
 
+## 7.24 — 2026-12-18
+
+- **Quicker first setup of the feed catalog** (now over 500,000 feeds): its search index is built before the catalog goes live, without the extra journal writing that made it slow.
+
 ## 7.23 — 2026-12-18
 
 Fediverse feeds that answer, nhentai fix
