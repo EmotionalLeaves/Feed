@@ -1,5 +1,53 @@
 # Changelog
 
+## 7.23 — 2026-12-18
+
+Fediverse feeds that answer, nhentai fix
+
+- **The newest-English nhentai feed works again.** It asked nhentai for a sort it no longer accepts.
+- **Default fediverse feeds that load.** rubber.social and sex.social no longer answer without an account, so they're gone; cum.salon is now its #nsfw hashtag.
+
+## 7.21 — 2026-12-18
+
+- **Plurals match in search.** "glasses" finds "glass", "kisses" finds "kiss".
+
+## 7.20 — 2026-12-18
+
+- **Derpibooru and Furbooru feeds show their newest posts first** in the catalog (their best-rated pages are mostly years old).
+- **Data saver respected.** With Data saver on, background catalog updates wait for Wi-Fi; opening the app still updates.
+
+## 7.19 — 2026-12-18
+
+- **Search shows results as they come in** without each site waiting for the others.
+
+## 7.18 — 2026-12-17
+
+- **Feeds for your search.** Search results open with a "N feeds for …" row that opens the feed catalog on the same words.
+- **Search pages stay on topic.** Tapping a tag or opening a followed search keeps only posts about it.
+- **Back after a while?** If the catalog updates since your last visit add up to more than the whole catalog, it downloads the whole catalog instead.
+- **"Not checked yet"** marks feeds from sites GitHub can't reach; the app checks each the first time you open it.
+- Feeds from sites blocked where you are stay out of sight unless you've set a proxy.
+
+## 7.16 — 2026-12-17
+
+Relevant search
+
+- **Whole words only:** "ass" no longer matches "class". Plurals count, filler words like "porn" and "video" are ignored, and a result needs all your words to count as a match.
+- **The feed catalog puts exact names first**, then names that start with your words.
+- **Your feed's interest searches** drop videos that aren't about the interest.
+
+## 7.15 — 2026-12-17
+
+- A site that refuses to load because of your state or region now shows as blocked where you are, with the proxy option.
+
+## 7.14 — 2026-12-17
+
+- **Half the first download.** The feed catalog downloads in a tighter format: about 12 MB instead of 21 MB.
+
+## 7.13 — 2026-12-17
+
+- **Settings shows the whole catalog:** every feed and how many sites they come from.
+
 ## 7.12 — 2026-12-17
 
 Quicker search, more feeds
