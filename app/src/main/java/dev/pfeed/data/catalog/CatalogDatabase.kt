@@ -167,6 +167,10 @@ interface CatalogDao {
     @Query("SELECT COUNT(*) FROM catalog_feed")
     suspend fun count(): Int
 
+    /** Whether there's any feed at all: one row read, not a count of half a million. */
+    @Query("SELECT EXISTS(SELECT 1 FROM catalog_feed LIMIT 1)")
+    suspend fun hasAny(): Boolean
+
     @Query("SELECT COUNT(*) FROM catalog_feed")
     fun countFlow(): Flow<Int>
 

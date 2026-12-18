@@ -77,10 +77,13 @@ class CatalogRepository @Inject constructor(
     suspend fun feedCount(): Int = withContext(Dispatchers.IO) { runCatching { dao().count() }.getOrDefault(0) }
 
     /** First launch: the whole catalog, unless one is already installed. */
-    suspend fun ensureInstalled(): Boolean = if (feedCount() > 0) true else lock.withLock {
+    suspend fun ensureInstalled(): Boolean = if (installed()) true else lock.withLock {
         // Checked again under the lock: two callers at launch would otherwise both download it.
-        if (feedCount() > 0) true else downloadFullLocked()
+        if (installed()) true else downloadFullLocked()
     }
+
+    /** Any catalog at all (cheap: one row, not a count; runs at every launch). */
+    private suspend fun installed(): Boolean = withContext(Dispatchers.IO) { runCatching { dao().hasAny() }.getOrDefault(false) }
 
     @Volatile private var lastRefreshAt = 0L
 
@@ -131,7 +134,7 @@ class CatalogRepository @Inject constructor(
     /** On opening the app: catch up with the latest build (at most every few minutes). */
     suspend fun refreshOnOpen(unmetered: Boolean) {
         if (System.currentTimeMillis() - lastRefreshAt < OPEN_REFRESH_GAP_MS) return
-        if (feedCount() == 0) ensureInstalled() else refresh(allowFull = unmetered)
+        if (!installed()) ensureInstalled() else refresh(allowFull = unmetered)
     }
 
     suspend fun downloadFull(): Boolean = lock.withLock { downloadFullLocked() }
