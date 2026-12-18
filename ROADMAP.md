@@ -106,7 +106,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds: keep the catalog healthy and growing.** Milestone 4 was reached at 261,028 working feeds; the catalog is at 431,685 from 63 sites, and the first download is about 17 MB as .xz. Builds keep running back to back. Watch each build's removed count and the emulator's speed numbers, and fix any slowdown before adding more sources. *Done when:* ongoing. Each audit checks that the 30-day, health, duplicate and name-match rules still hold.
+**Feeds: keep the catalog healthy and growing.** Milestone 4 was reached at 261,028 working feeds; the catalog is at 496,732 from 66 sites, and the first download is about 17 MB as .xz. Builds keep running back to back. Watch each build's removed count and the emulator's speed numbers, and fix any slowdown before adding more sources. *Done when:* ongoing. Each audit checks that the 30-day, health, duplicate and name-match rules still hold.
 
 ## Backlog
 
@@ -124,6 +124,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-18 | — (CI) | — | Catalog at 496,732 working feeds from 66 sites. xHamster (2,463 passed in its first build; its videos play in its own player) and YouPorn (1,320 passed) now get checked searches. YouPorn answered GitHub this time; its unchecked feeds stay as the fallback. Philomena tags need 250+ images, which saves about 1,950 Furbooru requests a build that found 2 feeds. |
 | 2026-12-18 | — (CI) | — | Catalog at 461,542 working feeds from 64 sites. YouPorn answers GitHub again (the app's own smoke test loads 36 videos from it there), so it moved from unchecked to checked: it joins the search-only tube sites. cum.salon's hashtags turned out mostly empty without an account (2 of 406 passed). |
 | 2026-12-18 | — (CI) | — | Catalog at 431,685 working feeds from 63 sites. nhentai's first build: 260 of 273 passed. |
 | 2026-12-18 | 7.23 (1049) | 60861ea | The fediverse default fixes listed under 7.22 (rubber.social and sex.social out, cum.salon as #nsfw). Released on the first attempt, same signer, with 7.22's changes (nhentai sort fix). Emulator at 452,982 catalog rows: cold start 1.5 s, catalog search median 6 ms, 0 crashes. Search relevance in the smoke test: 100% of shown results have every word of the search ("milf" 432 of 432, "cosplay" 390 of 390, "hentai" 340 of 340). |
