@@ -611,6 +611,171 @@ bhabhi: indian, desi, wife
 russkoe: russian
 domashnee: homemade, russian
 
+# more acts, kinks and terms
+blowbang: blowjob, group
+double blowjob: blowjob, threesome
+sloppy head: sloppy, blowjob
+head: blowjob, oral
+throating: deepthroat
+balls deep: deep, hardcore
+creampie compilation: creampie, compilation
+cumshot compilation: cumshot, compilation
+cum on tits: cumshot, tits
+cum on ass: cumshot, ass
+cum on feet: cumshot, feet
+pull out: cumshot
+huge cumshot: cumshot
+messy: sloppy, wet and messy
+drool: sloppy, spit
+spit roast: threesome, mmf
+eiffel tower: threesome, mmf
+train: gangbang
+reverse gangbang: group, orgy
+lesbian strapon: strapon, lesbian
+tribadism: scissoring
+boob sucking: breast sucking, tits
+nipple play: nipples
+nipples: nipple, tits
+puffy nipples: nipples
+big nipples: nipples
+pussy: vagina, pussy licking
+big dick: big cock, huge cock, monster cock
+big cock: big dick
+huge cock: big dick
+monster cock: big dick
+small dick: small penis
+uncut: foreskin, uncircumcised
+bulge: big dick
+cock worship: blowjob, worship
+ball sucking: balls, licking
+balls: ball sucking
+thighs: thick thighs, legs
+thigh job: thighjob
+thighjob: thigh job
+armpit: armpits
+navel: belly
+butthole: anus, asshole
+gape: gaping, anal
+gaping: gape, anal
+prolapse: gaping
+anal toys: anal, toys
+butt plug: plug, anal toys
+plug: butt plug
+anal beads: anal toys
+fucking machine: machine, toys
+sybian: toys, riding
+magic wand: vibrator, hitachi
+hitachi: magic wand, vibrator
+remote vibrator: vibrator, public
+chastity: chastity cage, denial
+orgasm denial: edging, denial
+mutual masturbation: masturbation, couple
+jerking: masturbation, handjob
+stroking: handjob, masturbation
+cumming together: orgasm, couple
+moaning orgasm: orgasm, moaning
+shaking orgasm: orgasm
+real orgasm: orgasm, amateur
+female orgasm: orgasm
+male orgasm: cumshot
+loud moaning: moaning
+dirty talking: dirty talk
+roleplay sex: roleplay
+fantasy roleplay: roleplay, fantasy
+nurse roleplay: nurse
+teacher roleplay: teacher
+boss roleplay: boss, office
+maid roleplay: maid
+stepfamily: taboo
+step fantasy: taboo
+sugar daddy: older man, daddy
+age gap: older man
+older woman: mature, milf
+older man: dilf, mature man
+cougar sex: cougar
+virgin: first time
+debut: first time
+first anal: anal, first time
+first lesbian: lesbian, first time
+exam: doctor
+gyno: doctor, exam
+spa: massage
+happy ending: massage, handjob
+public sex: public, outdoor
+caught masturbating: caught, masturbation
+voyeur roleplay: roleplay
+exhibitionism: exhibitionist
+nude: naked
+naked: nude
+topless: tits
+bottomless: pussy
+see through: sheer
+sheer: see through
+wet: shower, pool
+oil: oiled
+bubble bath: bath
+hot tub: jacuzzi, pool
+jacuzzi: hot tub
+balcony: outdoor
+rooftop: outdoor
+park: outdoor, public
+train sex: public
+plane: public
+elevator: public
+fitting room: changing room, public
+changing room: fitting room
+stairs: home
+garage: home
+barn: outdoor, farm
+farm: outdoor
+night: dark
+sunrise: morning
+after party: party
+festival: party, public
+bachelor party: party, stripper
+bachelorette: party, stripper
+cosplayer: cosplay
+superhero: cosplay
+princess: cosplay, fantasy
+witch: cosplay, fantasy
+vampire: fantasy
+demon: fantasy, monster
+succubus: demon, fantasy
+alien: monster, fantasy
+robot: android
+android: robot
+mermaid: fantasy
+catgirl: neko, cosplay
+neko: catgirl
+bunny: bunny girl, cosplay
+bunny girl: bunny
+kitsune: fox girl
+fox girl: kitsune
+dragon: monster, fantasy
+orc: monster, fantasy
+goblin: monster
+slime: monster
+gamer: gaming, gamer girl
+gamer girl: gamer
+streamer: gamer, webcam
+egirl: alt, gamer girl
+tomboy: short hair
+short hair: pixie cut
+long hair: hair
+braids: hair
+ponytail: hair
+curly hair: curly
+dreadlocks: hair
+bald: shaved
+freckles: redhead
+dimples: cute
+tan: tanned, tan lines
+tan lines: tan, bikini
+tanned: tan
+pale: white
+olive skin: tan
+dark skin: ebony
+
 # emoji
 🍑: ass, big ass, booty
 🍆: dick, cock, big dick
