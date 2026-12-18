@@ -270,6 +270,8 @@ class TubeIndexDiscovery(
                     val term = java.net.URLDecoder.decode(slug, "UTF-8")
                         // XVideos model pages carry suffixes: "riley-reid-1-model", "rosie-rider-model2".
                         .replace(Regex("(-\\d+)?-model\\d*$"), "").replace(Regex("-\\d+$"), "")
+                        // Eporner adds a short id to some names: "alina-lopez-oq8l2".
+                        .replace(Regex("-(?=[a-z]*\\d)[a-z0-9]{5}$"), "")
                         .replace('-', ' ').replace('+', ' ').trim()
                     if (term.length < 2 || term.length > 60 || !seen.add(term.lowercase())) continue
                     found++
@@ -323,7 +325,11 @@ class TubeIndexDiscovery(
                 Index("https://www.pornhub.com/categories", Regex("""<a href="/video\?c=\d+" alt="([^"]+)""""), FeedKind.CATEGORY),
                 Index("https://www.pornhub.com/pornstars?page={page}", Regex("""href="/pornstar/([a-z0-9-]+)""""), FeedKind.PERFORMER, maxPages = 1500, window = 150),
             )),
-            TubeIndexDiscovery("eporner.com", http, listOf(Index("https://www.eporner.com/cats/", Regex("""href="/cat/([a-z0-9-]+)/""""), FeedKind.CATEGORY))),
+            TubeIndexDiscovery("eporner.com", http, listOf(
+                Index("https://www.eporner.com/cats/", Regex("""href="/cat/([a-z0-9-]+)/""""), FeedKind.CATEGORY),
+                // Its performer list, A to Z, a different stretch each build.
+                Index("https://www.eporner.com/pornstar-list/{page}/", Regex("""href="/pornstar/([a-z0-9-]+)/""""), FeedKind.PERFORMER, maxPages = 1200, window = 100),
+            )),
             TubeIndexDiscovery("redtube.com", http, listOf(Index("https://www.redtube.com/categories", Regex("""href="/redtube/([a-z0-9-]+)""""), FeedKind.CATEGORY))),
             TubeIndexDiscovery("tnaflix.com", http, listOf(Index("https://www.tnaflix.com/categories", Regex("""href="(?:https://www\.tnaflix\.com)?/([a-z0-9-]+)-porn""""), FeedKind.CATEGORY))),
         )
