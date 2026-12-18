@@ -99,6 +99,12 @@ class QueryMatchTest {
         assertTrue(Q.score(t("Riley Reid solo"), "riley reid") > Q.score(t("Reid meets Riley"), "riley reid"))
     }
 
+    @Test fun `plural forms meet their singular`() {
+        assertTrue(Q.score(t("Girl with glasses"), "glass") >= Q.MATCH)
+        assertTrue(Q.score(t("Sweet kisses"), "kiss") >= Q.MATCH)
+        assertTrue(Q.score(t("Two pussies"), "pussy") >= Q.MATCH)
+    }
+
     @Test fun `run-together tags count`() {
         assertTrue(Q.score(t(tags = listOf("bigtits")), "big tits") >= Q.MATCH)
     }

@@ -35,7 +35,7 @@ object QueryMatch {
 
     private fun fold(w: String): String = when {
         w.length > 4 && w.endsWith("ies") -> w.dropLast(3) + "y"
-        w.length > 4 && (w.endsWith("ches") || w.endsWith("shes") || w.endsWith("xes")) -> w.dropLast(2)
+        w.length > 4 && (w.endsWith("ches") || w.endsWith("shes") || w.endsWith("xes") || w.endsWith("sses")) -> w.dropLast(2)
         w.length > 3 && w.endsWith("s") && !w.endsWith("ss") && !w.endsWith("us") -> w.dropLast(1)
         else -> w
     }
