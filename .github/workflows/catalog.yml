@@ -53,6 +53,10 @@ jobs:
             sites: redgifs.com,derpibooru.org,furbooru.org
             perHost: "10000"
           # Tube sites without an index of their own: their search for the performers the others list.
+          # Fediverse servers: hashtag timelines, media marked sensitive only.
+          - name: fediverse
+            sites: mastodon.social,mas.to,mstdn.jp,kinktroet.social,rubber.social
+            perHost: "450"
           - name: tube-search-a1
             sites: tube8.com,empflix.com,pornhat.com,porndig.com,perfectgirls.xxx,ok.xxx,porngo.com,3movs.com
             perHost: "5000"

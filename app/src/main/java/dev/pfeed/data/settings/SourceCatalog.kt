@@ -245,13 +245,13 @@ object SourceCatalog {
 
     // ── Mastodon ────────────────────────────────────────────────────────────────
 
-    private val mastodonTags = listOf(
+    val mastodonTags = listOf(
         "nsfw", "porn", "nude", "nudes", "lewd", "hentai", "rule34", "bdsm", "bondage", "kink", "shibari",
         "femdom", "amateur", "boobs", "ass", "pussy", "cock", "blowjob", "anal", "cum", "milf", "feet",
         "latex", "cosplay", "furry", "yiff", "futanari", "yuri", "gay", "trans", "selfie", "nsfwart",
     )
     /** Servers checked to answer tag timelines without an account. */
-    private val MASTODON_HOSTS = listOf("mastodon.social", "mas.to", "mstdn.jp", "kinktroet.social", "rubber.social")
+    val MASTODON_HOSTS = listOf("mastodon.social", "mas.to", "mstdn.jp", "kinktroet.social", "rubber.social")
 
     val mastodonFeeds: List<MastodonFeed> = buildList {
         for (tag in mastodonTags) for (host in MASTODON_HOSTS) add(MastodonFeed(host, tag))

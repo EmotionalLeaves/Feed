@@ -450,3 +450,22 @@ class PhilomenaDiscovery(override val host: String, private val http: HttpJson, 
         return out
     }
 }
+
+
+/**
+ * Fediverse hashtag timelines (media posts only) on one server: the app's own tags plus the tube
+ * sites' tag and category names written as hashtags. Entry = a MastodonFeed, as the app stores it.
+ */
+class MastodonDiscovery(override val host: String, private val json: kotlinx.serialization.json.Json, private val tags: List<String>) : Discovery {
+    override val source = dev.pfeed.source.parse.MastodonParser.SOURCE_ID
+
+    override suspend fun discover(limit: Int): List<Candidate> = tags.asSequence()
+        .map { it.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "") }
+        .filter { it.length >= 3 && HardRules.allowsFeed(source, host, it) }
+        .distinct()
+        .take(limit)
+        .map { tag ->
+            val entry = json.encodeToString(dev.pfeed.data.settings.MastodonFeed.serializer(), dev.pfeed.data.settings.MastodonFeed(host, tag))
+            Candidate(source, host, entry, "#$tag", FeedKind.TAG, 0, drawn = false)
+        }.toList()
+}

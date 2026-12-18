@@ -117,6 +117,7 @@ class CatalogBuild {
         val tube = dev.pfeed.source.tube.TubeAdapter(http, dev.pfeed.data.repo.BlockRepository(NoBlocks, settings), settings)
         val redgifs = dev.pfeed.source.redgifs.RedgifsAdapter(http)
         val philomena = dev.pfeed.source.philomena.PhilomenaAdapter(http)
+        val mastodon = dev.pfeed.source.mastodon.MastodonAdapter(settings, http, json)
         val blocklist = Blocklist()
 
         val (prevVersion, previous) = CatalogStore.read(System.getProperty("catalog.previous")?.let(::File))
@@ -126,6 +127,10 @@ class CatalogBuild {
         val mode = System.getProperty("catalog.mode") ?: "full"
 
         data class Site(val discovery: Discovery, val adapter: CachingAdapter, val concurrency: Int, val spacingMs: Long)
+        // Hashtags for the fediverse servers: the app's own, then the tube sites' best tag names.
+        val fediTags = dev.pfeed.data.settings.SourceCatalog.mastodonTags + previous.values.asSequence()
+            .filter { it.source == "tube" && it.verified && (it.kind == dev.pfeed.domain.catalog.FeedKind.TAG.code || it.kind == dev.pfeed.domain.catalog.FeedKind.CATEGORY.code) }
+            .sortedByDescending { it.score }.map { it.name }.distinctBy { it.lowercase() }.take(400).toList()
         val sites = listOf<Site>(
             Site(BooruTagDiscovery("danbooru.donmai.us", BooruTagDiscovery.Engine.DANBOORU, http, json), booru, 2, 250),
             Site(BooruTagDiscovery("aibooru.online", BooruTagDiscovery.Engine.DANBOORU, http, json), booru, 2, 250),
@@ -142,6 +147,7 @@ class CatalogBuild {
             .plus(TubeIndexDiscovery.searchOnly(http).map { Site(it, tube, 2, 700) })
             .plus(Site(RedgifsDiscovery(http), redgifs, 1, 2_500))
             .plus(dev.pfeed.source.philomena.PhilomenaAdapter.HOSTS.keys.map { Site(PhilomenaDiscovery(it, http), philomena, 1, 800) })
+            .plus(dev.pfeed.data.settings.SourceCatalog.MASTODON_HOSTS.map { Site(MastodonDiscovery(it, json, fediTags), mastodon, 1, 1_500) })
             .filter { onlySources == null || it.discovery.host in onlySources }
         println("CATALOG sites: " + sites.joinToString { it.discovery.host })
 
@@ -411,7 +417,8 @@ class CatalogBuild {
         } catch (e: Exception) {
             return Outcome(null, emptyList(), error = true, why = e.message ?: e.javaClass.simpleName)
         }
-        val ok = items.filter { blocklist.allows(it) }
+        // Fediverse timelines mix in everyday posts: only media its posters marked sensitive counts.
+        val ok = items.filter { blocklist.allows(it) && (c.source != dev.pfeed.source.parse.MastodonParser.SOURCE_ID || it.extras["sensitive"] == "true") }
         if (ok.size < MIN_ITEMS) return Outcome(null, emptyList(), error = false, why = "${items.size} items, ${ok.size} after the content rules")
         if (c.matchName && !NameMatch.about(c.name, ok)) return Outcome(null, emptyList(), error = false, why = "search results aren't about ${c.name}")
         // Real dates only: a date guessed from a post's place in a "newest" list says nothing about age.
@@ -434,7 +441,9 @@ class CatalogBuild {
             score = score(newest, now, c.siteCount, streak),
             thumb = ok.firstNotNullOfOrNull { it.thumbnailUrl },
         )
-        return Outcome(feed, ok.take(8).map { it.key }, error = false, creators = ok.mapNotNull { it.creator?.trim()?.takeIf { n -> n.isNotEmpty() } }.distinct())
+        // Fediverse posts reach many servers under different ids: compare them by the original post's address.
+        val keys = if (c.source == dev.pfeed.source.parse.MastodonParser.SOURCE_ID) ok.take(8).map { it.pageUrl } else ok.take(8).map { it.key }
+        return Outcome(feed, keys, error = false, creators = ok.mapNotNull { it.creator?.trim()?.takeIf { n -> n.isNotEmpty() } }.distinct())
     }
 
     private fun score(newest: Long?, now: Long, siteCount: Int, streak: Int): Double {
