@@ -103,7 +103,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds: keep the catalog healthy and growing.** Milestone 4 was reached at 261,028 working feeds; the catalog is at 396,160 from 53 sites, and the first download is about 17 MB as .xz. Builds keep running back to back. Watch each build's removed count and the emulator's speed numbers, and fix any slowdown before adding more sources. *Done when:* ongoing. Each audit checks that the 30-day, health, duplicate and name-match rules still hold.
+**Feeds: keep the catalog healthy and growing.** Milestone 4 was reached at 261,028 working feeds; the catalog is at 431,685 from 63 sites, and the first download is about 17 MB as .xz. Builds keep running back to back. Watch each build's removed count and the emulator's speed numbers, and fix any slowdown before adding more sources. *Done when:* ongoing. Each audit checks that the 30-day, health, duplicate and name-match rules still hold.
 
 ## Backlog
 
@@ -121,7 +121,8 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
-| 2026-12-18 | 7.23 (building) | — | The fediverse default fixes listed under 7.22 (rubber.social and sex.social out, cum.salon as #nsfw). |
+| 2026-12-18 | — (CI) | — | Catalog at 431,685 working feeds from 63 sites. nhentai's first build: 260 of 273 passed. |
+| 2026-12-18 | 7.23 (1049) | 60861ea | The fediverse default fixes listed under 7.22 (rubber.social and sex.social out, cum.salon as #nsfw). Released on the first attempt, same signer, with 7.22's changes (nhentai sort fix). Emulator at 452,982 catalog rows: cold start 1.5 s, catalog search median 6 ms, 0 crashes. Search relevance in the smoke test: 100% of shown results have every word of the search ("milf" 432 of 432, "cosplay" 390 of 390, "hentai" 340 of 340). |
 | 2026-12-18 | — (CI) | — | Catalog at 416,209 working feeds from 62 sites (20,454 added, 405 removed). New sources: fediverse hashtag feeds (about 935 from 4 servers) and the five added tube sites (Analdin brought 2,257). RedGIFs stays slow: about 285 checks per build because it limits requests, and the builder respects that limit (spreading its checks over several runners to get around it is not done). |
 | 2026-12-18 | 7.22 (not published) | b77ece7 | Fix: the app's "newest English" nhentai feed asked for sort "recent", which nhentai rejects (HTTP 400); it now asks for "date". New catalog source: nhentai's tag directory (tags, artists, parodies, characters, groups; most-used first), each one a newest-first search, in its own shard. nhentai's own pace allows about 380 checks per build. Trial: 5 of 6 passed. Also fediverse fixes. rubber.social refuses timelines without an account (HTTP 422), so it's gone from the defaults and the catalog. cum.salon's public timeline needs an account (401) but its tag timelines work, so its default is now #nsfw and it joined the catalog. sex.social isn't a Mastodon server (404), so it's gone. Tests passed; publishing hit GitHub's passing HTTP 403 again, so the publish step now retries (60861ea). Its changes ship in 7.23. |
 | 2026-12-18 | — (CI) | — | Catalog at 396,160 working feeds (19,599 added, 1,124 removed). More sources: Rule34Video, Erome, Analdin, TheGay and Shemalez joined the search-only tube sites (new shard); Eporner's performer list, 1,200 pages read in windows, feeds the cross-site performer pool. |
