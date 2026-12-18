@@ -15,76 +15,76 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
 
 <!-- catalog:start -->
-**Latest catalog build (2026-12-18 01:44 UTC): 362,488 working feeds from 53 sites** (plus 21,288 unchecked feeds from sources CI can't reach, which the app checks itself). 14,682 added, 6,037 removed, 157,329 checked this run (41,875 passed), 40 min. 250,000 reached: keep it healthy and growing.
+**Latest catalog build (2026-12-18 02:34 UTC): 377,685 working feeds from 53 sites** (plus 21,288 unchecked feeds from sources CI can't reach, which the app checks itself). 17,935 added, 2,738 removed, 155,088 checked this run (32,776 passed), 40 min. 250,000 reached: keep it healthy and growing.
 
 | Site | Feeds |
 |---|---|
-| xvideos.com | 33,437 |
-| tbib.org | 17,197 |
-| pornone.com | 17,162 |
+| xvideos.com | 34,300 |
+| pornone.com | 17,737 |
+| tbib.org | 17,224 |
 | porntrex.com | 16,650 |
 | gelbooru.com | 14,758 |
-| e621.net | 14,474 |
-| drtuber.com | 12,951 |
-| anysex.com | 12,740 |
-| nuvid.com | 12,720 |
-| iceporn.com | 12,545 |
-| tube8.com | 12,093 |
-| zbporn.com | 10,840 |
-| danbooru.donmai.us | 10,735 |
-| perfectgirls.xxx | 9,786 |
-| ok.xxx | 9,756 |
-| youjizz.com | 9,236 |
-| empflix.com | 8,564 |
-| 3movs.com | 8,277 |
-| alotporn.com | 7,843 |
+| e621.net | 14,476 |
+| drtuber.com | 13,806 |
+| nuvid.com | 13,621 |
+| iceporn.com | 13,427 |
+| anysex.com | 13,303 |
+| tube8.com | 12,269 |
+| zbporn.com | 11,532 |
+| danbooru.donmai.us | 10,736 |
+| perfectgirls.xxx | 10,135 |
+| ok.xxx | 10,098 |
+| youjizz.com | 9,509 |
+| 3movs.com | 9,030 |
+| alotporn.com | 8,709 |
+| empflix.com | 8,625 |
+| katestube.com | 8,235 |
+| fetishshrine.com | 8,213 |
+| vikiporn.com | 8,010 |
+| pornwhite.com | 7,796 |
+| pornicom.com | 7,677 |
+| porngo.com | 7,590 |
 | xbooru.com | 7,528 |
-| katestube.com | 7,360 |
-| fetishshrine.com | 7,339 |
 | yande.re | 7,318 |
-| porngo.com | 7,312 |
-| vikiporn.com | 7,189 |
-| pornwhite.com | 6,935 |
-| pornicom.com | 6,880 |
-| thisvid.com | 6,565 |
+| thisvid.com | 6,661 |
 | tnaflix.com | 6,105 |
 | hypnohub.net | 5,200 |
 | realbooru.com | 4,545 |
-| pornhat.com | 4,356 |
+| pornhat.com | 4,492 |
 | pornhub.com | 4,197 |
-| hclips.com | 3,477 |
+| hclips.com | 3,619 |
 | aibooru.online | 3,056 |
 | konachan.com | 2,907 |
-| xfreehd.com | 2,197 |
+| xfreehd.com | 2,205 |
 | redtube.com | 1,712 |
-| inporn.com | 1,604 |
-| txxx.com | 1,150 |
-| manysex.com | 1,060 |
-| hdzog.com | 945 |
-| vxxx.com | 595 |
-| upornia.com | 514 |
+| inporn.com | 1,662 |
+| furbooru.org | 1,412 |
+| txxx.com | 1,184 |
+| manysex.com | 1,137 |
+| hdzog.com | 976 |
+| derpibooru.org | 737 |
+| vxxx.com | 621 |
+| freeporn8.com | 532 |
+| bigtitslust.com | 531 |
+| upornia.com | 521 |
 | eporner.com | 505 |
-| freeporn8.com | 498 |
-| bigtitslust.com | 496 |
-| tubepornclassic.com | 457 |
-| furbooru.org | 297 |
-| hotmovs.com | 204 |
-| porndig.com | 139 |
-| derpibooru.org | 50 |
-| redgifs.com | 32 |
+| tubepornclassic.com | 473 |
+| hotmovs.com | 208 |
+| porndig.com | 140 |
+| redgifs.com | 35 |
 
 | Category | Feeds |
 |---|---|
-| Acts | 59,989 |
-| Positions | 1,077 |
-| Bodies | 85,352 |
-| People | 18,023 |
-| Looks | 39,124 |
-| Kink & fetish | 15,626 |
-| Outfits | 17,862 |
-| Drawn, 3D & AI | 88,555 |
-| Formats | 21,326 |
-| Creators | 224,953 |
+| Acts | 61,675 |
+| Positions | 1,103 |
+| Bodies | 87,112 |
+| People | 18,449 |
+| Looks | 39,563 |
+| Kink & fetish | 15,916 |
+| Outfits | 17,987 |
+| Drawn, 3D & AI | 90,460 |
+| Formats | 21,424 |
+| Creators | 237,971 |
 
 Broken in the latest run: aibooru.online (its index answered nothing); e6ai.net (its index answered nothing); hypnohub.net (its index answered nothing); realbooru.com (its index answered nothing); xbooru.com (its index answered nothing)
 <!-- catalog:end -->
