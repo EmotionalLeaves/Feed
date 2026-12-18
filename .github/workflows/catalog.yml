@@ -48,7 +48,7 @@ jobs:
             perHost: "50000"
           - name: tubes
             sites: xvideos.com,pornhub.com,eporner.com,redtube.com,tnaflix.com,porntrex.com
-            perHost: "5000"
+            perHost: "8000"
           - name: clips-philomena
             sites: redgifs.com,derpibooru.org,furbooru.org
             perHost: "5000"
