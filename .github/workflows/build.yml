@@ -256,4 +256,11 @@ jobs:
             if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" > /dev/null; then RANGE="$PREV..HEAD"; else RANGE="-20"; fi
             git log $RANGE --no-merges --format='- %s' | grep -v '\[skip ci\]' > notes.md || true
           fi
-          gh release create "v$VER" "PrivateFeed-$VER.apk" --title "$VER" --notes-file notes.md --target "$GITHUB_SHA" --latest
+          # GitHub sometimes answers release creation with a passing HTTP 403 ("Resource not accessible
+          # by integration"; seen with 7.8, 7.17 and 7.22): try again a few times before failing.
+          for attempt in 1 2 3 4; do
+            if gh release create "v$VER" "PrivateFeed-$VER.apk" --title "$VER" --notes-file notes.md --target "$GITHUB_SHA" --latest; then exit 0; fi
+            gh release view "v$VER" > /dev/null 2>&1 && { echo "v$VER exists now"; exit 0; }
+            echo "release attempt $attempt failed; waiting"; sleep $((attempt * 45))
+          done
+          exit 1
