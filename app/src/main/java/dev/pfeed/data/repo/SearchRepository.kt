@@ -41,6 +41,17 @@ data class SearchResult(
  * Each source itself searches all of its servers in parallel with per-server deadlines; here each
  * source gets up to [MAX_PER_SOURCE] results (several pages) within [PER_SOURCE_TIMEOUT_MS].
  */
+/** One source's results merged in: what to build the shown list from (see SearchRepository.search). */
+private class Merged(
+    val show: List<MediaItem>,
+    val scores: Map<String, Double>,
+    val errors: List<String>,
+    val pending: Int,
+    val withResults: Int,
+    val timings: Map<String, Long>,
+    val seq: Int,
+)
+
 @Singleton
 class SearchRepository @Inject constructor(
     private val registry: SourceRegistry,
@@ -94,14 +105,59 @@ class SearchRepository @Inject constructor(
         var pending = adapters.size
         var withResults = 0
         val timings = LinkedHashMap<String, Long>()
+        var lastEmit = 0L
+        var emitSeq = 0
+        var sentSeq = 0
+        val emitLock = Mutex()
+
+        var trailing = false
+        // Under [lock]: the list to show, from everything merged so far.
+        fun buildMerged(): Merged {
+            lastEmit = System.currentTimeMillis()
+            // Partial matches (some of the words) fill in only while real matches are few, and
+            // items with nothing in common with the query show only if nothing matches at all.
+            val show = when {
+                matched.size >= MIN_MATCHES -> collected.filter { it.key in matched }
+                matched.isNotEmpty() || partial.isNotEmpty() -> collected.filter { it.key in matched || it.key in partial }
+                else -> collected.toList()
+            }
+            return Merged(show, HashMap(scores), errors.toList(), pending, withResults, LinkedHashMap(timings), ++emitSeq)
+        }
+        // Outside [lock]: dedup, collapse and mix, then send; an older list that finishes after a
+        // newer one isn't sent.
+        suspend fun emit(merged: Merged) {
+            val snapshot = emitLock.withLock {
+                if (merged.seq < sentSeq) return@withLock null
+                sentSeq = merged.seq
+                // Search is latency-bound: dedup on titles/durations plus any hashes already memoised.
+                val unique = Deduplicator().filter(merged.show, hasher.cached(merged.show))
+                // One scene, one row: the same upload from another site (or another cut of it)
+                // often has a slightly different title, so the hash/title dedup above misses it.
+                val once = collapseScenes(unique.sortedByDescending { merged.scores[it.key] ?: 0.0 })
+                SearchResult(
+                    items = mixSources(once),
+                    errors = merged.errors,
+                    elapsedMs = System.currentTimeMillis() - started,
+                    pending = merged.pending,
+                    sourcesWithResults = merged.withResults,
+                    timings = merged.timings,
+                )
+            } ?: return
+            send(snapshot)
+        }
 
         send(SearchResult(emptyList(), emptyList(), 0, pending = pending))
         adapters.forEach { a ->
             launch {
                 val t0 = System.currentTimeMillis()
                 val r = searchOne(a, query)
-                val snapshot = lock.withLock {
-                    timings[a.id] = System.currentTimeMillis() - t0
+                val arrived = System.currentTimeMillis() - t0
+                // Merging this source's results is quick and done under the lock; building the shown
+                // list (dedup, scene collapse, mixing) is the heavy part, so it runs outside it, and at
+                // most every EMIT_EVERY_MS while sources are still answering. A source no longer waits
+                // behind the others' list-building to be counted.
+                val merged = lock.withLock {
+                    timings[a.id] = arrived
                     // How long sources waited to start: high means the search's own threads were busy.
                     timings["queued"] = maxOf(timings["queued"] ?: 0L, t0 - started)
                     pending--
@@ -120,30 +176,27 @@ class SearchRepository @Inject constructor(
                             }
                         }
                     }.onFailure { e -> errors += "${a.displayName}: ${e.message ?: "failed"}" }
-                    // Show only real matches once there are enough of them; keep everything only
-                    // while matches are scarce, so a rare query still shows something.
-                    // Partial matches (some of the words) fill in only while real matches are few, and
-                    // items with nothing in common with the query show only if nothing matches at all.
-                    val show = when {
-                        matched.size >= MIN_MATCHES -> collected.filter { it.key in matched }
-                        matched.isNotEmpty() || partial.isNotEmpty() -> collected.filter { it.key in matched || it.key in partial }
-                        else -> collected
+                    val now = System.currentTimeMillis()
+                    if (pending > 0 && now - lastEmit < EMIT_EVERY_MS) {
+                        // Shown a moment ago: these results go out with the next list, or in a moment.
+                        if (!trailing) {
+                            trailing = true
+                            launch {
+                                while (true) {
+                                    kotlinx.coroutines.delay(EMIT_EVERY_MS)
+                                    val late = lock.withLock {
+                                        if (System.currentTimeMillis() - lastEmit < EMIT_EVERY_MS) null
+                                        else { trailing = false; buildMerged() }
+                                    }
+                                    if (late != null) { emit(late); break }
+                                }
+                            }
+                        }
+                        return@withLock null
                     }
-                    // Search is latency-bound: dedup on titles/durations plus any hashes already memoised.
-                    val unique = Deduplicator().filter(show, hasher.cached(show))
-                    // One scene, one row: the same upload from another site (or another cut of it)
-                    // often has a slightly different title, so the hash/title dedup above misses it.
-                    val once = collapseScenes(unique.sortedByDescending { scores[it.key] ?: 0.0 })
-                    SearchResult(
-                        items = mixSources(once),
-                        errors = errors.toList(),
-                        elapsedMs = System.currentTimeMillis() - started,
-                        pending = pending,
-                        sourcesWithResults = withResults,
-                        timings = LinkedHashMap(timings),
-                    )
-                }
-                send(snapshot)
+                    buildMerged()
+                } ?: return@launch
+                emit(merged)
             }
         }
     }.flowOn(SEARCH_THREADS) // off the UI thread, and off the shared CPU pool: a feed busy parsing pages can't delay search for seconds
@@ -249,6 +302,8 @@ class SearchRepository @Inject constructor(
 
         /** Score floor for an item that matches the query, above any taste-only score. */
         private const val MATCH_TIER = 1000.0
+        /** While sources are still answering, the shown list is rebuilt at most this often. */
+        private const val EMIT_EVERY_MS = 300L
         /** Score floor for an item with some of the query's words: below every real match. */
         private const val PARTIAL_TIER = 500.0
         /** Once this many results genuinely match, stop showing the taste-only also-rans. */
