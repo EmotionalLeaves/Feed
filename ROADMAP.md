@@ -109,7 +109,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 ## Backlog
 
 
-1. **Feeds: sources CI can't reach.** Done for Reddit, rule34.xxx, YouPorn, HQPorner and SleazyNeasy: they're listed unchecked, and the app checks each on first load. Left: SpankBang, which has no adapter yet. It answers both GitHub and this build workspace with HTTP 403, so its pages can't be read to write one. Re-check each audit.
+1. **Feeds: sources CI can't reach.** Done for Reddit, rule34.xxx, HQPorner and SleazyNeasy (YouPorn is reachable again and checked normally): they're listed unchecked, and the app checks each on first load. Left: SpankBang, which has no adapter yet. It answers both GitHub and this build workspace with HTTP 403, so its pages can't be read to write one. Re-check each audit.
 2. **Unfinished — xHamster plays only in its own player.** Its stream links use a protection scheme the app won't reverse-engineer (see docs/CYCLES.md, cycle 3). Nothing to do unless xHamster changes again; kept here so it's re-checked each audit.
 
 ## Waiting on the user
@@ -122,6 +122,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-18 | — (CI) | — | Catalog at 461,542 working feeds from 64 sites. YouPorn answers GitHub again (the app's own smoke test loads 36 videos from it there), so it moved from unchecked to checked: it joins the search-only tube sites. cum.salon's hashtags turned out mostly empty without an account (2 of 406 passed). |
 | 2026-12-18 | — (CI) | — | Catalog at 431,685 working feeds from 63 sites. nhentai's first build: 260 of 273 passed. |
 | 2026-12-18 | 7.23 (1049) | 60861ea | The fediverse default fixes listed under 7.22 (rubber.social and sex.social out, cum.salon as #nsfw). Released on the first attempt, same signer, with 7.22's changes (nhentai sort fix). Emulator at 452,982 catalog rows: cold start 1.5 s, catalog search median 6 ms, 0 crashes. Search relevance in the smoke test: 100% of shown results have every word of the search ("milf" 432 of 432, "cosplay" 390 of 390, "hentai" 340 of 340). |
 | 2026-12-18 | — (CI) | — | Catalog at 416,209 working feeds from 62 sites (20,454 added, 405 removed). New sources: fediverse hashtag feeds (about 935 from 4 servers) and the five added tube sites (Analdin brought 2,257). RedGIFs stays slow: about 285 checks per build because it limits requests, and the builder respects that limit (spreading its checks over several runners to get around it is not done). |

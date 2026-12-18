@@ -61,7 +61,7 @@ jobs:
             sites: nhentai.net
             perHost: "3000"
           - name: tube-search-c
-            sites: rule34video.com,erome.com,analdin.com,thegay.com,shemalez.com
+            sites: rule34video.com,erome.com,analdin.com,thegay.com,shemalez.com,youporn.com
             perHost: "3000"
           - name: tube-search-a1
             sites: tube8.com,empflix.com,pornhat.com,porndig.com,perfectgirls.xxx,ok.xxx,porngo.com,3movs.com

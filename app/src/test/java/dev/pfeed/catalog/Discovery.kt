@@ -306,7 +306,7 @@ class TubeIndexDiscovery(
             "pornicom.com", "txxx.com", "hclips.com", "upornia.com", "tubepornclassic.com", "vxxx.com", "hdzog.com", "manysex.com",
             "hotmovs.com", "inporn.com", "alotporn.com", "freeporn8.com", "bigtitslust.com", "drtuber.com", "nuvid.com", "iceporn.com",
             "xfreehd.com", "youjizz.com", "thisvid.com", "pornone.com",
-            "rule34video.com", "erome.com", "analdin.com", "thegay.com", "shemalez.com",
+            "rule34video.com", "erome.com", "analdin.com", "thegay.com", "shemalez.com", "youporn.com",
         )
 
         fun searchOnly(http: HttpJson): List<TubeIndexDiscovery> = SEARCH_ONLY.map { TubeIndexDiscovery(it, http, emptyList()) }
