@@ -124,6 +124,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-18 | — (CI) | — | Honesty audit: about 150 feeds were named after site navigation or filler ("Home", "Video", "Videos", "Popular"…), picked up from menus and then looked up across sites. Such names are now never checked, and the existing ones get removed (phones receive the removals). YouPorn's performer list joins the performer pool, and a tube site whose own index fails still does its searches for the others' names. |
 | 2026-12-18 | — (CI) | — | Catalog at 496,732 working feeds from 66 sites. xHamster (2,463 passed in its first build; its videos play in its own player) and YouPorn (1,320 passed) now get checked searches. YouPorn answered GitHub this time; its unchecked feeds stay as the fallback. Philomena tags need 250+ images, which saves about 1,950 Furbooru requests a build that found 2 feeds. |
 | 2026-12-18 | — (CI) | — | Catalog at 461,542 working feeds from 64 sites. YouPorn answers GitHub again (the app's own smoke test loads 36 videos from it there), so it moved from unchecked to checked: it joins the search-only tube sites. cum.salon's hashtags turned out mostly empty without an account (2 of 406 passed). |
 | 2026-12-18 | — (CI) | — | Catalog at 431,685 working feeds from 63 sites. nhentai's first build: 260 of 273 passed. |

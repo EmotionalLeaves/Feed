@@ -121,8 +121,10 @@ class CatalogBuild {
         val nhentai = dev.pfeed.source.nhentai.NhentaiAdapter(http)
         val blocklist = Blocklist()
 
-        val (prevVersion, previous) = CatalogStore.read(System.getProperty("catalog.previous")?.let(::File))
-        println("CATALOG previous build: $prevVersion with ${previous.size} feeds")
+        val (prevVersion, previousAll) = CatalogStore.read(System.getProperty("catalog.previous")?.let(::File))
+        // Site navigation picked up as names ("Home", "Videos") isn't a feed: such entries are dropped.
+        val previous = previousAll.filterValues { !isJunkName(it.name) }
+        println("CATALOG previous build: $prevVersion with ${previousAll.size} feeds (${previousAll.size - previous.size} navigation words dropped)")
         // full: check and publish in one run. partial: check these sites and write partial.json.gz (a
         // matrix shard). merge: read every shard's partial (catalog.partials) and publish.
         val mode = System.getProperty("catalog.mode") ?: "full"
@@ -213,7 +215,7 @@ class CatalogBuild {
                     var pausedUntil = 0L
                     // Creators seen in this site's feeds (RedGIFs: each creator is a feed of their own).
                     val creatorCounts = ConcurrentHashMap<String, Int>()
-                    suspend fun runChecks(list: List<Candidate>) = coroutineScope { list.map { c ->
+                    suspend fun runChecks(list: List<Candidate>) = coroutineScope { list.filterNot { isJunkName(it.name) }.map { c ->
                         async {
                             val id = CatalogStore.idOf(c.source, c.entry)
                             val prev = previous[id]
@@ -380,7 +382,7 @@ class CatalogBuild {
         val catalogFile = File(out, "catalog-v$schema.db")
         CatalogStore.write(catalogFile, version, merged.values)
         CatalogStore.gzip(catalogFile, File(out, "catalog-v$schema.db.gz"))
-        val delta = CatalogStore.delta(prevVersion, version, previous, merged)
+        val delta = CatalogStore.delta(prevVersion, version, previousAll, merged)
         // 7.9 and 7.10 read layout 2 (feeds only, indexes built on the phone); kept for them.
         val v2 = File(out, "catalog-v2.db")
         CatalogStore.write(v2, version, merged.values, schema = 2, light = true)
@@ -481,6 +483,16 @@ class CatalogBuild {
     companion object {
         /** Fewer items than this after the content rules: not a working feed. */
         const val MIN_ITEMS = 3
+
+        /** Words from a site's menus and filler that aren't a subject: never a feed's whole name. */
+        private val JUNK_NAMES = setOf(
+            "home", "video", "videos", "vid", "vids", "page", "next", "prev", "previous", "login", "log in", "sign up", "signup",
+            "search", "all", "new", "newest", "latest", "popular", "top", "top rated", "best", "trending", "random", "more",
+            "categories", "category", "tags", "tag", "pornstars", "pornstar", "models", "model", "channels", "channel",
+            "porn", "porno", "xxx", "hd", "free", "clip", "clips", "full", "movie", "movies", "watch", "upload", "contact",
+        )
+
+        fun isJunkName(name: String): Boolean = name.trim().removePrefix("#").removePrefix("@").lowercase() in JUNK_NAMES
 
         /** Tube sites GitHub can't reach (HTTP 403) that work from phones: listed unchecked. */
         // YouPorn is also tried as a search site; where those checks pass, the checked feed replaces the
