@@ -348,6 +348,12 @@ class SmokeTest {
             val bySource = last?.items.orEmpty().groupingBy { it.sourceId }.eachCount()
             total += last?.items?.size ?: 0
             android.util.Log.i("PFHEALTH", "search \"$q\": ${last?.items?.size ?: 0} results in ${last?.elapsedMs} ms from $bySource; errors=${last?.errors?.take(4)} timings=${last?.timings}")
+            // How relevant the shown results are: the share that has every word of the search (boards,
+            // whose tag search uses aliases, are counted as matching, as Search itself does).
+            last?.items?.takeIf { it.isNotEmpty() }?.let { items ->
+                val rel = items.count { it.sourceId == "booru" || it.sourceId == "philomena" || dev.pfeed.domain.reco.QueryMatch.score(it, q) >= dev.pfeed.domain.reco.QueryMatch.MATCH }
+                android.util.Log.i("PFHEALTH", "search \"$q\" relevance: $rel of ${items.size} results match (${rel * 100 / items.size}%)")
+            }
         }
         assertTrue("searches found nothing at all", total > 0)
     }
