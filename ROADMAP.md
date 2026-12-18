@@ -93,7 +93,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 ## Now
 
-**Feeds: keep the catalog healthy and growing.** Milestone 4 was reached at 261,028 working feeds; the catalog is at 307,434 from 53 sites, and the first download is 13.9 MB as .xz. Builds keep running back to back. Watch each build's removed count and the emulator's speed numbers, and fix any slowdown before adding more sources. *Done when:* ongoing. Each audit checks that the 30-day, health, duplicate and name-match rules still hold.
+**Feeds: keep the catalog healthy and growing.** Milestone 4 was reached at 261,028 working feeds; the catalog is at 396,160 from 53 sites, and the first download is about 17 MB as .xz. Builds keep running back to back. Watch each build's removed count and the emulator's speed numbers, and fix any slowdown before adding more sources. *Done when:* ongoing. Each audit checks that the 30-day, health, duplicate and name-match rules still hold.
 
 ## Backlog
 
@@ -111,6 +111,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-18 | — (CI) | — | Catalog at 396,160 working feeds (19,599 added, 1,124 removed). More sources: Rule34Video, Erome, Analdin, TheGay and Shemalez joined the search-only tube sites (new shard); Eporner's performer list, 1,200 pages read in windows, feeds the cross-site performer pool. |
 | 2026-12-18 | — (CI) | — | New source in the catalog: fediverse hashtag timelines on mastodon.social, mas.to, mstdn.jp, kinktroet.social and rubber.social. The hashtags are the app's own plus the tube sites' best 400 tag names. Only media its posters marked sensitive counts, and posts are compared by their original address, so one post reaching several servers isn't counted twice. Trial run: 19 of 24 passed. |
 | 2026-12-18 | — (CI) | — | Catalog at 377,685 working feeds (17,935 added, 2,738 removed). The Derpibooru/Furbooru fix worked: 687 and 1,115 of their tags pass now (before: 0). Each build's update is 1.7 MB, down from 2.5 MB, even with more feeds added. RedGIFs: its creator directory (trending, up to 40 pages) now joins the tag list as "u:name" feeds, and checks are spaced 2.5 s apart (was 1.5 s) to rest less on rate limits. |
 | 2026-12-18 | 7.21 (1039) | f4d6781 | Search folds -sses plurals too ("glasses" finds "glass", "kisses" finds "kiss"). Released, same signer. Cold start 1.4 s, catalog search median 53 ms, 0 crashes. |
