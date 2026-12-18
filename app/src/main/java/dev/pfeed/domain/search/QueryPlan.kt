@@ -129,7 +129,9 @@ data class QueryPlan(val query: String, val concepts: List<Concept>) {
          * ones (insert, delete, change, or swap two neighbours); null when nothing is that close.
          */
         fun closest(w: String, candidates: Collection<String>): String? {
-            val limit = if (w.length <= 5) 1 else 2
+            // One edit for words up to seven letters, two beyond: "lesbain" finds "lesbian", but a
+            // real word in another language ("grandes") isn't bent into "grandma".
+            val limit = if (w.length <= 7) 1 else 2
             var best: String? = null
             var bestD = limit + 1
             for (c in candidates) {

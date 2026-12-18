@@ -313,9 +313,9 @@ granny: gilf, old, mature
 grandma: granny
 mom: milf, mother, mommy
 mommy: mom, milf
-stepmom: step mom, stepmother, milf, taboo
+stepmom: step mom, stepmother, milf
 step mom: stepmom
-stepsister: step sister, stepsis, taboo
+stepsister: step sister, stepsis
 stepsis: stepsister
 step sister: stepsister
 stepbro: step brother, stepbrother

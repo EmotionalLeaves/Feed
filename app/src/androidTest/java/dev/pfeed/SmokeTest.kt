@@ -722,7 +722,7 @@ class SmokeTest {
             var used = -1
             var rows = emptyList<dev.pfeed.data.catalog.CatalogRow>()
             for ((i, st) in stages.withIndex()) {
-                rows = kotlinx.coroutines.runBlocking { dao.search(st, 60, 0) }
+                rows = kotlinx.coroutines.runBlocking { dao.search(st.sql, 60, 0) }
                 if (rows.isNotEmpty()) { used = i; break }
             }
             val ms = (System.nanoTime() - t0) / 1_000_000

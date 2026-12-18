@@ -79,19 +79,29 @@ class SmartSearchTest {
         assertEquals(2, r!!.concepts.size)
     }
 
-    @Test fun `fts stages go from strict to any`() {
+    @Test fun `fts stages go from strict to each part`() {
         val stages = CatalogFeeds.ftsStages("redhead outdoor")
-        assertTrue(stages.first(), stages.first().contains("redhead*") && stages.first().contains("ginger*") && stages.first().contains("outdoor*"))
-        assertTrue(stages.last().contains(" OR "))
-        assertTrue(stages.size >= 2)
-        assertEquals("\"big tits\" OR busty* OR \"big boobs\" OR \"big breasts\" OR \"huge tits\" OR \"large breasts\" OR oppai*", CatalogFeeds.ftsQuery("big tits")!!.substringBefore(" OR natural").take(200).let { it })
+        val first = stages.first().sql
+        // Names first, then every column, then each part on its own (names), side by side.
+        assertTrue(first, first.contains("name:redhead") && first.contains("name:ginger") && first.contains("name:outdoor") && !first.contains("redhead*"))
+        assertFalse(stages[1].sql.contains("name:"))
+        assertEquals(4, stages.size)
+        assertTrue(stages.drop(2).all { it.interleave })
+        // Whole words with their plural, not prefixes: "joi" doesn't find "joints".
+        assertTrue(CatalogFeeds.ftsQuery("joi")!!.startsWith("joi OR jois OR \"jerk off instruction\""))
+        // The last word, unknown and maybe half typed, is a prefix.
+        assertTrue(CatalogFeeds.ftsQuery("zap zorbula")!!.endsWith("zorbula*"))
+    }
+
+    @Test fun `real words in other languages aren't bent into typos`() {
+        assertFalse(QueryPlan.of("tetas grandes").concepts[1].corrected)
     }
 
     @Test fun `groups get parentheses where the syntax needs them`() {
         try {
             CatalogFeeds.parenthesized = true
             val q = CatalogFeeds.ftsQuery("redhead outdoor")!!
-            assertTrue(q, q.startsWith("(redhead* OR ginger*") && q.contains(") (outdoor* OR"))
+            assertTrue(q, q.startsWith("(redhead OR redheads OR ginger") && q.contains(") (outdoor OR"))
             // A single concept needs none.
             assertFalse(CatalogFeeds.ftsQuery("redhead")!!.startsWith("("))
         } finally {

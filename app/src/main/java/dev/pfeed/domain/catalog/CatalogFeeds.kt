@@ -16,30 +16,35 @@ object CatalogFeeds {
 
     /**
      * The search as an FTS query: every concept of its [QueryPlan] must be there, each by any of its
-     * alternatives ("big tits" OR busty …). Single words of four letters or more match as prefixes
-     * ("blonde" finds "blondes"), shorter ones whole ("ass" doesn't find "assassin"); the last word
-     * typed always matches as a prefix, since it may still be being typed. Null when nothing is left.
+     * alternatives ("big tits" OR busty …). Words match whole (with their plural: "blonde" also finds
+     * "blondes"), so "joi" doesn't find "joints"; only the last word typed, when it isn't a known
+     * term, matches as a prefix, since it may still be being typed. Null when nothing is left.
      */
-    fun ftsQuery(q: String): String? = ftsStages(q).firstOrNull()
+    fun ftsQuery(q: String): String? {
+        val plan = QueryPlan.of(q)
+        return if (plan.isEmpty) null else fts(plan.concepts, plan.concepts.last(), namesOnly = false)
+    }
+
+    /** One FTS query to try; [interleave] stages are read side by side (a slice of each per page). */
+    data class Stage(val sql: String, val interleave: Boolean)
 
     /**
-     * The FTS queries to try in turn until a page is full: every concept, then with the least
-     * specific concepts dropped one by one, then any concept at all. A search always finds something
-     * when any of its words is in the catalog.
+     * The FTS queries to try in turn until a page is full: every concept together; for three or more
+     * concepts, all but the least specific; then each concept on its own, read side by side so every
+     * part of the search shows up. A search finds something whenever any of its words is in the catalog.
      */
-    fun ftsStages(q: String): List<String> {
+    fun ftsStages(q: String): List<Stage> {
         val plan = QueryPlan.of(q)
         if (plan.isEmpty) return emptyList()
-        val out = ArrayList<String>()
-        var p: QueryPlan? = plan
-        while (p != null) {
-            fts(p.concepts, plan.concepts.lastOrNull())?.let { if (it !in out) out += it }
-            p = p.relaxed()
+        val last = plan.concepts.last()
+        val out = ArrayList<Stage>()
+        fun add(concepts: List<QueryPlan.Concept>, interleave: Boolean, namesOnly: Boolean) {
+            fts(concepts, last, namesOnly)?.let { sql -> if (out.none { it.sql == sql }) out += Stage(sql, interleave) }
         }
-        if (plan.concepts.size > 1) {
-            val any = plan.concepts.flatMap { c -> c.alternatives.mapNotNull { term(it, last = c === plan.concepts.last() && it == c.typed) } }.distinct()
-            if (any.isNotEmpty()) any.joinToString(" OR ").let { if (it !in out) out += it }
-        }
+        // Feed names first (a feed named for it is the best answer), then names, sites and categories.
+        for (namesOnly in listOf(true, false)) add(plan.concepts, interleave = false, namesOnly = namesOnly)
+        if (plan.concepts.size >= 3) plan.relaxed()?.let { r -> for (namesOnly in listOf(true, false)) add(r.concepts, interleave = false, namesOnly = namesOnly) }
+        if (plan.concepts.size > 1) plan.concepts.forEach { add(listOf(it), interleave = true, namesOnly = true) }
         return out
     }
 
@@ -47,13 +52,22 @@ object CatalogFeeds {
      * Whether this phone's SQLite reads FTS queries with the "enhanced" syntax (parentheses; AND
      * binds tighter than OR). Then each group of alternatives needs parentheses, or "a OR b c" would
      * mean "a OR (b AND c)". In the standard syntax OR already binds tighter, and parentheses aren't
-     * understood. Set by CatalogRepository when it opens the catalog (PRAGMA compile_options).
+     * understood. Set at app start and when the catalog opens (PRAGMA compile_options).
      */
     @Volatile var parenthesized: Boolean = false
 
-    private fun fts(concepts: List<QueryPlan.Concept>, lastTyped: QueryPlan.Concept?): String? {
+    private fun fts(concepts: List<QueryPlan.Concept>, lastTyped: QueryPlan.Concept?, namesOnly: Boolean): String? {
+        val col = if (namesOnly) "name:" else ""
         val groups = concepts.mapNotNull { c ->
-            val alts = c.alternatives.mapNotNull { term(it, last = c === lastTyped && it == c.typed) }.distinct()
+            val stillTyping = c === lastTyped && !c.expanded
+            val alts = c.alternatives.flatMap { terms(it, prefix = stillTyping && it == c.typed) }.distinct().map { t ->
+                when {
+                    !namesOnly -> t
+                    // A column-qualified phrase finds nothing in this FTS setup: adjacent words instead.
+                    t.startsWith("\"") -> t.trim('"').split(' ').joinToString(" NEAR/0 ") { "name:$it" }
+                    else -> col + t
+                }
+            }
             when {
                 alts.isEmpty() -> null
                 alts.size == 1 -> alts[0]
@@ -64,13 +78,17 @@ object CatalogFeeds {
         return groups.takeIf { it.isNotEmpty() }?.joinToString(" ")
     }
 
-    /** One alternative as an FTS term: a quoted phrase, a prefix, or a whole word. */
-    private fun term(alt: String, last: Boolean): String? {
+    /** One alternative as FTS terms: a quoted phrase; a prefix; or a whole word and its plural. */
+    private fun terms(alt: String, prefix: Boolean): List<String> {
         val words = alt.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
-        if (words.isEmpty()) return null
-        if (words.size > 1) return "\"" + words.joinToString(" ") + "\""
+        if (words.isEmpty()) return emptyList()
+        if (words.size > 1) return listOf("\"" + words.joinToString(" ") + "\"")
         val w = words[0]
-        return if (last || w.length >= 4) "$w*" else w
+        return when {
+            prefix -> listOf("$w*")
+            w.length >= 3 && !w.endsWith("s") && w.any { it.isLetter() } -> listOf(w, w + "s")
+            else -> listOf(w)
+        }
     }
 
     /**

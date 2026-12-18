@@ -178,7 +178,10 @@ class CatalogViewModel @Inject constructor(
         dev.pfeed.source.net.AppProxy.config.active || !dev.pfeed.source.net.GeoBlock.isBlocked(row.host)
 
     // ── staged search ──
-    private var stages: List<String> = emptyList()
+    private var stages: List<dev.pfeed.domain.catalog.CatalogFeeds.Stage> = emptyList()
+    /** Offsets of the side-by-side stages (each concept on its own), and which of them are used up. */
+    private val sideOffsets = HashMap<Int, Int>()
+    private val sideDone = HashSet<Int>()
     private var stageIdx = 0
     private var stageOffset = 0
     private val seen = HashSet<String>()
@@ -213,20 +216,38 @@ class CatalogViewModel @Inject constructor(
         stages = dev.pfeed.domain.catalog.CatalogFeeds.ftsStages(run)
         stageIdx = 0
         stageOffset = 0
+        sideOffsets.clear()
+        sideDone.clear()
         seen.clear()
         pending.clear()
         relaxedShown = false
         nothingFound = false
     }
 
-    private fun searchDone() = pending.isEmpty() && stageIdx >= stages.size
+    private fun searchDone() = pending.isEmpty() &&
+        (stageIdx >= stages.size || (stages[stageIdx].interleave && (stageIdx until stages.size).all { !stages[it].interleave || it in sideDone }))
 
     /** Up to [PAGE] more matches: what's waiting first, then the current stage, then the looser ones. */
     private suspend fun nextSearchPage(dao: dev.pfeed.data.catalog.CatalogDao): List<CatalogRow> {
         val out = ArrayList<CatalogRow>()
         while (out.size < PAGE && pending.isNotEmpty()) out += pending.removeFirst()
         while (out.size < PAGE && stageIdx < stages.size) {
-            val got = dao.search(stages[stageIdx], PAGE, stageOffset)
+            if (stages[stageIdx].interleave) {
+                // Each concept on its own, side by side: a slice of each per round, so every part of
+                // the search is on the page.
+                val side = (stageIdx until stages.size).filter { stages[it].interleave && it !in sideDone }
+                if (side.isEmpty()) { stageIdx = stages.size; break }
+                val slice = maxOf(6, PAGE / side.size)
+                for (i in side) {
+                    val off = sideOffsets[i] ?: 0
+                    val got = dao.search(stages[i].sql, slice, off)
+                    sideOffsets[i] = off + got.size
+                    if (got.size < slice) sideDone += i
+                    got.forEach { if (seen.add(it.id)) { out += it; relaxedShown = true } }
+                }
+                continue
+            }
+            val got = dao.search(stages[stageIdx].sql, PAGE, stageOffset)
             stageOffset += got.size
             got.forEach { if (seen.add(it.id)) { out += it; if (stageIdx > 0) relaxedShown = true } }
             if (got.size < PAGE) { stageIdx++; stageOffset = 0 }
@@ -247,8 +268,21 @@ class CatalogViewModel @Inject constructor(
     private fun rank(rows: List<CatalogRow>, q: String): List<CatalogRow> {
         val plan = dev.pfeed.domain.search.QueryPlan.of(q)
         return rows.withIndex()
-            .sortedWith(compareBy({ -coverage(it.value, plan) }, { dev.pfeed.domain.catalog.CatalogFeeds.nameTier(it.value.name, q) }, { it.index }))
+            .sortedWith(compareBy({ -coverage(it.value, plan) }, { altRank(it.value, plan) }, { dev.pfeed.domain.catalog.CatalogFeeds.nameTier(it.value.name, q) }, { it.index }))
             .map { it.value }
+    }
+
+    /**
+     * How directly a feed's name answers: for each concept, the position of the first alternative
+     * found in the name (the word typed is 0, its meanings after), summed; a concept not in the name
+     * counts as far down. "pawg" ranks a feed named "pawg" before "big ass" before "thick".
+     */
+    private fun altRank(row: CatalogRow, plan: dev.pfeed.domain.search.QueryPlan): Int {
+        val words = dev.pfeed.domain.reco.QueryMatch.tokens(row.name)
+        return plan.concepts.sumOf { c ->
+            c.alternatives.indexOfFirst { alt -> dev.pfeed.domain.reco.QueryMatch.tokens(alt).let { t -> t.isNotEmpty() && t.all { it in words } } }
+                .let { if (it < 0) 20 else it }
+        }
     }
 
     /** How many of the plan's concepts a feed's name and categories have (any alternative counts). */
@@ -261,7 +295,7 @@ class CatalogViewModel @Inject constructor(
     private fun rankPool(q: String) {
         viewModelScope.launch {
             val started = System.nanoTime()
-            val match = stages.firstOrNull() ?: return@launch
+            val match = stages.firstOrNull()?.sql ?: return@launch
             val pool = withContext(Dispatchers.IO) {
                 runCatching {
                     val rows = repo.dao().search(match, RANK_POOL, 0)
