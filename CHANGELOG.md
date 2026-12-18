@@ -1,5 +1,9 @@
 # Changelog
 
+## 7.29 — 2026-12-18
+
+- **Tighter feed names in search:** "girl on girl" no longer turns up "girl on top".
+
 ## 7.28 — 2026-12-18
 
 Sharper feed search
