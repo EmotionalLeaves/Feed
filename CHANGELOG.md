@@ -10,6 +10,7 @@ Search that understands
 - **Never empty:** if nothing has every word, the closest matches show, and a quiet line says so; if not one word is known, the most popular feeds show.
 - **Thin results get widened:** a search with few results is asked again in more common words, and the results are added.
 - **Searches that found little** are kept on your phone only (Settings → Privacy) so the dictionary can grow.
+- **More like this** in a catalog feed's menu finds similar feeds with the same smart search.
 
 ## 7.25 — 2026-12-18
 

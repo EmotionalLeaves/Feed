@@ -285,6 +285,15 @@ class CatalogViewModel @Inject constructor(
         }
     }
 
+    /**
+     * A search for feeds like [row]: its name plus the subject of its main category, run through the
+     * same smart search (slang, synonyms, closest matches) as anything typed.
+     */
+    fun moreLike(row: CatalogRow): String {
+        val sub = row.categories.split(',').firstOrNull { it.contains('/') }?.substringAfter('/')?.replace('-', ' ')
+        return listOfNotNull(row.name.removePrefix("#").removePrefix("@"), sub).distinctBy { it.lowercase() }.joinToString(" ")
+    }
+
     /** Follow, mute or hide a feed (null clears it). */
     fun setFeedPref(row: CatalogRow, pref: FeedPref?) {
         viewModelScope.launch {

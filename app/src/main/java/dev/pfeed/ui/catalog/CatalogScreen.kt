@@ -164,6 +164,7 @@ fun CatalogScreen(nav: NavController, vm: CatalogViewModel = hiltViewModel()) {
                     onOpen = { nav.openTag(CatalogFeeds.tag(row.id, row.name)) },
                     onPref = { vm.setFeedPref(row, it) },
                     onHideSource = { vm.hideSource(row) },
+                    onMoreLike = { vm.setQuery(vm.moreLike(row)) },
                 )
             }
             if (loading) item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { dev.pfeed.ui.common.BrandSpinner(size = 28.dp) } }
@@ -225,7 +226,7 @@ private fun CategoryRow(name: String, feeds: Int, fmt: NumberFormat, onClick: ()
 }
 
 @Composable
-private fun FeedRow(row: CatalogRow, fmt: NumberFormat, onOpen: () -> Unit, onPref: (FeedPref?) -> Unit, onHideSource: () -> Unit) {
+private fun FeedRow(row: CatalogRow, fmt: NumberFormat, onOpen: () -> Unit, onPref: (FeedPref?) -> Unit, onHideSource: () -> Unit, onMoreLike: () -> Unit = {}) {
     var menu by remember { mutableStateOf(false) }
     val pref = row.pref?.let(FeedPref::of)
     Row(
@@ -251,6 +252,7 @@ private fun FeedRow(row: CatalogRow, fmt: NumberFormat, onOpen: () -> Unit, onPr
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(if (pref == FeedPref.FOLLOW) "Unfollow" else "Follow") }, onClick = { menu = false; onPref(if (pref == FeedPref.FOLLOW) null else FeedPref.FOLLOW) })
                 DropdownMenuItem(text = { Text(if (pref == FeedPref.MUTE) "Unmute" else "Mute (keep out of For You)") }, onClick = { menu = false; onPref(if (pref == FeedPref.MUTE) null else FeedPref.MUTE) })
+                DropdownMenuItem(text = { Text("More like this") }, onClick = { menu = false; onMoreLike() })
                 DropdownMenuItem(text = { Text("Hide this feed") }, onClick = { menu = false; onPref(FeedPref.HIDE) })
                 DropdownMenuItem(text = { Text("Hide everything from ${row.host}") }, onClick = { menu = false; onHideSource() })
             }
