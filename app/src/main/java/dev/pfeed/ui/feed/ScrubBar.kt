@@ -198,13 +198,13 @@ fun ScrubBar(
         // Where each chapter starts: small marks on the bar (tap one to go there).
         extras?.chapters?.takeIf { it.isNotEmpty() && dragging }?.forEach { (_, ms) ->
             Box(
-                Modifier.align(Alignment.BottomStart).offset(x = width * (ms.toFloat() / duration).coerceIn(0f, 1f) - 1.dp, y = (-1).dp)
+                Modifier.align(Alignment.BottomStart).offset { androidx.compose.ui.unit.IntOffset((width * (ms.toFloat() / duration).coerceIn(0f, 1f) - 1.dp).roundToPx(), (-1).dp.roundToPx()) }
                     .size(2.dp, 10.dp).background(Color(0xFFFFB547)),
             )
         }
         if (dragging) scenes.forEach { ms ->
             Box(
-                Modifier.align(Alignment.BottomStart).offset(x = width * (ms.toFloat() / duration).coerceIn(0f, 1f) - 1.dp, y = (-1).dp)
+                Modifier.align(Alignment.BottomStart).offset { androidx.compose.ui.unit.IntOffset((width * (ms.toFloat() / duration).coerceIn(0f, 1f) - 1.dp).roundToPx(), (-1).dp.roundToPx()) }
                     .size(2.dp, 7.dp).background(Color.White.copy(alpha = 0.75f)),
             )
         }
@@ -212,7 +212,7 @@ fun ScrubBar(
         moments.forEach { ms ->
             Box(
                 Modifier.align(Alignment.BottomStart)
-                    .offset(x = width * (ms.toFloat() / duration).coerceIn(0f, 1f) - 3.dp, y = -trackHeight - 2.dp)
+                    .offset { androidx.compose.ui.unit.IntOffset((width * (ms.toFloat() / duration).coerceIn(0f, 1f) - 3.dp).roundToPx(), (-trackHeight - 2.dp).roundToPx()) }
                     .size(6.dp).clip(CircleShape).background(Color(0xFFFFB547)),
             )
         }
