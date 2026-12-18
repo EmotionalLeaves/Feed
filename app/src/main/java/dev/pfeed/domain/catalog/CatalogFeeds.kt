@@ -43,9 +43,23 @@ object CatalogFeeds {
         return out
     }
 
+    /**
+     * Whether this phone's SQLite reads FTS queries with the "enhanced" syntax (parentheses; AND
+     * binds tighter than OR). Then each group of alternatives needs parentheses, or "a OR b c" would
+     * mean "a OR (b AND c)". In the standard syntax OR already binds tighter, and parentheses aren't
+     * understood. Set by CatalogRepository when it opens the catalog (PRAGMA compile_options).
+     */
+    @Volatile var parenthesized: Boolean = false
+
     private fun fts(concepts: List<QueryPlan.Concept>, lastTyped: QueryPlan.Concept?): String? {
         val groups = concepts.mapNotNull { c ->
-            c.alternatives.mapNotNull { term(it, last = c === lastTyped && it == c.typed) }.distinct().takeIf { it.isNotEmpty() }?.joinToString(" OR ")
+            val alts = c.alternatives.mapNotNull { term(it, last = c === lastTyped && it == c.typed) }.distinct()
+            when {
+                alts.isEmpty() -> null
+                alts.size == 1 -> alts[0]
+                parenthesized && concepts.size > 1 -> "(" + alts.joinToString(" OR ") + ")"
+                else -> alts.joinToString(" OR ")
+            }
         }
         return groups.takeIf { it.isNotEmpty() }?.joinToString(" ")
     }

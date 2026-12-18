@@ -65,6 +65,14 @@ class CatalogRepository @Inject constructor(
         .addCallback(object : androidx.room.RoomDatabase.Callback() {
             override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL(CatalogCatTable.DDL)
+                // How this SQLite reads FTS queries: with parentheses (enhanced) or without (standard).
+                runCatching {
+                    db.query("PRAGMA compile_options").use { c ->
+                        var enhanced = false
+                        while (c.moveToNext()) if (c.getString(0) == "ENABLE_FTS3_PARENTHESIS") enhanced = true
+                        dev.pfeed.domain.catalog.CatalogFeeds.parenthesized = enhanced
+                    }
+                }
                 // Every word in the search index, for typo correction (TEMP: never written to the file).
                 runCatching { db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS temp.catalog_terms USING fts4aux(main, catalog_fts)") }
             }

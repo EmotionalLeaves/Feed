@@ -87,6 +87,18 @@ class SmartSearchTest {
         assertEquals("\"big tits\" OR busty* OR \"big boobs\" OR \"big breasts\" OR \"huge tits\" OR \"large breasts\" OR oppai*", CatalogFeeds.ftsQuery("big tits")!!.substringBefore(" OR natural").take(200).let { it })
     }
 
+    @Test fun `groups get parentheses where the syntax needs them`() {
+        try {
+            CatalogFeeds.parenthesized = true
+            val q = CatalogFeeds.ftsQuery("redhead outdoor")!!
+            assertTrue(q, q.startsWith("(redhead* OR ginger*") && q.contains(") (outdoor* OR"))
+            // A single concept needs none.
+            assertFalse(CatalogFeeds.ftsQuery("redhead")!!.startsWith("("))
+        } finally {
+            CatalogFeeds.parenthesized = false
+        }
+    }
+
     @Test fun `synonyms count as a match`() {
         assertTrue(QueryMatch.score(item("Busty latina in the kitchen"), "big tits latina") >= QueryMatch.MATCH)
         assertTrue(QueryMatch.score(item("Lesbian lovers on the sofa"), "two girls on a couch") >= QueryMatch.MATCH)

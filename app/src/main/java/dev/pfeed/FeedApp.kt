@@ -51,6 +51,16 @@ class FeedApp : Application(), Configuration.Provider, ImageLoaderFactory {
         super.onCreate()
         dev.pfeed.player.ResumePoints.init(this)
         dev.pfeed.domain.search.SearchGaps.init(filesDir)
+        // How this phone's SQLite reads FTS queries (see CatalogFeeds.parenthesized), known before any search.
+        runCatching {
+            android.database.sqlite.SQLiteDatabase.create(null).use { db ->
+                db.rawQuery("PRAGMA compile_options", null).use { c ->
+                    var enhanced = false
+                    while (c.moveToNext()) if (c.getString(0) == "ENABLE_FTS3_PARENTHESIS") enhanced = true
+                    dev.pfeed.domain.catalog.CatalogFeeds.parenthesized = enhanced
+                }
+            }
+        }
         // Wi-Fi or mobile data: what "Data saver on mobile data" goes by, as the phone moves between them.
         runCatching {
             val cm = getSystemService(android.net.ConnectivityManager::class.java)
