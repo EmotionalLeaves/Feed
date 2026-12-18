@@ -39,8 +39,11 @@ class PhilomenaAdapter @Inject constructor(
     override val requiresAuth = false
     override val maxConcurrency = 4
     override val entriesPerExtend = 6
-    /** Health checks read the first page, not a random one. */
-    override val probeToken: String? = "1"
+    /**
+     * Health checks (and catalog feeds) read the newest posts first: the best-scored page is
+     * mostly years old, which says nothing about whether the tag is still active.
+     */
+    override val probeToken: String? = "new:1"
 
     override suspend fun authenticate(ctx: AuthContext) = AuthResult.NotRequired
 
@@ -60,9 +63,11 @@ class PhilomenaAdapter @Inject constructor(
         // unless the user has opened that niche. Derpibooru is pony by definition and stays as is.
         val query = if (host != "derpibooru.org" && dev.pfeed.domain.reco.Niche.MLP !in dev.pfeed.domain.reco.Spread.openNiches)
             "$base, -my little pony" else base
-        val page = token?.toIntOrNull() ?: Random.nextInt(1, RANDOM_START_PAGES + 1)
-        val items = fetch(host, query, page, sort = "wilson_score")
-        val next = if (items.isEmpty() || page >= MAX_PAGE) null else (page + 1).toString()
+        // Token = page number, or "new:N" for newest-first paging.
+        val newest = token?.startsWith("new:") == true
+        val page = token?.removePrefix("new:")?.toIntOrNull() ?: Random.nextInt(1, RANDOM_START_PAGES + 1)
+        val items = fetch(host, query, page, sort = if (newest) "first_seen_at" else "wilson_score")
+        val next = if (items.isEmpty() || page >= MAX_PAGE) null else (if (newest) "new:${page + 1}" else (page + 1).toString())
         return EntryPage(items, next)
     }
 
