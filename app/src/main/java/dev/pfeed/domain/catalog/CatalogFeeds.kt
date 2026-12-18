@@ -60,11 +60,13 @@ object CatalogFeeds {
         val col = if (namesOnly) "name:" else ""
         val groups = concepts.mapNotNull { c ->
             val stillTyping = c === lastTyped && !c.expanded
-            val alts = c.alternatives.flatMap { terms(it, prefix = stillTyping && it == c.typed) }.distinct().map { t ->
+            val alts = c.alternatives.flatMap { terms(it, prefix = stillTyping && it == c.typed) }.distinct().mapNotNull { t ->
                 when {
                     !namesOnly -> t
                     // A column-qualified phrase finds nothing in this FTS setup: adjacent words instead.
-                    t.startsWith("\"") -> t.trim('"').split(' ').joinToString(" NEAR/0 ") { "name:$it" }
+                    // Not for a phrase that repeats a word ("girl on girl"): one word would count twice
+                    // and "girl on top" would match.
+                    t.startsWith("\"") -> t.trim('"').split(' ').let { w -> if (w.toSet().size < w.size) null else w.joinToString(" NEAR/0 ") { "name:$it" } }
                     else -> col + t
                 }
             }
