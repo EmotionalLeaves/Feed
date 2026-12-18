@@ -31,7 +31,7 @@ class CatalogSelector @Inject constructor(
 
     private suspend fun pick(sourceId: String, skip: Set<String>): List<String> {
         val dao = catalog.dao()
-        if (dao.count() == 0) return emptyList()
+        if (!dao.hasAny()) return emptyList()
         val skipList = skip.toList().ifEmpty { listOf("") }
         val out = LinkedHashSet<String>()
         // What you follow, from this source.
