@@ -15,91 +15,91 @@ The single source of truth for what's being worked on. Rank: broken → unreliab
 | Next milestone | **1: 1,000 feeds end to end** (builder → release asset → app downloads it → browse, search, follow/hide → For You draws from it) |
 
 <!-- catalog:start -->
-**Latest catalog build (2026-12-18 11:41 UTC): 553,320 working feeds from 66 sites** (plus 21,443 unchecked feeds from sources CI can't reach, which the app checks itself). 13,515 added, 61 removed, 172,148 checked this run (13,799 passed), 40 min. 250,000 reached: keep it healthy and growing.
+**Latest catalog build (2026-12-18 12:31 UTC): 566,264 working feeds from 66 sites** (plus 21,502 unchecked feeds from sources CI can't reach, which the app checks itself). 13,147 added, 144 removed, 179,470 checked this run (14,155 passed), 40 min. 250,000 reached: keep it healthy and growing.
 
 | Site | Feeds |
 |---|---|
-| xvideos.com | 52,409 |
-| pornone.com | 31,623 |
-| drtuber.com | 23,048 |
-| nuvid.com | 22,789 |
-| iceporn.com | 22,211 |
-| anysex.com | 21,277 |
-| tube8.com | 19,482 |
-| porntrex.com | 19,189 |
-| tbib.org | 17,674 |
-| zbporn.com | 17,639 |
-| porngo.com | 15,155 |
-| alotporn.com | 14,987 |
-| 3movs.com | 14,795 |
+| xvideos.com | 52,431 |
+| pornone.com | 32,811 |
+| drtuber.com | 23,634 |
+| nuvid.com | 23,359 |
+| iceporn.com | 22,792 |
+| anysex.com | 22,083 |
+| porntrex.com | 20,430 |
+| tube8.com | 19,591 |
+| zbporn.com | 18,212 |
+| tbib.org | 17,707 |
+| porngo.com | 15,566 |
+| alotporn.com | 15,269 |
+| 3movs.com | 15,092 |
 | gelbooru.com | 14,755 |
-| e621.net | 14,570 |
-| empflix.com | 13,970 |
-| fetishshrine.com | 12,988 |
-| katestube.com | 12,701 |
-| pornwhite.com | 12,489 |
-| vikiporn.com | 12,473 |
-| pornicom.com | 12,041 |
-| youjizz.com | 11,443 |
-| perfectgirls.xxx | 11,405 |
-| ok.xxx | 11,386 |
+| empflix.com | 14,596 |
+| e621.net | 14,581 |
+| fetishshrine.com | 13,246 |
+| katestube.com | 12,972 |
+| pornwhite.com | 12,777 |
+| vikiporn.com | 12,737 |
+| pornicom.com | 12,297 |
+| youjizz.com | 11,529 |
+| perfectgirls.xxx | 11,475 |
+| ok.xxx | 11,458 |
 | analdin.com | 10,885 |
-| danbooru.donmai.us | 10,754 |
-| thisvid.com | 10,264 |
+| danbooru.donmai.us | 10,755 |
+| thisvid.com | 10,683 |
+| youporn.com | 7,721 |
 | xbooru.com | 7,606 |
+| tnaflix.com | 7,557 |
 | yande.re | 7,318 |
 | xhamster.com | 7,043 |
-| tnaflix.com | 6,969 |
-| youporn.com | 5,229 |
 | hypnohub.net | 5,200 |
-| pornhat.com | 5,070 |
-| hclips.com | 4,807 |
-| realbooru.com | 4,542 |
-| pornhub.com | 4,312 |
-| aibooru.online | 3,056 |
+| pornhat.com | 5,109 |
+| hclips.com | 4,883 |
+| realbooru.com | 4,545 |
+| pornhub.com | 4,334 |
+| aibooru.online | 3,057 |
 | konachan.com | 2,907 |
 | erome.com | 2,303 |
-| xfreehd.com | 2,269 |
-| furbooru.org | 2,067 |
-| inporn.com | 2,033 |
-| redtube.com | 1,873 |
-| rule34video.com | 1,506 |
-| manysex.com | 1,493 |
-| txxx.com | 1,426 |
-| hdzog.com | 1,216 |
-| nhentai.net | 1,078 |
-| eporner.com | 940 |
-| freeporn8.com | 854 |
-| bigtitslust.com | 848 |
+| xfreehd.com | 2,272 |
+| furbooru.org | 2,068 |
+| inporn.com | 2,065 |
+| redtube.com | 2,006 |
+| rule34video.com | 1,643 |
+| manysex.com | 1,508 |
+| txxx.com | 1,446 |
+| hdzog.com | 1,234 |
+| nhentai.net | 1,083 |
+| eporner.com | 941 |
+| freeporn8.com | 858 |
+| bigtitslust.com | 853 |
 | derpibooru.org | 821 |
-| vxxx.com | 699 |
-| tubepornclassic.com | 570 |
-| upornia.com | 559 |
-| shemalez.com | 549 |
+| vxxx.com | 702 |
+| tubepornclassic.com | 579 |
+| upornia.com | 562 |
+| shemalez.com | 550 |
 | mastodon.social | 326 |
 | mstdn.jp | 318 |
 | mas.to | 314 |
-| hotmovs.com | 239 |
-| thegay.com | 206 |
+| hotmovs.com | 242 |
+| thegay.com | 214 |
 | kinktroet.social | 151 |
 | porndig.com | 140 |
-| redgifs.com | 50 |
+| redgifs.com | 51 |
 | cum.salon | 11 |
 
 | Category | Feeds |
 |---|---|
-| Acts | 67,383 |
-| Positions | 1,315 |
-| Bodies | 94,244 |
-| People | 24,728 |
-| Looks | 44,738 |
-| Kink & fetish | 18,464 |
-| Outfits | 18,724 |
-| Drawn, 3D & AI | 94,847 |
-| Formats | 23,927 |
-| Creators | 400,830 |
+| Acts | 67,732 |
+| Positions | 1,327 |
+| Bodies | 94,699 |
+| People | 25,145 |
+| Looks | 45,122 |
+| Kink & fetish | 18,612 |
+| Outfits | 18,768 |
+| Drawn, 3D & AI | 95,035 |
+| Formats | 24,101 |
+| Creators | 413,473 |
 
-Broken in the latest run: aibooru.online (its index answered nothing); e6ai.net (its index answered nothing); eporner.com (its index answered nothing); hypnohub.net (its index answered nothing); pornhub.com (its index answered nothing); realbooru.com (its index answered nothing); redtube.com (its index answered nothing); rule34video.com (2758 of 3000 checks failed); xbooru.com (its index answered nothing); youporn.com (its index answered nothing)
+Broken in the latest run: analdin.com (1056 of 1056 checks failed); e6ai.net (its index answered nothing); eporner.com (its index answered nothing); hypnohub.net (its index answered nothing); pornhub.com (1491 of 1842 checks failed); pornhub.com (its index answered nothing); redtube.com (its index answered nothing); xbooru.com (its index answered nothing)
 <!-- catalog:end -->
 
 Content rules (narrow; every false positive is a bug), in the builder (a feed only when its own name is one of these), on items and in search: minors, real or depicted; real non-consent (hidden-camera footage, revenge porn, leaked or stolen intimate content, deepfakes of real people); actual assault footage; bestiality with real animals. Fiction, drawn, AI, role-play, kink and fetish content stays, whatever the category is called. The lists only grow in specificity, and a test pins every entry (`HardRules`, `MinorsFilter`).
