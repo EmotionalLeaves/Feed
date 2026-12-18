@@ -81,6 +81,8 @@ class SearchRepository @Inject constructor(
         val ranker = Ranker(settings.get().weights.copy(exploration = 0.0))
         val now = Instant.now()
         val q = query.trim().lowercase()
+        // The sites get the words they know: emoji as their meaning, typos corrected (QueryPlan).
+        val siteQuery = dev.pfeed.domain.search.QueryPlan.of(query).siteQuery.ifBlank { query.trim() }
         val qTag = Features.normalizeTag(q)
         val words = q.split(Regex("\\s+")).filter { it.length >= 2 }
 
@@ -150,7 +152,7 @@ class SearchRepository @Inject constructor(
         adapters.forEach { a ->
             launch {
                 val t0 = System.currentTimeMillis()
-                val r = searchOne(a, query)
+                val r = searchOne(a, siteQuery)
                 val arrived = System.currentTimeMillis() - t0
                 // Merging this source's results is quick and done under the lock; building the shown
                 // list (dedup, scene collapse, mixing) is the heavy part, so it runs outside it, and at

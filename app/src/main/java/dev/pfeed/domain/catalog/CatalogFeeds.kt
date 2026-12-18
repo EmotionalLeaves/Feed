@@ -1,5 +1,7 @@
 package dev.pfeed.domain.catalog
 
+import dev.pfeed.domain.search.QueryPlan
+
 /** Opening a single catalog feed as a page: its route tag, and the names of feeds opened so far. */
 object CatalogFeeds {
     /** A page tag "~feed:<id>" opens that catalog feed on its own. */
@@ -13,13 +15,48 @@ object CatalogFeeds {
     }
 
     /**
-     * Words as FTS terms, whole words except the last, which may still be being typed ("big ass" →
-     * big ass*): "ass" alone no longer finds "assassin". Null when nothing is left to search.
+     * The search as an FTS query: every concept of its [QueryPlan] must be there, each by any of its
+     * alternatives ("big tits" OR busty …). Single words of four letters or more match as prefixes
+     * ("blonde" finds "blondes"), shorter ones whole ("ass" doesn't find "assassin"); the last word
+     * typed always matches as a prefix, since it may still be being typed. Null when nothing is left.
      */
-    fun ftsQuery(q: String): String? {
-        val words = q.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.take(6)
+    fun ftsQuery(q: String): String? = ftsStages(q).firstOrNull()
+
+    /**
+     * The FTS queries to try in turn until a page is full: every concept, then with the least
+     * specific concepts dropped one by one, then any concept at all. A search always finds something
+     * when any of its words is in the catalog.
+     */
+    fun ftsStages(q: String): List<String> {
+        val plan = QueryPlan.of(q)
+        if (plan.isEmpty) return emptyList()
+        val out = ArrayList<String>()
+        var p: QueryPlan? = plan
+        while (p != null) {
+            fts(p.concepts, plan.concepts.lastOrNull())?.let { if (it !in out) out += it }
+            p = p.relaxed()
+        }
+        if (plan.concepts.size > 1) {
+            val any = plan.concepts.flatMap { c -> c.alternatives.mapNotNull { term(it, last = c === plan.concepts.last() && it == c.typed) } }.distinct()
+            if (any.isNotEmpty()) any.joinToString(" OR ").let { if (it !in out) out += it }
+        }
+        return out
+    }
+
+    private fun fts(concepts: List<QueryPlan.Concept>, lastTyped: QueryPlan.Concept?): String? {
+        val groups = concepts.mapNotNull { c ->
+            c.alternatives.mapNotNull { term(it, last = c === lastTyped && it == c.typed) }.distinct().takeIf { it.isNotEmpty() }?.joinToString(" OR ")
+        }
+        return groups.takeIf { it.isNotEmpty() }?.joinToString(" ")
+    }
+
+    /** One alternative as an FTS term: a quoted phrase, a prefix, or a whole word. */
+    private fun term(alt: String, last: Boolean): String? {
+        val words = alt.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
         if (words.isEmpty()) return null
-        return words.mapIndexed { i, w -> if (i == words.lastIndex) "$w*" else w }.joinToString(" ")
+        if (words.size > 1) return "\"" + words.joinToString(" ") + "\""
+        val w = words[0]
+        return if (last || w.length >= 4) "$w*" else w
     }
 
     /**

@@ -199,6 +199,8 @@ data class SearchUi(
     val didYouMean: String? = null,
     /** Catalog feeds that match the search (up to 1,000), for the "feeds" row above the results. */
     val feeds: Int = 0,
+    /** The results were widened with this search (the same idea in more common words). */
+    val widenedTo: String? = null,
 )
 
 @HiltViewModel
@@ -652,7 +654,7 @@ class SearchViewModel @Inject constructor(
         job?.cancel()
         val again = recent.items.value.any { it.equals(query, ignoreCase = true) }
         _ui.update {
-            it.copy(query = query, searched = query, loading = true, total = 0, results = emptyList(), errors = emptyList(), elapsedMs = null, sourcesWithResults = 0, alsoTry = emptyList(), again = again, didYouMean = null, feeds = 0)
+            it.copy(query = query, searched = query, loading = true, total = 0, results = emptyList(), errors = emptyList(), elapsedMs = null, sourcesWithResults = 0, alsoTry = emptyList(), again = again, didYouMean = null, feeds = 0, widenedTo = null)
         }
         // Feeds in the catalog for the same words: a row above the results leads to them.
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -691,6 +693,25 @@ class SearchViewModel @Inject constructor(
                 }
             }
             _ui.update { it.copy(loading = false, pending = 0) }
+            // Thin results: ask again in the words sites and tags use most ("two girls on a couch" →
+            // "lesbian couch"), then with the least specific part dropped, and add what that finds.
+            if (combo.isPlain && _ui.value.results.size < WIDEN_BELOW) {
+                val plan = dev.pfeed.domain.search.QueryPlan.of(query)
+                val tries = listOfNotNull(plan.expandedQuery, plan.relaxed()?.siteQuery?.takeIf { it.isNotBlank() && it != plan.siteQuery })
+                for (wider in tries.distinct()) {
+                    if (_ui.value.results.size >= WIDEN_BELOW) break
+                    _ui.update { it.copy(loading = true, widenedTo = wider) }
+                    var last: List<MediaItem> = emptyList()
+                    repo.search(wider).collect { r -> last = r.items }
+                    val have = _ui.value.results.mapTo(HashSet()) { it.key }
+                    _ui.update { if (it.searched == query) it.copy(results = it.results + last.filter { i -> i.key !in have }, loading = false) else it }
+                }
+                _ui.update { it.copy(loading = false) }
+            }
+            if (combo.isPlain && _ui.value.results.size < GAP_BELOW) {
+                val n = _ui.value.results.size
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { dev.pfeed.domain.search.SearchGaps.note(query, n) }
+            }
             // Few results for what looks like a name: perhaps it's spelled a little differently.
             if (combo.isPlain && _ui.value.results.size < DID_YOU_MEAN_BELOW) {
                 val names = (people.value + dev.pfeed.domain.reco.Mentions.knownNames() + dev.pfeed.domain.reco.CoStars.names()).distinctBy { it.lowercase() }
@@ -714,6 +735,10 @@ class SearchViewModel @Inject constructor(
 
     private companion object {
         const val TOPIC_ROWS = 3
+        /** Fewer results than this: the search is asked again in wider words. */
+        const val WIDEN_BELOW = 12
+        /** Fewer results than this after widening: kept as a search that found little. */
+        const val GAP_BELOW = 5
         private const val CREATORS_FOR_YOU = 12
         /** How much a creator's posts must suit you to be suggested. */
         private const val CREATOR_FOR_YOU_MIN = 0.3
@@ -1736,6 +1761,14 @@ private fun ResultsPane(
                 )
                 Text("Browse", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
+        }
+        ui.widenedTo?.let { wider ->
+            Text(
+                "Few results, so this includes results for \"$wider\" too",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         }
         ui.didYouMean?.let { name ->
             Row(

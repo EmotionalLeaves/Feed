@@ -1,5 +1,16 @@
 # Changelog
 
+## 7.26 — 2026-12-18
+
+Search that understands
+
+- **Slang and abbreviations:** "joi", "pov", "bbw", "dp", "pawg" and hundreds more are understood, along with emoji (🍑, 🍆, 💦) and words in other languages (tetas, nakadashi, titten…).
+- **Descriptions:** "two girls on a couch" looks for lesbian, threesome, sofa…, and each part of a search can be found by any of its words.
+- **Typos:** a word that isn't anywhere is matched to the closest one that is ("lesbain" finds "lesbian").
+- **Never empty:** if nothing has every word, the closest matches show, and a quiet line says so; if not one word is known, the most popular feeds show.
+- **Thin results get widened:** a search with few results is asked again in more common words, and the results are added.
+- **Searches that found little** are kept on your phone only (Settings → Privacy) so the dictionary can grow.
+
 ## 7.25 — 2026-12-18
 
 - **Lighter launch.** Starting the app no longer counts every feed in the catalog just to see that it's there.

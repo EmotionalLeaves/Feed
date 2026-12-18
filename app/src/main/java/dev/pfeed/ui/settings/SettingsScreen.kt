@@ -85,6 +85,7 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
@@ -132,6 +133,7 @@ private sealed interface PendingDialog {
     data object PickLockTimeout : PendingDialog
     data object PickDisguise : PendingDialog
     data object PickHistory : PendingDialog
+    data object SearchGaps : PendingDialog
     data object PickCache : PendingDialog
     data object Gestures : PendingDialog
     data object Diagnostics : PendingDialog
@@ -611,6 +613,14 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
                     iconTint = Good,
                     onClick = { dialog = PendingDialog.PickHistory },
                 )
+                RowDivider()
+                SettingRow(
+                    "Searches that found little",
+                    subtitle = "Kept only on this phone, to grow search's dictionary of slang and terms",
+                    icon = Icons.Filled.Search,
+                    iconTint = Good,
+                    onClick = { dialog = PendingDialog.SearchGaps },
+                )
             }
 
             // How the app reaches the sites: private lookups, and a way around state and country blocks.
@@ -773,6 +783,28 @@ fun SettingsScreen(nav: NavController, vm: SettingsViewModel = hiltViewModel()) 
             selected = s.historyRetentionDays,
             onDismiss = { dialog = null },
         ) { vm.setHistoryRetention(it); dialog = null }
+        PendingDialog.SearchGaps -> {
+            val gaps = remember { dev.pfeed.domain.search.SearchGaps.list() }
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text("Searches that found little") },
+                text = {
+                    if (gaps.isEmpty()) Text("None yet. A search that finds little is listed here, on this phone only.")
+                    else androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                        items(gaps.size) { i ->
+                            val g = gaps[i]
+                            Text(
+                                "${g.query} · ${if (g.results == 0) "nothing" else "${g.results} found"}${if (g.times > 1) " · ${g.times}×" else ""}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            )
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { dialog = null }) { Text("Close") } },
+                dismissButton = if (gaps.isEmpty()) null else ({ TextButton(onClick = { dev.pfeed.domain.search.SearchGaps.clear(); dialog = null }) { Text("Clear") } }),
+            )
+        }
         PendingDialog.PickPanic -> ChoiceDialog(
             title = "Leave to",
             note = "When you leave in a hurry, the app locks (if the lock is on) and this opens instead, so the screen shows something ordinary.",

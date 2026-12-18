@@ -17,6 +17,9 @@ object QueryMatch {
     /** A score at or above this is a real match. */
     const val MATCH = 1.0
 
+    /** Words that say nothing about what's wanted ("porn", "video", "the"). */
+    val FILLER_WORDS: Set<String> get() = FILLER
+
     private val FILLER = setOf(
         "a", "an", "the", "and", "or", "of", "in", "on", "with", "for", "to", "by", "at", "from",
         "porn", "porno", "video", "videos", "vid", "vids", "xxx", "hd", "free", "clip", "clips", "full", "movie",
@@ -46,9 +49,15 @@ object QueryMatch {
         return all.filter { it !in FILLER }.ifEmpty { all }.distinct()
     }
 
+    /**
+     * How well [item] answers [query], through its [dev.pfeed.domain.search.QueryPlan]: each concept
+     * of the query counts as found when any of its alternatives is in the item (typed words, slang
+     * meanings, a typo's correction), a meaning counting a little less than the word typed.
+     */
     fun score(item: MediaItem, query: String): Double {
-        val words = queryWords(query)
-        if (words.isEmpty()) return 0.0
+        val plan = dev.pfeed.domain.search.QueryPlan.of(query)
+        if (plan.isEmpty) return 0.0
+        val words = plan.concepts.flatMap { tokens(it.typed) }
         val title = tokens(item.title)
         val phrases = ArrayList<List<String>>()
         item.tags.forEach { phrases += tokens(it.replace('_', ' ')) }
@@ -57,9 +66,10 @@ object QueryMatch {
         val qTag = Features.normalizeTag(query.trim().lowercase())
         val normTags = item.tags.map(Features::normalizeTag)
 
-        // Exact: the whole query as a run of words in the title, or as a whole tag or name.
+        // Exact: the whole query as typed, as a run of words in the title, or as a whole tag or name.
         val joined = words.joinToString("")
         val exact = when {
+            words.isEmpty() -> 0.0
             title == words -> 2.0
             phrases.any { it == words || it.joinToString("") == joined } -> 1.8
             qTag.isNotEmpty() && qTag in normTags -> 1.8
@@ -67,16 +77,33 @@ object QueryMatch {
             phrases.any { containsRun(it, words) } -> 1.5
             else -> 0.0
         }
-        // Coverage: each word anywhere, as a whole word (or inside a run-together tag, "bigtits").
+        // Concepts: each one found by any alternative, as whole words (or inside a run-together tag).
         val everyWord = HashSet<String>(title)
         phrases.forEach { everyWord += it; if (it.size > 1) everyWord += it.joinToString("") }
         val runTogether = phrases.mapNotNull { p -> p.singleOrNull()?.takeIf { it.length > 5 } }
-        val found = words.count { w -> w in everyWord || (w.length >= 3 && runTogether.any { r -> r.startsWith(w) || r.endsWith(w) }) }
-        val cover = found / words.size.toDouble()
+        fun has(alt: String): Boolean {
+            val t = tokens(alt)
+            if (t.isEmpty()) return false
+            if (t.size == 1) {
+                val w = t[0]
+                return w in everyWord || (w.length >= 3 && runTogether.any { r -> r.startsWith(w) || r.endsWith(w) })
+            }
+            return containsRun(title, t) || phrases.any { containsRun(it, t) } || t.joinToString("") in everyWord
+        }
+        var found = 0.0
+        var foundCount = 0
+        for (c in plan.concepts) {
+            val alts = c.alternatives
+            when {
+                has(alts[0]) -> { found += 1.0; foundCount++ }
+                alts.drop(1).any(::has) -> { found += 0.85; foundCount++ }
+            }
+        }
+        val n = plan.concepts.size
         val byWords = when {
-            found == words.size -> 1.5
-            words.size >= 3 && cover >= 2.0 / 3 -> 1.0
-            else -> cover * 0.6
+            foundCount == n -> 1.2 + 0.3 * (found / n)
+            n >= 3 && foundCount * 3 >= n * 2 -> 1.0
+            else -> (foundCount.toDouble() / n) * 0.6
         }
         return maxOf(exact, byWords)
     }

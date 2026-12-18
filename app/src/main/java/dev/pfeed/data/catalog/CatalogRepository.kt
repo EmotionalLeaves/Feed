@@ -65,12 +65,44 @@ class CatalogRepository @Inject constructor(
         .addCallback(object : androidx.room.RoomDatabase.Callback() {
             override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL(CatalogCatTable.DDL)
+                // Every word in the search index, for typo correction (TEMP: never written to the file).
+                runCatching { db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS temp.catalog_terms USING fts4aux(main, catalog_fts)") }
             }
         })
         .build()
 
     /** The catalog's DAO (opening the database on first use). */
     fun dao(): CatalogDao = (db ?: synchronized(this) { db ?: open().also { db = it } }).catalogDao()
+
+    /** Whether [word] (a whole word) is anywhere in the catalog's search index. */
+    suspend fun hasWord(word: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            dao(); db!!.openHelper.readableDatabase.query("SELECT 1 FROM catalog_fts WHERE catalog_fts MATCH ? LIMIT 1", arrayOf(word)).use { it.moveToFirst() }
+        }.getOrDefault(true)
+    }
+
+    /**
+     * The catalog word closest to [word] (a typo's likely meaning): among indexed words with the same
+     * first letter and a similar length, the nearest by edit distance, the most used on a tie. Null
+     * when none is close.
+     */
+    suspend fun closestWord(word: String): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            dao()
+            val w = word.lowercase()
+            val first = w.first()
+            val candidates = ArrayList<Pair<String, Int>>()
+            db!!.openHelper.readableDatabase.query(
+                "SELECT term, documents FROM temp.catalog_terms WHERE col = '*' AND term >= ? AND term < ? AND length(term) BETWEEN ? AND ? ORDER BY documents DESC LIMIT 4000",
+                arrayOf(first.toString(), (first + 1).toString(), w.length - 2, w.length + 2),
+            ).use { c -> while (c.moveToNext()) candidates += c.getString(0) to c.getInt(1) }
+            val limit = if (w.length <= 5) 1 else 2
+            candidates.asSequence()
+                .map { (t, docs) -> Triple(t, dev.pfeed.domain.search.QueryPlan.distance(w, t, limit), docs) }
+                .filter { it.second in 1..limit }
+                .minWithOrNull(compareBy({ it.second }, { -it.third }))?.first
+        }.getOrNull()
+    }
 
     suspend fun version(): Long = withContext(Dispatchers.IO) { runCatching { dao().meta("version")?.toLong() }.getOrNull() ?: 0L }
 

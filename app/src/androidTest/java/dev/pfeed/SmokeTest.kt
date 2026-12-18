@@ -714,6 +714,20 @@ class SmokeTest {
             android.util.Log.i("PFHEALTH", "catalog search \"$q\": ${rows.size} feeds in $ms ms")
             ms
         }
+        // Smart search: slang, descriptions, typos and emoji still find feeds (CatalogFeeds.ftsStages),
+        // each stage tried in turn as the screen does; the first stage with results is logged.
+        listOf("joi", "two girls on a couch", "lesbain", "\uD83C\uDF51 latina", "tetas grandes", "redhead outdoor glasses").forEach { q ->
+            val t0 = System.nanoTime()
+            val stages = dev.pfeed.domain.catalog.CatalogFeeds.ftsStages(q)
+            var used = -1
+            var rows = emptyList<dev.pfeed.data.catalog.CatalogRow>()
+            for ((i, st) in stages.withIndex()) {
+                rows = kotlinx.coroutines.runBlocking { dao.search(st, 60, 0) }
+                if (rows.isNotEmpty()) { used = i; break }
+            }
+            val ms = (System.nanoTime() - t0) / 1_000_000
+            android.util.Log.i("PFHEALTH", "smart search \"$q\": ${rows.size} feeds at stage ${used + 1} of ${stages.size} in $ms ms; first: ${rows.take(3).joinToString { it.name }}")
+        }
         // The wider pool that search ranks by name in the background (CatalogViewModel.rankPool).
         val poolTimes = listOf("anal", "blonde hair", "cosplay").map { q ->
             val t0 = System.nanoTime()

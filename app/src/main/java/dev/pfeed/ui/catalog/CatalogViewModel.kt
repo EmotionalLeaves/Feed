@@ -78,9 +78,6 @@ class CatalogViewModel @Inject constructor(
         private set
 
     private var end = false
-    /** The current search's ranked first results (see loadMore), and whether more lie beyond them. */
-    private var searchPool: List<CatalogRow> = emptyList()
-    private var searchPoolFull = false
     private var job: Job? = null
 
     init {
@@ -107,7 +104,7 @@ class CatalogViewModel @Inject constructor(
         _query.value = q
         job?.cancel()
         job = viewModelScope.launch {
-            delay(180) // typing
+            delay(250) // typing: search once the typing pauses
             reset()
             loadMore()
         }
@@ -145,20 +142,13 @@ class CatalogViewModel @Inject constructor(
                     val dao = repo.dao()
                     if (q.isNotEmpty()) {
                         val scope = dev.pfeed.domain.filter.HardRules.queryScope(q)
-                        val match = ftsQuery(q)
-                        if (match == null || scope == dev.pfeed.domain.filter.HardRules.Scope.NONE) return@runCatching emptyList()
-                        // The first page comes at once: the first matches in catalog order, ranked by how
-                        // well each name answers the search. A wider pool is then ranked the same way in the
-                        // background (rankPool) and replaces the first page if you haven't scrolled yet;
-                        // a query with few matches can take a second to collect, so nothing waits on it.
-                        val found = when {
-                            offset == 0 -> { searchPool = emptyList(); rank(dao.search(match, PAGE, 0), q) }
-                            offset < searchPool.size -> searchPool.subList(offset, minOf(searchPool.size, offset + PAGE)).let { p ->
-                                if (p.size < PAGE && searchPoolFull) p + dao.search(match, PAGE - p.size, searchPool.size) else p
-                            }
-                            searchPool.isNotEmpty() && !searchPoolFull -> emptyList()
-                            else -> dao.search(match, PAGE, offset)
-                        }
+                        if (scope == dev.pfeed.domain.filter.HardRules.Scope.NONE) return@runCatching emptyList()
+                        // Staged search (CatalogFeeds.ftsStages): every concept first, then with the least
+                        // specific ones dropped, then any of them, so a search always shows something.
+                        // The first page is ranked by how well each feed answers; a wider pool is ranked
+                        // the same way in the background (rankPool) and replaces it if you haven't scrolled.
+                        if (offset == 0) startSearch(q)
+                        val found = nextSearchPage(dao).let { if (offset == 0) rank(it, effectiveQuery) else it }
                         // Asked for something blocked only on real-people content: drawn feeds only.
                         if (scope == dev.pfeed.domain.filter.HardRules.Scope.DRAWN_ONLY) found.filterNot { dev.pfeed.domain.filter.HardRules.isRealSource(it.source, it.host) } else found
                     } else when (_sort.value) {
@@ -170,9 +160,15 @@ class CatalogViewModel @Inject constructor(
             }
             lastQueryMs = (System.nanoTime() - started) / 1_000_000
             if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog page ${page.size} rows in $lastQueryMs ms (${if (q.isNotEmpty()) "search" else "category"})")
-            if (page.size < PAGE) end = true
+            if (q.isNotEmpty()) { if (page.isEmpty() || searchDone()) end = true } else if (page.size < PAGE) end = true
             _rows.value = _rows.value + page.filter(::reachable)
-            if (q.isNotEmpty() && offset == 0 && page.size == PAGE) rankPool(q)
+            _relaxed.value = q.isNotEmpty() && relaxedShown
+            _nothingFound.value = q.isNotEmpty() && nothingFound
+            if (q.isNotEmpty() && offset == 0 && (nothingFound || relaxedShown)) {
+                val n = if (nothingFound) 0 else page.size
+                launch(Dispatchers.IO) { dev.pfeed.domain.search.SearchGaps.note(q, n, catalog = true) }
+            }
+            if (q.isNotEmpty() && offset == 0 && page.size == PAGE && stageIdx == 0) rankPool(q)
             _loading.value = false
         }
     }
@@ -181,17 +177,93 @@ class CatalogViewModel @Inject constructor(
     private fun reachable(row: CatalogRow): Boolean =
         dev.pfeed.source.net.AppProxy.config.active || !dev.pfeed.source.net.GeoBlock.isBlocked(row.host)
 
-    private fun rank(rows: List<CatalogRow>, q: String): List<CatalogRow> = rows.withIndex()
-        .sortedWith(compareBy({ dev.pfeed.domain.catalog.CatalogFeeds.nameTier(it.value.name, q) }, { it.index }))
-        .map { it.value }
+    // ── staged search ──
+    private var stages: List<String> = emptyList()
+    private var stageIdx = 0
+    private var stageOffset = 0
+    private val seen = HashSet<String>()
+    private val pending = ArrayDeque<CatalogRow>()
+    private var relaxedShown = false
+    private var nothingFound = false
+    private val _nothingFound = MutableStateFlow(false)
+    /** Not one word of the search is in the catalog: the list shows the best feeds overall. */
+    val noMatch: StateFlow<Boolean> = _nothingFound
+    private val _relaxed = MutableStateFlow(false)
+    /** The list shows close matches too: not every word of the search could be found together. */
+    val relaxed: StateFlow<Boolean> = _relaxed
 
-    /** Ranks the first [RANK_POOL] matches by name and shows the best of them, unless you've moved on. */
+    /** The search as run, after typo correction against the catalog's own words ([corrected]). */
+    private var effectiveQuery = ""
+    private val _corrected = MutableStateFlow<String?>(null)
+    /** Set when a word wasn't in the catalog and a close one was used instead: the search as run. */
+    val corrected: StateFlow<String?> = _corrected
+
+    private suspend fun startSearch(q: String) {
+        // A plain word that's nowhere in the catalog (and not slang the dictionary knows): the
+        // closest word that is, so a typo still finds what was meant.
+        var run = q
+        for (c in dev.pfeed.domain.search.QueryPlan.of(q).concepts) {
+            if (c.alternatives.size > 1 || c.typed.length < 4 || c.typed.any { !it.isLetter() }) continue
+            if (repo.hasWord(c.typed)) continue
+            val fix = repo.closestWord(c.typed) ?: continue
+            run = run.replace(Regex("(?i)\\b" + Regex.escape(c.typed) + "\\b"), fix)
+        }
+        effectiveQuery = run
+        _corrected.value = run.takeIf { !it.equals(q, ignoreCase = true) }
+        stages = dev.pfeed.domain.catalog.CatalogFeeds.ftsStages(run)
+        stageIdx = 0
+        stageOffset = 0
+        seen.clear()
+        pending.clear()
+        relaxedShown = false
+        nothingFound = false
+    }
+
+    private fun searchDone() = pending.isEmpty() && stageIdx >= stages.size
+
+    /** Up to [PAGE] more matches: what's waiting first, then the current stage, then the looser ones. */
+    private suspend fun nextSearchPage(dao: dev.pfeed.data.catalog.CatalogDao): List<CatalogRow> {
+        val out = ArrayList<CatalogRow>()
+        while (out.size < PAGE && pending.isNotEmpty()) out += pending.removeFirst()
+        while (out.size < PAGE && stageIdx < stages.size) {
+            val got = dao.search(stages[stageIdx], PAGE, stageOffset)
+            stageOffset += got.size
+            got.forEach { if (seen.add(it.id)) { out += it; if (stageIdx > 0) relaxedShown = true } }
+            if (got.size < PAGE) { stageIdx++; stageOffset = 0 }
+        }
+        // Not one word of it is in the catalog: the best feeds overall, rather than an empty page.
+        if (out.isEmpty() && seen.isEmpty() && stageIdx >= stages.size && !nothingFound) {
+            nothingFound = true
+            relaxedShown = true
+            dao.top(PAGE, 0).forEach { if (seen.add(it.id)) out += it }
+        }
+        return out
+    }
+
+    /**
+     * Best answer first: feeds with every concept of the search (by any of its words) before those
+     * with fewer, then by how the name reads (exact, starts with, contains), then the catalog's order.
+     */
+    private fun rank(rows: List<CatalogRow>, q: String): List<CatalogRow> {
+        val plan = dev.pfeed.domain.search.QueryPlan.of(q)
+        return rows.withIndex()
+            .sortedWith(compareBy({ -coverage(it.value, plan) }, { dev.pfeed.domain.catalog.CatalogFeeds.nameTier(it.value.name, q) }, { it.index }))
+            .map { it.value }
+    }
+
+    /** How many of the plan's concepts a feed's name and categories have (any alternative counts). */
+    private fun coverage(row: CatalogRow, plan: dev.pfeed.domain.search.QueryPlan): Int {
+        val words = HashSet(dev.pfeed.domain.reco.QueryMatch.tokens(row.name + " " + row.categories.replace('/', ' ').replace('-', ' ')))
+        return plan.concepts.count { c -> c.alternatives.any { alt -> dev.pfeed.domain.reco.QueryMatch.tokens(alt).let { t -> t.isNotEmpty() && t.all { it in words } } } }
+    }
+
+    /** Ranks the first [RANK_POOL] full matches and shows the best of them, unless you've moved on. */
     private fun rankPool(q: String) {
         viewModelScope.launch {
             val started = System.nanoTime()
+            val match = stages.firstOrNull() ?: return@launch
             val pool = withContext(Dispatchers.IO) {
                 runCatching {
-                    val match = ftsQuery(q) ?: return@runCatching emptyList()
                     val rows = repo.dao().search(match, RANK_POOL, 0)
                     val scope = dev.pfeed.domain.filter.HardRules.queryScope(q)
                     if (scope == dev.pfeed.domain.filter.HardRules.Scope.DRAWN_ONLY) rows.filterNot { dev.pfeed.domain.filter.HardRules.isRealSource(it.source, it.host) } else rows
@@ -199,10 +271,15 @@ class CatalogViewModel @Inject constructor(
             }
             if (dev.pfeed.data.repo.ON_EMULATOR) android.util.Log.i("PFHEALTH", "catalog search pool ${pool.size} rows in ${(System.nanoTime() - started) / 1_000_000} ms")
             // Only while the same search is showing just its first page.
-            if (_query.value.trim() != q || _rows.value.size > PAGE || pool.size <= PAGE) return@launch
-            val ranked = rank(pool, q)
-            searchPool = ranked
-            searchPoolFull = pool.size == RANK_POOL
+            if (_query.value.trim() != q || _rows.value.size > PAGE || pool.size <= PAGE || _loading.value) return@launch
+            val ranked = rank(pool, effectiveQuery)
+            // The rest of the pool is served next, then stage 0 continues after it.
+            seen.clear(); pending.clear()
+            ranked.forEach { seen.add(it.id) }
+            pending.addAll(ranked.drop(PAGE))
+            stageIdx = 0
+            stageOffset = pool.size
+            if (pool.size < RANK_POOL) { stageIdx = 1; stageOffset = 0 }
             _rows.value = ranked.filter(::reachable).take(PAGE)
             end = false
         }

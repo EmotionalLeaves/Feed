@@ -50,6 +50,7 @@ class FeedApp : Application(), Configuration.Provider, ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         dev.pfeed.player.ResumePoints.init(this)
+        dev.pfeed.domain.search.SearchGaps.init(filesDir)
         // Wi-Fi or mobile data: what "Data saver on mobile data" goes by, as the phone moves between them.
         runCatching {
             val cm = getSystemService(android.net.ConnectivityManager::class.java)

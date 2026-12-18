@@ -184,6 +184,16 @@ interface CatalogDao {
     @Query("SELECT * FROM catalog_category WHERE parent = :top AND feeds > 0 ORDER BY feeds DESC")
     fun subs(top: String): Flow<List<CatalogCategoryEntity>>
 
+    /** The best feeds overall (row order is score order): what a search with no match at all shows. */
+    @Query(
+        """SELECT f.id, f.source, f.host, f.name, f.kind, f.categories, f.items, f.site_count, f.newest, f.score, f.thumb, f.verified, p.state AS pref
+        FROM catalog_feed f
+        LEFT JOIN feed_pref p ON p.target = f.id
+        WHERE (p.state IS NULL OR p.state != 3) AND f.verified = 1
+        ORDER BY f.rowid LIMIT :limit OFFSET :offset""",
+    )
+    suspend fun top(limit: Int, offset: Int): List<CatalogRow>
+
     /** A category page ([CategoryPages]). */
     @androidx.room.RawQuery(observedEntities = [CatalogFeedEntity::class])
     suspend fun page(query: androidx.sqlite.db.SupportSQLiteQuery): List<CatalogRow>

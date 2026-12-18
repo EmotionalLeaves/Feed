@@ -114,8 +114,9 @@ class CatalogSearchRankTest {
     private val C = dev.pfeed.domain.catalog.CatalogFeeds
 
     @Test fun `whole words except the one being typed`() {
-        assertEquals("big ass*", C.ftsQuery("Big ass"))
-        assertEquals("anal*", C.ftsQuery("anal"))
+        // Short words whole, longer ones (and the last) as prefixes; dictionary terms bring their meanings.
+        assertEquals("zap zorbulax*", C.ftsQuery("Zap zorbulax"))
+        assertTrue(C.ftsQuery("big ass")!!.startsWith("\"big ass\" OR booty*"))
     }
 
     @Test fun `exact names first, then starts with, contains, all words`() {

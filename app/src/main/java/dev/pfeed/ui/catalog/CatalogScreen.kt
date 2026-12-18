@@ -77,6 +77,9 @@ fun CatalogScreen(nav: NavController, vm: CatalogViewModel = hiltViewModel()) {
     val tops by vm.tops.collectAsStateWithLifecycle()
     val subs by vm.subs.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
+    val relaxed by vm.relaxed.collectAsStateWithLifecycle()
+    val noMatch by vm.noMatch.collectAsStateWithLifecycle()
+    val corrected by vm.corrected.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
     val followed by vm.followed.collectAsStateWithLifecycle()
     val fmt = remember { NumberFormat.getIntegerInstance() }
@@ -153,6 +156,7 @@ fun CatalogScreen(nav: NavController, vm: CatalogViewModel = hiltViewModel()) {
                     subs.forEach { s -> Chip("${s.name} · ${fmt.format(s.feeds)}", false) { vm.open(s.id) } }
                 } }
             }
+            if (query.isNotEmpty() && rows.isNotEmpty()) item { SearchUnderstanding(corrected ?: query, relaxed, noMatch, corrected != null) }
             items(rows, key = { it.id }) { row ->
                 FeedRow(
                     row = row,
@@ -273,4 +277,31 @@ private fun freshLabel(newest: Long): String? {
         days < 30 -> "new ${days}d ago"
         else -> null
     }
+}
+
+
+/**
+ * What the search was taken to mean (slang and typos expanded), and whether the list had to loosen
+ * it: one quiet line above the results.
+ */
+@Composable
+private fun SearchUnderstanding(query: String, relaxed: Boolean, noMatch: Boolean, corrected: Boolean) {
+    val plan = remember(query) { dev.pfeed.domain.search.QueryPlan.of(query) }
+    val also = remember(plan) {
+        plan.concepts.flatMap { c -> c.alternatives.drop(1).take(if (c.corrected) 1 else 3) }.filter { it.any(Char::isLetterOrDigit) }.distinct().take(6)
+    }
+    val lead = if (corrected) "Showing results for \"$query\". " else ""
+    val text = lead + when {
+        noMatch -> "Nothing in the catalog has those words. The most popular feeds:"
+        relaxed && also.isNotEmpty() -> "No feed has all of it, so close matches are included. Also looking for: ${also.joinToString(", ")}"
+        relaxed -> "No feed has all of it, so close matches are included."
+        also.isNotEmpty() -> "Also looking for: ${also.joinToString(", ")}"
+        else -> if (corrected) "" else return
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+    )
 }
