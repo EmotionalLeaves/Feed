@@ -198,8 +198,9 @@ class CatalogBuild {
                     val searchOnly = (site.discovery as? TubeIndexDiscovery)?.indexes?.isEmpty() == true
                     if (candidates.isEmpty() && !searchOnly) {
                         broken += "$host (its index answered nothing)"
-                        if (site.discovery is TubeIndexDiscovery) tubeArrive()
-                        return@async
+                        // A tube site still searches for the other sites' names below, even when its
+                        // own index didn't answer.
+                        if (site.discovery !is TubeIndexDiscovery) return@async
                     }
                     val gate = Semaphore(site.concurrency)
                     // Which kept feeds each item opened, for duplicate detection within the site.
