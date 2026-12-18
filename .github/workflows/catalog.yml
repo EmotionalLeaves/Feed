@@ -57,6 +57,9 @@ jobs:
           - name: fediverse
             sites: mastodon.social,mas.to,mstdn.jp,kinktroet.social,rubber.social
             perHost: "450"
+          - name: tube-search-c
+            sites: rule34video.com,erome.com,analdin.com,thegay.com,shemalez.com
+            perHost: "3000"
           - name: tube-search-a1
             sites: tube8.com,empflix.com,pornhat.com,porndig.com,perfectgirls.xxx,ok.xxx,porngo.com,3movs.com
             perHost: "5000"
