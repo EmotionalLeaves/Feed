@@ -306,7 +306,7 @@ class TubeIndexDiscovery(
             "pornicom.com", "txxx.com", "hclips.com", "upornia.com", "tubepornclassic.com", "vxxx.com", "hdzog.com", "manysex.com",
             "hotmovs.com", "inporn.com", "alotporn.com", "freeporn8.com", "bigtitslust.com", "drtuber.com", "nuvid.com", "iceporn.com",
             "xfreehd.com", "youjizz.com", "thisvid.com", "pornone.com",
-            "rule34video.com", "erome.com", "analdin.com", "thegay.com", "shemalez.com", "xhamster.com", "youporn.com",
+            "rule34video.com", "erome.com", "analdin.com", "thegay.com", "shemalez.com", "xhamster.com",
         )
 
         fun searchOnly(http: HttpJson): List<TubeIndexDiscovery> = SEARCH_ONLY.map { TubeIndexDiscovery(it, http, emptyList()) }
@@ -324,6 +324,10 @@ class TubeIndexDiscovery(
             TubeIndexDiscovery("pornhub.com", http, listOf(
                 Index("https://www.pornhub.com/categories", Regex("""<a href="/video\?c=\d+" alt="([^"]+)""""), FeedKind.CATEGORY),
                 Index("https://www.pornhub.com/pornstars?page={page}", Regex("""href="/pornstar/([a-z0-9-]+)""""), FeedKind.PERFORMER, maxPages = 1500, window = 150),
+            )),
+            // YouPorn's performer list (about 900 pages), a window per build; it also searches for the others'.
+            TubeIndexDiscovery("youporn.com", http, listOf(
+                Index("https://www.youporn.com/pornstars/?page={page}", Regex("""href="/pornstar/([a-z0-9-]+)/""""), FeedKind.PERFORMER, maxPages = 900, window = 100),
             )),
             TubeIndexDiscovery("eporner.com", http, listOf(
                 Index("https://www.eporner.com/cats/", Regex("""href="/cat/([a-z0-9-]+)/""""), FeedKind.CATEGORY),
