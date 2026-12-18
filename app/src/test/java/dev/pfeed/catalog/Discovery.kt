@@ -415,7 +415,7 @@ class RedgifsDiscovery(private val http: HttpJson, private val minClips: Int = 2
 }
 
 /** Philomena boards (Furbooru, Derpibooru…): their tag search, by image count. Entry "host|explicit, tag". */
-class PhilomenaDiscovery(override val host: String, private val http: HttpJson, private val minImages: Int = 60) : Discovery {
+class PhilomenaDiscovery(override val host: String, private val http: HttpJson, private val minImages: Int = 250) : Discovery {
     override val source = "philomena"
 
     override suspend fun discover(limit: Int): List<Candidate> {
