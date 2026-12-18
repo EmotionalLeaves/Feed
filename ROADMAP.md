@@ -124,6 +124,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
+| 2026-12-18 | 7.25 (building) | — | Launch checks that the catalog is there by reading one row instead of counting all 518k (the emulator's cold start had crept up to 2.0 s). |
 | 2026-12-18 | 7.24 (building) | — | The catalog's search index is built in the downloaded file before it goes live, with no journal or syncing, instead of inside the live journaled database. At 518k rows the emulator took 27.6 s for that step (6.7 s at 453k). Other numbers at 518k: cold start 2.0 s, catalog search median 6 ms, search relevance 100%, 0 crashes. |
 | 2026-12-18 | — (CI) | — | **Past 500,000:** 514,297 working feeds from 66 sites (09:10 UTC build). |
 | 2026-12-18 | — (CI) | — | Honesty audit: about 150 feeds were named after site navigation or filler ("Home", "Video", "Videos", "Popular"…), picked up from menus and then looked up across sites. Such names are now never checked, and the existing ones get removed (phones receive the removals). YouPorn's performer list joins the performer pool, and a tube site whose own index fails still does its searches for the others' names. |

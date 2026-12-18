@@ -1,9 +1,12 @@
 # Changelog
 
+## 7.25 — 2026-12-18
+
+- **Lighter launch.** Starting the app no longer counts every feed in the catalog just to see that it's there.
+
 ## 7.24 — 2026-12-18
 
 - **Quicker first setup of the feed catalog** (now over 500,000 feeds): its search index is built before the catalog goes live, without the extra journal writing that made it slow.
-- **Lighter launch.** Starting the app no longer counts every feed in the catalog just to see that it's there.
 
 ## 7.23 — 2026-12-18
 
