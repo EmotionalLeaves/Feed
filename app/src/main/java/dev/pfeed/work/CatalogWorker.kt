@@ -24,12 +24,16 @@ class CatalogWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val catalog: CatalogRepository,
+    private val settings: dev.pfeed.data.settings.SettingsRepository,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         // Deltas are small, so any connection; a whole new catalog only when it isn't metered.
         val cm = applicationContext.getSystemService(android.net.ConnectivityManager::class.java)
         val unmetered = cm?.isActiveNetworkMetered == false
+        // Data saver on mobile data: no background updates there (opening the app still updates).
+        val s = runCatching { settings.get() }.getOrNull()
+        if (!unmetered && s != null && (s.dataSaver || s.dataSaverOnMobile)) return Result.success()
         return if (catalog.refresh(allowFull = unmetered)) Result.success() else Result.retry()
     }
 
