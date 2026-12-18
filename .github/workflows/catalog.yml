@@ -51,7 +51,7 @@ jobs:
             perHost: "8000"
           - name: clips-philomena
             sites: redgifs.com,derpibooru.org,furbooru.org
-            perHost: "5000"
+            perHost: "10000"
           # Tube sites without an index of their own: their search for the performers the others list.
           - name: tube-search-a1
             sites: tube8.com,empflix.com,pornhat.com,porndig.com,perfectgirls.xxx,ok.xxx,porngo.com,3movs.com
