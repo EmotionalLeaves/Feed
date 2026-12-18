@@ -482,8 +482,9 @@ class CatalogBuild {
         const val MIN_ITEMS = 3
 
         /** Tube sites GitHub can't reach (HTTP 403) that work from phones: listed unchecked. */
-        // (YouPorn answers GitHub again, so it's checked like the others: see TubeIndexDiscovery.SEARCH_ONLY.)
-        val UNCHECKED_TUBE_HOSTS = listOf("hqporner.com", "sleazyneasy.com")
+        // YouPorn is also tried as a search site; where those checks pass, the checked feed replaces the
+        // unchecked one (same id), and where GitHub is turned away the unchecked one stays.
+        val UNCHECKED_TUBE_HOSTS = listOf("youporn.com", "hqporner.com", "sleazyneasy.com")
         /** How many of the other tube sites' terms each of them gets. */
         const val UNCHECKED_TUBE_TERMS = 2000
 
