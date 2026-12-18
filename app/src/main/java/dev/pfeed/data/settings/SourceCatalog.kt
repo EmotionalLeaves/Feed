@@ -281,7 +281,7 @@ object SourceCatalog {
     )
 
     val nhentaiQueries: List<String> = buildList {
-        for (sort in listOf("popular-week", "popular", "recent")) add("language:english|$sort")
+        for (sort in listOf("popular-week", "popular", "date")) add("language:english|$sort")
         for (t in comicTags) add("tag:$t language:english|popular")
         for (t in comicTags.take(16)) add("tag:$t|popular-week")
     }

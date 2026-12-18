@@ -118,6 +118,7 @@ class CatalogBuild {
         val redgifs = dev.pfeed.source.redgifs.RedgifsAdapter(http)
         val philomena = dev.pfeed.source.philomena.PhilomenaAdapter(http)
         val mastodon = dev.pfeed.source.mastodon.MastodonAdapter(settings, http, json)
+        val nhentai = dev.pfeed.source.nhentai.NhentaiAdapter(http)
         val blocklist = Blocklist()
 
         val (prevVersion, previous) = CatalogStore.read(System.getProperty("catalog.previous")?.let(::File))
@@ -148,6 +149,8 @@ class CatalogBuild {
             .plus(Site(RedgifsDiscovery(http), redgifs, 1, 2_500))
             .plus(dev.pfeed.source.philomena.PhilomenaAdapter.HOSTS.keys.map { Site(PhilomenaDiscovery(it, http), philomena, 1, 800) })
             .plus(dev.pfeed.data.settings.SourceCatalog.MASTODON_HOSTS.map { Site(MastodonDiscovery(it, json, fediTags), mastodon, 1, 1_500) })
+            // nhentai paces itself (about ten searches a minute), so no spacing of its own here.
+            .plus(Site(NhentaiDiscovery(http), nhentai, 1, 0))
             .filter { onlySources == null || it.discovery.host in onlySources }
         println("CATALOG sites: " + sites.joinToString { it.discovery.host })
 

@@ -476,3 +476,48 @@ class MastodonDiscovery(override val host: String, private val json: kotlinx.ser
             Candidate(source, host, entry, "#$tag", FeedKind.TAG, 0, drawn = false)
         }.toList()
 }
+
+
+/**
+ * nhentai's tag directory (tags, artists, parodies, characters, groups), most-used first: each is a
+ * search sorted newest first, as NhentaiAdapter reads it ("tag:big-breasts|date").
+ */
+class NhentaiDiscovery(private val http: HttpJson, private val minCount: Int = 40) : Discovery {
+    override val source = dev.pfeed.source.nhentai.NhentaiAdapter.SOURCE_ID
+    override val host = "nhentai.net"
+
+    override suspend fun discover(limit: Int): List<Candidate> {
+        val types = listOf("tag" to FeedKind.TAG, "artist" to FeedKind.ARTIST, "parody" to FeedKind.FRANCHISE, "character" to FeedKind.CHARACTER, "group" to FeedKind.ARTIST)
+        val perType = limit / types.size + 1
+        val out = ArrayList<Candidate>()
+        for ((type, kind) in types) {
+            var page = 1
+            var got = 0
+            while (got < perType && page <= 60) {
+                val rows = try {
+                    (http.get(source, "https://nhentai.net/api/v2/tags/$type?page=$page&sort=popular") as? JsonObject)?.get("result") as? JsonArray
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    println("CATALOG nhentai $type page $page failed: ${e.message}")
+                    null
+                } ?: break
+                if (rows.isEmpty()) break
+                var low = false
+                for (r in rows) {
+                    val o = r as? JsonObject ?: continue
+                    val name = o["name"]?.jsonPrimitive?.contentOrNull?.trim() ?: continue
+                    val slug = o["slug"]?.jsonPrimitive?.contentOrNull?.trim() ?: continue
+                    val count = o["count"]?.jsonPrimitive?.intOrNull ?: 0
+                    if (count < minCount) { low = true; continue }
+                    if (!HardRules.allowsFeed(source, host, name) || !dev.pfeed.domain.filter.MinorsFilter.allowsText(name)) continue
+                    out += Candidate(source, host, "$type:$slug|date", name, kind, count, drawn = true)
+                    got++
+                }
+                if (low) break
+                page++
+                kotlinx.coroutines.delay(1_200)
+            }
+        }
+        return out.sortedByDescending { it.siteCount }.take(limit)
+    }
+}
