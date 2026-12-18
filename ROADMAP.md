@@ -111,7 +111,7 @@ Content rules (narrow; every false positive is a bug), in the builder (a feed on
 
 | Date | Version | Commit | Change |
 |---|---|---|---|
-| 2026-12-18 | 7.21 (building) | — | Search folds -sses plurals too ("glasses" finds "glass", "kisses" finds "kiss"). |
+| 2026-12-18 | 7.21 (1039) | f4d6781 | Search folds -sses plurals too ("glasses" finds "glass", "kisses" finds "kiss"). Released, same signer. Cold start 1.4 s, catalog search median 53 ms, 0 crashes. |
 | 2026-12-18 | — (CI) | — | Tubes shard: 8,000 lookups per site (was 5,000), because the XVideos and Pornhub performer windows were hitting the cap. Noted: the TXXX-network sites (HotMovs, Upornia, HDZog, VXXX, TubePornClassic) can't sort search results by date, so their first page is mostly years old and few of their searches pass the 30-day rule. Their newest uploads are also about three weeks old. Left as is: the rule stays strict. |
 | 2026-12-18 | — (CI) | — | Smaller catalog updates: a re-check that changes nothing a phone would see (only the check time, streak or item count, or a small move in score or newest post) is no longer sent. Before, each build's update was about 2 MB because every re-checked feed went in. Background updates also skip mobile data when Data saver is on. |
 | 2026-12-18 | 7.20 (1038) | 60c96ae | Fix: Derpibooru and Furbooru health checks read the best-scored page, which is mostly years old, so every one of their tags failed the 30-day rule ("anthro: newest item 772 days old"; 0 of 2,627 passed). Checks and catalog feeds now read newest first. Released, same signer. It also has the Data-saver rule for background updates. Emulator at 375,131 rows: catalog search median 36 ms, cold start 1.5 s, 0 crashes. |
