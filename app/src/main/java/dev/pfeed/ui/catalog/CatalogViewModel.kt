@@ -80,10 +80,16 @@ class CatalogViewModel @Inject constructor(
     private var end = false
     private var job: Job? = null
 
+    /** Recent searches' first pages (see Snapshot); cleared whenever the catalog changes. */
+    private val searchCache = object : LinkedHashMap<String, Snapshot>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Snapshot>?) = size > 16
+    }
+
     init {
         startQuery?.let { setQuery(it) }
         viewModelScope.launch {
             repo.generation.collect {
+                synchronized(searchCache) { searchCache.clear() }
                 _count.value = repo.feedCount()
                 reload()
             }
@@ -147,8 +153,16 @@ class CatalogViewModel @Inject constructor(
                         // specific ones dropped, then any of them, so a search always shows something.
                         // The first page is ranked by how well each feed answers; a wider pool is ranked
                         // the same way in the background (rankPool) and replaces it if you haven't scrolled.
-                        if (offset == 0) startSearch(q)
-                        val found = nextSearchPage(dao).let { if (offset == 0) rank(it, effectiveQuery) else it }
+                        // A search made a moment ago (typing back, or returning to it): its first page and
+                        // where it had got to, without asking the database again.
+                        val cached = if (offset == 0) synchronized(searchCache) { searchCache[q] } else null
+                        val found = if (cached != null) {
+                            restore(cached)
+                            cached.firstPage
+                        } else {
+                            if (offset == 0) startSearch(q)
+                            nextSearchPage(dao).let { page -> if (offset == 0) rank(page, effectiveQuery).also { remember(q, it) } else page }
+                        }
                         // Asked for something blocked only on real-people content: drawn feeds only.
                         if (scope == dev.pfeed.domain.filter.HardRules.Scope.DRAWN_ONLY) found.filterNot { dev.pfeed.domain.filter.HardRules.isRealSource(it.source, it.host) } else found
                     } else when (_sort.value) {
@@ -200,6 +214,28 @@ class CatalogViewModel @Inject constructor(
     private val _corrected = MutableStateFlow<String?>(null)
     /** Set when a word wasn't in the catalog and a close one was used instead: the search as run. */
     val corrected: StateFlow<String?> = _corrected
+
+    /** Where a search had got to after its first page, to pick it up again at once. */
+    private class Snapshot(
+        val firstPage: List<CatalogRow>, val stages: List<dev.pfeed.domain.catalog.CatalogFeeds.Stage>, val stageIdx: Int, val stageOffset: Int,
+        val sideOffsets: Map<Int, Int>, val sideDone: Set<Int>, val seen: Set<String>, val pending: List<CatalogRow>,
+        val relaxed: Boolean, val nothing: Boolean, val effective: String, val corrected: String?,
+    )
+
+
+    private fun remember(q: String, firstPage: List<CatalogRow>) {
+        val snap = Snapshot(firstPage, stages, stageIdx, stageOffset, HashMap(sideOffsets), HashSet(sideDone), HashSet(seen), pending.toList(), relaxedShown, nothingFound, effectiveQuery, _corrected.value)
+        synchronized(searchCache) { searchCache[q] = snap }
+    }
+
+    private fun restore(s: Snapshot) {
+        stages = s.stages; stageIdx = s.stageIdx; stageOffset = s.stageOffset
+        sideOffsets.clear(); sideOffsets.putAll(s.sideOffsets)
+        sideDone.clear(); sideDone.addAll(s.sideDone)
+        seen.clear(); seen.addAll(s.seen)
+        pending.clear(); pending.addAll(s.pending)
+        relaxedShown = s.relaxed; nothingFound = s.nothing; effectiveQuery = s.effective; _corrected.value = s.corrected
+    }
 
     private suspend fun startSearch(q: String) {
         // A plain word that's nowhere in the catalog (and not slang the dictionary knows): the
@@ -315,6 +351,7 @@ class CatalogViewModel @Inject constructor(
             stageOffset = pool.size
             if (pool.size < RANK_POOL) { stageIdx = 1; stageOffset = 0 }
             _rows.value = ranked.filter(::reachable).take(PAGE)
+            remember(q, ranked.take(PAGE))
             end = false
         }
     }
