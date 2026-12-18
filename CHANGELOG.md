@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.28 — 2026-12-18
+
+Sharper feed search
+
+- **Whole words:** "joi" no longer finds "joints"; plurals still count.
+- **Feed names first:** a feed named for what you searched comes before ones that only mention it.
+- **Every part shows:** when no feed has all of your words, each part gets its own share of the list ("two girls on a couch": threesome, lesbian and couch feeds).
+
 ## 7.27 — 2026-12-18
 
 - **More like this** in a catalog feed's menu finds similar feeds with the same smart search.
